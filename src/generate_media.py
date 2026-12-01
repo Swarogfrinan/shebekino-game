@@ -17,11 +17,12 @@ def hillscape():
     """Wrapped RGBA panorama with soft horizon, chalk outcrops and dark pine spurs."""
     width, height = 1536, 176
     image = Image.new("RGBA", (width, height))
-    draw = ImageDraw.Draw(image)
     rng = random.Random(746)
     for layer, (center, tone) in enumerate([
-        (113, (164, 183, 166)), (133, (121, 150, 112)), (151, (95, 131, 80)),
+        (113, (174, 192, 174)), (133, (131, 157, 121)), (151, (107, 138, 91)),
     ]):
+        ridge_layer = Image.new("RGBA", (width, height))
+        draw = ImageDraw.Draw(ridge_layer)
         for x in range(width):
             angle = tau * x / width
             wave_height = (16*sin(3*angle+layer) + 10*cos(5*angle+.4*layer)
@@ -32,8 +33,11 @@ def hillscape():
                 chalk = max(0, sin(15*angle+layer) + .36*sin(31*angle+.19*distance)-.55)
                 tint = (int(chalk*33*exp(-((distance-12)/12)**2))
                         + int(5*sin(.25*y+.05*x)) + rng.randint(-3, 3))
-                opacity = min(255, distance*42) * min(1, (height-y)/13)
-                draw.point((x, y), tuple(max(0, min(255, c+tint)) for c in tone) + (int(opacity),))
+                opacity = min(255, distance*42)
+                draw.point((x, y), tuple(max(0, min(255, c+tint)) for c in tone) + (opacity,))
+        image = Image.alpha_composite(image, ridge_layer)
+    trees = Image.new("RGBA", (width, height))
+    draw = ImageDraw.Draw(trees)
     for x in range(3, width-3, 5):
         a = tau*x/width
         y = int(147 - 16*sin(3*a+2) - 10*cos(5*a+.8) - 4*sin(11*a+2))
@@ -41,7 +45,7 @@ def hillscape():
             continue
         top = y-rng.randint(3, 8)
         draw.polygon([(x-2,y+2),(x,top),(x+2,y+2)], fill=(77,110,73,170))
-    image.save(ASSETS / "chalk-hills.png", optimize=True)
+    Image.alpha_composite(image, trees).save(ASSETS / "chalk-hills.png", optimize=True)
 
 
 def tree_art(name, seed, ratio, fir=False):
