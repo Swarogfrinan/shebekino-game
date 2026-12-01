@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Build a static site and a standalone file using only checked-in local resources."""
+
+import base64
+from pathlib import Path
+import re
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+MEDIA_TYPES = {"jpg": "image/jpeg", "png": "image/png", "wav": "audio/wav"}
+ASSET_REF = re.compile(r'''(?<=["'])(assets/[a-z0-9-]+\.(?:jpg|png|wav))(?=["'])''')
+INLINE_MEDIA = re.compile(r"data:[\w.+/-]+;base64,",re.I)
+WEB_URL = re.compile(r'''https?://[^\s"'<>]+''')
+CREDIT_URLS = {
+    "https://www.openstreetmap.org/copyright",
+    "https://opendatacommons.org/licenses/odbl/1-0/",
+    "https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm",
+}
+
+
+def source(path):
+    return path.read_text(encoding="utf-8")
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError(f"Expected one HTML entry point {old!r}")
+    return text.replace(old, new, 1)
+
+
+def build():
+    src, vendor, output = ROOT / "src", ROOT / "vendor", ROOT / "build"
+    template = source(src / "index.html")
+    css = source(src / "game.css")
+    scripts = {
+        "three.min.js": source(vendor / "three.min.js"),
+        "world-data.js": source(src / "world-data.js"),
+        "game.js": source(src / "game.js"),
+    }
+    license_text = source(vendor / "LICENSE")
+    editable = "\n".join((template, css, scripts["world-data.js"], scripts["game.js"]))
+    if INLINE_MEDIA.search(editable):
+        raise ValueError("Keep media as local files in src/assets.")
+    external = set(WEB_URL.findall(editable)) - CREDIT_URLS
+    if external:
+        raise ValueError(f"Unexpected external URLs in game sources: {sorted(external)}")
+    refs = set(ASSET_REF.findall(editable))
+    media = {name: (src / name).read_bytes() for name in sorted(refs)}
+    if not media:
+        raise ValueError("Missing game assets.")
+
+    embedded = {
+        name: f"data:{MEDIA_TYPES[name.rsplit('.',1)[1]]};base64,"
+              + base64.b64encode(data).decode("ascii")
+        for name, data in media.items()
+    }
+
+    def inline_media(text):
+        return ASSET_REF.sub(lambda match: embedded[match[1]], text)
+
+    site = replace_once(template, "</title>", (
+        '</title>\n<link rel="preload" as="script" href="three.min.js">\n'
+        '<link rel="preload" as="script" href="world-data.js">\n'
+        '<link rel="preload" as="script" href="game.js">'
+    ))
+    site = site.replace('<img alt=', '<img loading="lazy" decoding="async" alt=', 5)
+
+    single = inline_media(template)
+    single = replace_once(single, '<link rel="stylesheet" href="game.css">', "<style>\n" + css + "</style>")
+    for name, body in scripts.items():
+        if re.search(r"</script\b",body,re.I):
+            raise ValueError(f"End-of-script tag needs escaping in {name}")
+        code = inline_media(body)
+        if name == "three.min.js":
+            code = "/*\n" + license_text + "*/\n" + code
+        single = replace_once(single, f'<script src="{name}"></script>', f"<script>\n{code}</script>")
+
+    output.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".staging-", dir=output) as temp:
+        staging = Path(temp)
+        site_dir = staging / "site"
+        assets = site_dir / "assets"
+        assets.mkdir(parents=True)
+        for name,data in media.items():
+            (site_dir / name).write_bytes(data)
+        for name,body in scripts.items():
+            (site_dir / name).write_text(body,encoding="utf-8")
+        (site_dir / "game.css").write_text(css,encoding="utf-8")
+        (site_dir / "THREE-LICENSE.txt").write_text(license_text,encoding="utf-8")
+        (site_dir / "index.html").write_text(site,encoding="utf-8")
+        (staging / "shebekino.html").write_text(single,encoding="utf-8")
+
+        # Both outputs are generated. Publish the fresh site directory as a unit.
+        destination = output / "site"
+        previous = staging / "previous-site"
+        if destination.exists():
+            destination.rename(previous)
+        try:
+            site_dir.rename(destination)
+        except OSError:
+            if previous.exists():
+                previous.rename(destination)
+            raise
+        (staging / "shebekino.html").replace(output / "shebekino.html")
+
+    print(f"build/site/index.html · {len(media)} local media files")
+    print(f"build/shebekino.html · {(output / 'shebekino.html').stat().st_size:,} bytes")
+
+
+if __name__ == "__main__":
+    build()

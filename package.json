@@ -1,0 +1,10 @@
+{
+  "name": "shebekino-game",
+  "private": true,
+  "scripts": {
+    "test": "playwright test --config tests/playwright.config.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

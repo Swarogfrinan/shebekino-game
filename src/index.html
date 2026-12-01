@@ -1,0 +1,79 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#d6e4ea"><title>Гном в Шебекино · Улицы города</title>
+<link rel="stylesheet" href="game.css">
+
+<main id="portablePanel"><div><h1>Гном в Шебекино</h1>
+<p id="bootLine" role="status">Для игры открой этот HTML в приложении с поддержкой JavaScript и WebGL.</p>
+<details id="cityTour"><summary>Сыграть без 3D · Найди Рыжика</summary><div class="tourScenes"><figure id="walk-square"><img alt="Площадь Химиков в игровой модели Шебекино" width="900" height="540" src="assets/guide-square.jpg"><figcaption>Площадь Химиков</figcaption><p>Бард подсказывает: «Ищи Рыжика у реки. Отсюда иди мимо дома с белыми колоннами».</p><nav class="previewNav" aria-label="Куда дальше"><a href="#walk-merchant">К бирюзовому дому</a><a href="#walk-cafe">Заглянуть в кафе</a></nav></figure><figure id="walk-merchant"><img alt="Дом Золотарёва в игровой модели Шебекино" width="900" height="540" src="assets/guide-merchant.jpg"><figcaption>Дом Золотарёва</figcaption><p>У дома Золотарёва выбери прогулку. К поляне Рыжика иди вдоль Нежеголи, к стадиону «Химик» — мимо ледовой арены.</p><nav class="previewNav" aria-label="Куда дальше"><a href="#walk-guide">К стенду у Нежеголи</a><a href="#walk-arena">К ледовой арене</a><a href="#walk-square">Вернуться на площадь</a></nav></figure><figure id="walk-cafe"><img alt="«Добрый дядя» в игровой модели Шебекино" width="900" height="540" src="assets/guide-cafe.jpg"><figcaption>«Добрый дядя»</figcaption><p>На Московской пахнет выпечкой. У набережной стоит стенд с дорожкой к поляне Рыжика.</p><nav class="previewNav" aria-label="Куда дальше"><a href="#walk-guide">Пройти к набережной</a><a href="#walk-merchant">Пойти по Московской</a></nav></figure><figure id="walk-arena"><figcaption>Ледовая арена «Айсберг»</figcaption><p>Встань лицом к дверям катка и иди налево по тротуару вдоль фасада. За торцом держись дороги до зелёных ворот городского парка.</p><nav class="previewNav" aria-label="Куда дальше"><a href="#walk-khimik">Через ворота к стадиону</a><a href="#walk-merchant">Обратно на Московскую</a></nav></figure><figure id="walk-khimik"><figcaption>Городской парк и стадион «Химик»</figcaption><p>От ворот дорожка уходит в сосны. На развилке левая аллея выводит к беговой дорожке и крытой трибуне. Правая тропа ведёт к поляне энтов.</p><nav class="previewNav" aria-label="Куда дальше"><a href="#walk-arena">К воротам и ледовой арене</a></nav></figure><figure id="walk-guide"><img alt="Вход в парк в игровой модели Шебекино" width="900" height="540" src="assets/guide-guide.jpg"><figcaption>Вход в парк</figcaption><p>На схеме отмечена поляна. На плитках дорожки видны следы лап.</p><nav class="previewNav" aria-label="Куда дальше"><a href="#walk-dog">Идти по следам</a><a href="#walk-merchant">Вернуться в город</a></nav></figure><figure id="walk-dog"><img alt="Ты нашёл Рыжика! в игровой модели Шебекино" width="900" height="540" src="assets/guide-dog.jpg"><figcaption>Ты нашёл Рыжика!</figcaption><p>Пёс подбегает с мячом. Прогулка закончилась на берегу Нежеголи.</p><nav class="previewNav" aria-label="Куда дальше"><a href="#walk-square">Начать прогулку заново</a></nav></figure></div></details>
+<details id="launchHelp"><summary>Как открыть игру</summary><p>Открой страницу в браузере с JavaScript и WebGL. Для автономной игры открой файл shebekino.html в браузере на компьютере.</p></details>
+<p class="bootCredits">Карта <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a></p>
+</div></main>
+
+<canvas id="view" aria-label="Трёхмерная прогулка по Шебекино" tabindex="0"></canvas>
+
+
+<aside id="forestDialog" aria-live="polite" hidden><div><b>Димончик</b><span id="forestWords"></span></div></aside><audio id="forestCue" preload="none" src="assets/quest.wav"></audio>
+<button id="worldAction" type="button" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
+<button id="districtDoor" hidden type="button"></button><button type="button" id="counterAction" hidden><strong></strong><small></small></button><button id="readParkGuide" type="button" hidden>Схема парка</button><div id="dogGame" hidden><span id="dogCaption" aria-live="polite"></span><button id="dogThrow" type="button">Бросить мяч</button><button id="dogPet" type="button">Погладить</button></div><div id="busControls"><span id="busInfo" hidden></span><button type="button" id="busAction" hidden></button><button type="button" id="busView" hidden></button></div><button type="button" id="bikeAction" hidden>Сесть на «Урал»</button><span id="bikeStatus" hidden></span><button type="button" id="seatAction" hidden>Сесть на качели</button><header><h1>Шебекино</h1><span id="loc">У кофейни</span><small id="marksHint" hidden></small><small id="forestStep" hidden><span id="forestArrow" aria-hidden="true">↑</span><span id="forestDistance"></span></small></header><div class="tools"><button id="music" aria-label="Фоновая фолк-музыка" aria-pressed="false">Музыка</button><button id="timeOfDay" type="button">День</button><button id="open">Места</button>
+<button id="weatherStatus" type="button" aria-controls="weatherSettings" aria-haspopup="dialog">
+  <span id="weatherIcon" aria-hidden="true">☀</span>
+  <span id="weatherName" aria-live="polite">Ясно</span>
+</button></div>
+<footer><span class="desktop">Стрелки / WASD — идти · Shift — бег · Мышь / Q / X — обзор · E — действие · Пробел — меч · V — дворф</span><span class="mobile">Джойстик — ходьба · свайп справа — обзор</span></footer>
+<aside id="fightbar" hidden><label><span id="hearts"></span><progress id="life" max="5" value="5"></progress></label><label><span id="foename"></span><progress id="foelife" max="2" value="2"></progress></label><span id="skillState"></span><span id="combatPower"><span>Сила</span><meter id="combatPowerMeter" min="0" max="100" value="100" aria-label="Запас силы"></meter><b id="combatPowerValue" aria-hidden="true">100/100</b></span><span id="combatTip"></span></aside>
+<div id="actions"><button hidden id="rune">Руна · 1</button><button hidden id="changeFoe">Цель · T</button><button hidden id="guard">Щит · R</button><button hidden id="dodge">Перекат · F</button><button hidden id="strike">Удар · ␣</button></div><div id="toast" role="status" hidden></div>
+<audio id="bikeSong" preload="none" loop playsinline src="assets/ride.wav"></audio><audio id="bardSong" preload="none" loop playsinline src="assets/bard.wav"></audio><audio id="tune" playsinline preload="metadata"></audio>
+
+<div class="touch" id="mobileControls" role="group" aria-label="Управление движением">
+  <div id="moveStick" role="group" aria-label="Джойстик движения. Отклони в сторону движения">
+    <span id="stickKnob" aria-hidden="true"></span>
+  </div>
+  <button type="button" id="runTouch" aria-label="Бег" aria-pressed="false">Бег</button>
+  <button type="button" id="swordTouch" aria-label="Взмахнуть мечом">Меч</button>
+</div>
+
+<dialog><button class="close" aria-label="Закрыть">×</button><h2>Места в городе</h2>
+<div id="guideTop"><button class="guideUtility" id="showAtlas" type="button"><i data-icon="map" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg></i>Карта</button><button class="guideUtility" id="photoOpen" type="button"><i data-icon="camera" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></i>Фоторежим</button></div>
+<details id="weatherSettings">
+  <summary>Погода и время суток</summary>
+  <div class="weather-fields">
+    <label><input id="autoDaylight" type="checkbox"> Автоматически менять день и вечер</label>
+    <label for="daylightInterval">Интервал
+      <select id="daylightInterval">
+        <option value="1">1 минута</option>
+        <option value="3">3 минуты</option>
+        <option value="5" selected>5 минут</option>
+        <option value="10">10 минут</option>
+        <option value="15">15 минут</option>
+      </select>
+    </label>
+    <p>Погода меняется каждые 5 минут игры.</p>
+  </div>
+</details>
+<button id="resumeForest" type="button" hidden><span><b></b><small></small></span><span aria-hidden="true">→</span></button>
+<div id="guidePostcards" aria-label="Быстрый переход"></div>
+<div id="guideFind"><div class="placeField"><i data-icon="search" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m16 16 4.7 4.7"/></svg></i><input id="placeSearch" type="search" aria-label="Поиск по местам и занятиям" placeholder="Найти место или занятие" autocomplete="off" enterkeyhint="search"><button id="clearPlaceSearch" type="button" aria-label="Очистить поиск" hidden><i data-icon="x" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></i></button></div>
+<div class="filterRow"><div id="placeFilters" role="group" aria-label="Тип места"></div><output id="placeCount" aria-live="polite"></output></div></div>
+
+<section id="atlasPanel" hidden aria-label="План игрового города">
+ <div class="mapAreas" role="group" aria-label="Область карты"><button id="allCity" type="button" aria-pressed="true">Весь город</button><button id="oldSquare" type="button" aria-pressed="false">У площади</button><button id="parkArea" type="button" aria-pressed="false">Набережная</button><button id="forestArea" type="button" aria-pressed="false">Парк и стадион</button><button type="button" id="museumDistrictArea" aria-pressed="false">У музея</button><button type="button" id="museumWestArea" aria-pressed="false">Докучаева</button><button type="button" id="railCorridorArea" aria-pressed="false">У железной дороги</button><button type="button" id="kirovArea" aria-pressed="false">Кирова</button><button type="button" id="civicArea" aria-pressed="false">Площадь Ленина</button><button type="button" id="marketSideArea" aria-pressed="false">Рынок и Речная</button><button type="button" id="stationArea" aria-pressed="false">Автовокзал и Пугачёва</button><button type="button" id="marketRowsArea" aria-pressed="false">Ряды рынка</button><button type="button" id="easternTownArea" aria-pressed="false">Рынок и вокзал</button></div>
+ <canvas id="streetPlan" role="img" aria-label="План Московской, Ленина и Карла Маркса. Стрелка показывает положение дворфа."></canvas>
+ <p id="mapLocation"></p><p id="easternTownLegend" hidden>Пунктир — пешеходные дорожки.</p><p id="mapCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a> · Высоты <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm" target="_blank" rel="noopener noreferrer">Mapzen / SRTM</a></p><div id="forestMapKey" hidden><span>Тропа от ворот к поляне</span><span id="forestMapTarget"></span></div>
+ <ol id="mapLegend"><li>Площадь Химиков</li><li>Дом Золотарёва</li><li>«Добрый дядя»</li><li>Продукты «Айсберг»</li><li>Музей и «Куры гриль»</li></ol>
+ <div class="atlasFoot"><button type="button" id="listPlaces">К списку мест</button><span>Игровой масштаб</span></div>
+</section>
+<button class="stop" id="walk">Пройти от ДК до «Доброго дяди» <small>По тротуару мимо дома Золотарёва</small></button><button class="stop" id="walkBack">От кафе к площади <small>Обратно мимо бургерной и сквера Ребиндера</small></button><div id="stops"></div><div id="emptyPlaces" hidden><p>Ничего не нашлось.</p><button id="resetPlaces" type="button">Показать все места</button></div><details id="guideOptions"><summary>Музыка и вид дворфа</summary><button class="stop" id="portrait">Осмотреть дворфа <small>Вид спереди · клавиша V</small></button><div class="soundlist"><span id="nowPlaying" aria-live="polite"></span><button id="nextTrack" type="button">Следующая тема</button></div><button type="button" id="playAmbient" class="stop soundChoice">Лес в сумерках <small>Инструментальная тема</small></button></details>
+<details><summary>Источники карты и лицензии</summary><p>Геоданные <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a>. Высоты <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm" target="_blank" rel="noopener noreferrer">Mapzen / SRTM</a>. Карта адаптирована под игровой масштаб.</p><p>Движок Three.js r160 © Three.js Authors, лицензия MIT.</p></details></dialog><section id="photoUi" aria-label="Фоторежим" hidden>
+<div id="photoPad" tabindex="0" aria-label="Видоискатель. Стрелки меняют направление, плюс и минус меняют приближение."></div>
+<div id="thirds" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+<div id="photoTop" class="lensPanel"><span id="photoPlace"></span><label class="photoLight">Свет <select id="photoLight" aria-label="Свет для снимка"><option value="day">День</option><option value="gold">Золотой час</option><option value="dusk">Вечер</option></select></label><button id="photoClose" type="button" aria-label="Вернуться в игру" title="Вернуться в игру (Esc)"><i data-icon="x" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></i></button></div>
+<div id="photoBar" class="lensPanel" role="group" aria-label="Параметры снимка">
+<div class="lensZoom"><label for="photoZoom">Зум</label><input id="photoZoom" type="range" min="0.8" max="3" step="0.05" value="1" aria-label="Оптическое приближение"><output id="zoomValue" for="photoZoom">1×</output></div>
+<button id="photoHero" class="lensToggle" type="button" aria-pressed="false">Дворф</button><button id="photoGrid" class="lensToggle" type="button" aria-pressed="false">Сетка</button>
+<button id="shutter" type="button" title="Сделать снимок (пробел)"><i data-icon="camera" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></i>Снять</button></div>
+<div id="proof" hidden><div id="proofSheet"><div class="proofTitle"><h2>Снимок</h2><button type="button" id="proofClose" aria-label="Закрыть снимок"><i data-icon="x" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></i></button></div><img id="shotImage" alt="Твой снимок игрового Шебекино"><div class="proofFoot"><button id="retake" type="button">К камере</button><button type="button" id="shareShot" hidden>Поделиться</button><a id="saveShot" download>Сохранить фото</a></div></div></div>
+<span id="photoNotice" role="status" hidden></span></section>
+
+<div hidden id="failure">Для 3D нужен WebGL. Открой этот файл в Chrome, Safari или Firefox с включённым аппаратным ускорением.</div>
+<script src="three.min.js"></script>
+<script src="world-data.js"></script>
+<script src="game.js"></script></html>
