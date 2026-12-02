@@ -333,3 +333,8 @@ html:not(.phoneGame) body:has(#worldAction:not([hidden])) #bikeStatus {bottom:12
 }
 
 #mapCredits, .bootCredits { font-size: .75rem; line-height: 1.4; }
+#streetArchive{margin:.5rem 0;padding:.5rem 0}
+#streetArchive summary{cursor:pointer}
+#streetArchive label,#streetArchive small{display:block;margin:.5rem 0}
+#streetArchive select{max-width:100%;font:inherit}
+#streetArchive iframe{display:block;width:100%;height:clamp(220px,42vh,430px);border:0}

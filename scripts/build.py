@@ -16,6 +16,10 @@ CREDIT_URLS = {
     "https://opendatacommons.org/licenses/odbl/1-0/",
     "https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm",
 }
+PANORAMA_URLS = {
+    "https://www.google.com/maps/embed?pb=",
+    "https://www.google.com/maps/@?api=1&map_action=pano&pano=",
+}
 
 
 def source(path):
@@ -41,7 +45,7 @@ def build():
     editable = "\n".join((template, css, scripts["world-data.js"], scripts["game.js"]))
     if INLINE_MEDIA.search(editable):
         raise ValueError("Keep media as local files in src/assets.")
-    external = set(WEB_URL.findall(editable)) - CREDIT_URLS
+    external = set(WEB_URL.findall(editable)) - CREDIT_URLS - PANORAMA_URLS
     if external:
         raise ValueError(f"Unexpected external URLs in game sources: {sorted(external)}")
     refs = set(ASSET_REF.findall(editable))

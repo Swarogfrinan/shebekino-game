@@ -41,6 +41,18 @@
 
 Панорамы © Google использованы для визуальной сверки. Все модели созданы в исходниках игры и распространяются на условиях [LICENSE](LICENSE).
 
+## Улица Ленина от Московской до музея
+
+Этажность дома № 5 также подтверждает областная программа капремонта 2012 года. В адресных карточках № 5 и 7 указаны кирпичные стены, три этажа и 1959 год постройки. Карточка № 7 указывает вальмовую крышу. Датированных фотографий этих фасадов до 2019 года с подтверждёнными номерами найти не удалось. [Программа капремонта](https://base.garant.ru/26341458/) · [Дом № 5](https://openaddress.ru/houses/ea655faa-2cce-4696-8e37-88cbf12bca20) · [Дом № 7](https://openaddress.ru/houses/bae67e46-fe12-484c-911a-479c5b1529eb)
+
+Для Богдана Хмельницкого взяты контуры шести домов из среза OpenStreetMap на 1 октября 2018 года. По тем же идентификаторам в более поздней карте указаны номера, этажность, форма и материал кровли. Известные цвета взяты из этой редакции. Оттенки шифера, окна и балконы подобраны для модели. [№ 3](https://www.openstreetmap.org/way/554568497/history) · [№ 4](https://www.openstreetmap.org/way/554568477/history) · [№ 5](https://www.openstreetmap.org/way/554568496/history) · [№ 6](https://www.openstreetmap.org/way/554568479/history) · [№ 7](https://www.openstreetmap.org/way/554568495/history) · [№ 9](https://www.openstreetmap.org/way/554568493/history)
+
+Ось дороги, устье улицы Свободы и поворот на Богдана Хмельницкого основаны на геоданных © OpenStreetMap contributors по лицензии ODbL. У школы ось состыкована с готовым покрытием v34. На Богдана Хмельницкого в игре обозначен участок от Ленина до развилки у парка. [Участок у развилки в OSM](https://www.openstreetmap.org/way/60228863)
+
+В игровом атласе открываются три интерактивные панорамы Google за октябрь 2013 года. Изображения и стрелки переходов загружает Google при открытии просмотра. В автономном HTML хранятся ссылки. [У Московской](https://www.google.com/maps/@?api=1&map_action=pano&pano=x3eY7p0nEqtZXc214bTAjw&heading=248) · [Богдана Хмельницкого, 5](https://www.google.com/maps/@?api=1&map_action=pano&pano=hsE9maeqUZoXfz-PFw-rcw&heading=128) · [Ленина, 93](https://www.google.com/maps/@?api=1&map_action=pano&pano=RTarf9t5pckG7Wr83eQAPw&heading=270) · [Условия использования Street View](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view)
+
+Дом Золотарёва на углу Московской подтверждает фоторепортаж Ольги Алфёровой от 2 июня 2016 года. Архивный снимок улицы Мира из собрания музея относится к 1956 году. В музейной карточке описана история её объединения с улицей Будённого в нынешнюю улицу Ленина. [Фоторепортаж](https://www.belpressa.ru/projects/13816.html) · [Карточка музея](https://ar.culture.ru/ru/subject/perekrestok-ulic-moskovskoy-i-mira)
+
 ## Сборка
 
 `python3 scripts/build.py` создаёт `build/site/index.html` с локальными ресурсами рядом и `build/shebekino.html` со встроенными ресурсами. Сборка использует готовые файлы в `src/assets` и стандартную библиотеку Python. Для повторной генерации иллюстраций и WAV запусти `python3 src/generate_media.py` с установленным Pillow.

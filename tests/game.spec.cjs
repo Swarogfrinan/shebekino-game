@@ -151,6 +151,54 @@ test('сайт: найти школу и пройти с тротуара к е�
   await game.screenshot('school-steps');
 });
 
+test('пройти Богдана Хмельницкого до развилки и проверить подход к музею', async ({ game, page }) => {
+  await game.open();
+  await game.place('bogdanStreet');
+  const interiors = await page.evaluate(() => bogdanHomes.map(home => {
+    const corners = home.outline.slice(0, -1);
+    const x = corners.reduce((sum, p) => sum + p[0], 0) / corners.length;
+    const z = corners.reduce((sum, p) => sum + p[1], 0) / corners.length;
+    return { number: home.number, open: walkable(x, z) };
+  }));
+  expect(interiors.filter(home => home.open)).toEqual([]);
+  expect(interiors.map(home => home.number)).toEqual(['3', '4', '5', '6', '7', '9']);
+  const fork = await page.evaluate(() => parkLeninApproach.slice(2).map(([x, z]) => ({ x, z })));
+  for (const point of fork) await walkTo(page, point);
+  const blocked = await page.evaluate(() => {
+    for (let m = avenueLength - 18; m < avenueLength; m += .2) {
+      const { x, z } = leninSidewalk(m, 1);
+      if (!walkable(x, z)) return { x, z, m };
+    }
+    return null;
+  });
+  expect(blocked, 'Тротуар на подходе к музейному кольцу свободен').toBeNull();
+});
+
+test('панорамы загружаются при открытии из атласа', async ({ game, page }) => {
+  const requests = [];
+  await page.route('https://www.google.com/maps/embed?**', route => {
+    requests.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: '<html lang="ru"></html>' });
+  });
+  await game.open();
+  await page.locator('#open').click();
+  await page.locator('#showAtlas').click();
+  const frame = page.locator('#streetArchive iframe');
+  expect(await frame.getAttribute('src')).toBeNull();
+  expect(requests).toHaveLength(0);
+  await page.locator('#streetArchive summary').click();
+  await expect.poll(() => requests.length).toBe(1);
+  const place = page.locator('#archivePlace');
+  for (const label of ['Богдана Хмельницкого, 5', 'У музея на Ленина, 93']) {
+    await place.selectOption({ label });
+    const id = await place.locator('option:checked').getAttribute('data-pano');
+    await expect.poll(() => requests.at(-1)).toContain(id);
+    await expect(page.locator('#archiveLink')).toHaveAttribute('href', new RegExp(id));
+  }
+  await page.locator('#listPlaces').click();
+  await expect(frame).not.toHaveAttribute('src', /.+/);
+});
+
 test('найти храм Масловой Пристани в атласе и подойти ко двору', async ({ game, page }) => {
   await game.open();
   await game.place('maslovaChurch', {

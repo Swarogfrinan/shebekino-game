@@ -120,6 +120,7 @@ function mapped(texture,repeatX=1,repeatY=1){let m=texture.clone();m.needsUpdate
 const leninMouthX=leninSurvey.axis[0][0];
 // Wider playable street profiles.
 const leninRoadHalf=2.60, leninWalkOffset=3.22, leninOuterEdge=3.82;
+const bogdanRoadHalf=.84;
 function surveyedLine(points){
  const direction=[],stations=[0];
  for(let i=1;i<points.length;i++){
@@ -154,7 +155,8 @@ const leninAxis=(()=>{
  stations.sort((a,b)=>a-b);
  const points=stations.map(m=>{
   const {x,z}=leninSurveyAxis.sample(m),depth=-z;
-  const shift=6*T.MathUtils.smoothstep(depth,14,26)*(1-T.MathUtils.smoothstep(depth,60,74));
+  // Match the fixed v34 pavement at the school, then rejoin the surveyed axis before Svobody.
+  const shift=6*T.MathUtils.smoothstep(depth,14,26)*(1-T.MathUtils.smoothstep(depth,35.4,46));
   return [x+shift,z];
  });
  const playable=surveyedLine(points);
@@ -4195,7 +4197,8 @@ function leninJunctionGaps(side){
   const sine=Math.abs(p.dx*d.z-p.dz*d.x);
   const down=p.dx*d.x+p.dz*d.z;
   const centre=branch.m+down*leninWalkOffset*leninProfileFactor(branch.m)/Math.max(.35,sine);
-  const half=(branch.delegated||branch.way==='154319935'?1.55:1.05)/Math.max(.35,sine);
+  const width=branch.way==='60228863'?bogdanRoadHalf:branch.delegated||branch.way==='154319935'?1.55:1.05;
+  const half=width/Math.max(.35,sine);
   return [centre-half,centre+half];
  }).sort((a,b)=>a[0]-b[0]);
 }
@@ -6837,6 +6840,15 @@ const parkWaterLink = (() => {
 const arenaWalk=[...parkGridV14.arenaRoute,parkWaterLink.walk.at(-1).slice(0,2)];
 const arenaLane=parkGridV14.arenaCourt;
 const parkLeninApproach=parkGridV14.leninApproach;
+const bogdanAxis=surveyedLine(parkLeninApproach);
+const bogdanJunction=bogdanAxis.sample(5);
+const bogdanBounds=parkLeninApproach.reduce((b,[x,z])=>({
+ west:Math.min(b.west,x),east:Math.max(b.east,x),north:Math.min(b.north,z),south:Math.max(b.south,z)
+}),{west:Infinity,east:-Infinity,north:Infinity,south:-Infinity});
+function bogdanRoadGap(x,z,margin){
+ if(x<bogdanBounds.west-margin||x>bogdanBounds.east+margin||z<bogdanBounds.north-margin||z>bogdanBounds.south+margin)return Infinity;
+ return townLineGap(x,z,parkLeninApproach);
+}
 const parkAccessPaths=[arenaWalk,arenaLane,parkLeninApproach,parkGridV14.branch];
 const parkAccessBounds={
  minX:Math.min(...parkAccessPaths.flat().map(p=>p[0]))-2.8,
@@ -7310,7 +7322,7 @@ approachRibbon(arenaMainWalk.slice(0,14),-.83,.83,.146,paveTex);
 approachRibbon(arenaMainWalk.slice(21,arenaBypassStart+1),-.83,.83,.146,paveTex);
 approachRibbon(arenaMainWalk.slice(arenaBypassStart,arenaBypassEnd+1),-1.10,1.10,.145,roadTex);
 approachRibbon(arenaMainWalk.slice(arenaBypassEnd),-.83,.83,.146,paveTex);
-approachRibbon(parkLeninApproach,-1.64,1.64,.144,roadTex);
+approachRibbon(parkLeninApproach,-bogdanRoadHalf,bogdanRoadHalf,.144,roadTex);
 parkWaterLink.draw();
 function parkFingerpost(x,z,angle,there,back,inPark=false){
  rotateParkPlot({x,z,angle,scaleX:inPark?forestScaleX:1,scaleZ:inPark?forestScaleZ:1},()=>{
@@ -8121,7 +8133,7 @@ const mappedHomes = (() => {
   face(chunk,points,slot,color,uvs);
  }
 
- function roof(chunk,ring,edges,top,kind,roofColor,wallSlot,wallColor){
+ function roof(chunk,ring,edges,top,kind,roofColor,wallSlot,wallColor,sheetCover){
   if((kind==='gabled'||kind==='hipped')&&ring.length===4){
    let span=0;
    for(let i=1;i<4;i++)if(edges[i].len>edges[span].len)span=i;
@@ -8137,7 +8149,7 @@ const mappedHomes = (() => {
     const near=edges[(i+span+3)%4],far=edges[(i+span)%4];
     return [x+eave*(near.nx+far.nx),top,z+eave*(near.nz+far.nz)];
    });
-   const l=ridge(left,right),r=ridge(right,left),slot=kind==='hipped'?slots.tile:slots.seam;
+   const l=ridge(left,right),r=ridge(right,left),slot=kind==='hipped'&&!sheetCover?slots.tile:slots.seam;
    const ramp=[[0,1],[1,1],[1,0],[0,0]];
    const eaves=[aa,bb,cc,dd],down=([x,y,z])=>[x,y-.068,z];
    for(let i=0;i<4;i++){
@@ -8184,7 +8196,7 @@ const mappedHomes = (() => {
   const block=levels>=3;
   const style=shed?2:store?(seed%3===0?2:3):block?(seed%3===0?3:seed%2):seed%4;
   const [wallType,...tints]=walls[style];
-  const wallColor=tints[(seed>>>7)%tints.length],wallSlot=slots[wallType];
+  const wallColor=building.wallColor||tints[(seed>>>7)%tints.length],wallSlot=slots[wallType];
   const roofColor=building.roofColor||roofs[(seed>>>9)%roofs.length];
   const y=districtHouseGround(building,gradeAt),base=Math.min(y,...points.map(p=>gradeAt(...p)))-.097;
   const storey=block?1.38+seed%4*.065:levels===2?1.53:shed?1.0:1.55+seed%5*.10;
@@ -8246,7 +8258,7 @@ const mappedHomes = (() => {
    if(streetSide&&building.name&&len>2.7)
     label(edge,len/2,Math.min(top-.26,y+1.63),Math.min(3.35,len-.20),.22,building.name,true);
   }
-  roof(chunk,ring,edges,top,roofKind,roofColor,wallSlot,wallColor);
+  roof(chunk,ring,edges,top,roofKind,roofColor,wallSlot,wallColor,building.sheetCover);
  }
 
  function label(edge,along,y,width,height,text,name){
@@ -8298,6 +8310,11 @@ for(const [number,lot] of Object.entries(leninSurvey.addresses)){
  drawLeninAddress(number,lot);
 }
 
+const bogdanFrontages=[{route:parkLeninApproach,name:'улица Богдана Хмельницкого',expose:true}];
+for(const lot of bogdanHomes){
+ mappedHomes.draw({...lot,street:bogdanFrontages[0].name,kind:'apartments',roof:'hipped',sheetCover:true},()=>.150,bogdanFrontages,'lenin');
+ museumBuildingCollision(lot,lot.levels*1.5+.5);
+}
 
 const groceryShop=leninSurvey.addresses['Айсберг'];
 const grocerySidewalk=leninSidewalk(groceryShop.m,-1);
@@ -10339,6 +10356,7 @@ function plantMuseumDistrict(){
   for(let u=minX+step*.5;u<maxX;u+=step)for(let v=minZ+step*.5;v<maxZ;v+=step){
    const x=u+(seeded(u,v)-.5)*step*.73,z=v+(seeded(v,u)-.5)*step*.70;
    if(!inTownPolygon(x,z,outline)||getMuseumRoad(x,z,wooded?.72:.38)||
+      leninPavementGap(x,z)<.52||townLineGap(x,z,museumWalk)<1.02||townLineGap(x,z,museumOtherWalk)<1.02||
       solids.some(o=>Math.abs(o.x-x)<o.w+1&&Math.abs(o.z-z)<o.d+1&&insideFootprint(o,x,z,.64)))continue;
    const y=museumDistrictGrade(x,z)-.057,seed=seeded(x,z);
    if(pines){
@@ -15296,7 +15314,12 @@ function civicPathsLight(){
  }
 }
 function drawCivicQuarter(){
- drawMeasuredTerrain(civicQuarter.grid,(x,z)=>leninJunctionGrade(x,z,civicGrade(x,z),.115),
+ // Keep the 3 m terrain triangles beneath the existing road and blend back into the hillside.
+ drawMeasuredTerrain(civicQuarter.grid,(x,z)=>{
+  const grade=leninJunctionGrade(x,z,civicGrade(x,z),.115);
+  const gap=bogdanRoadGap(x,z,9);
+  return T.MathUtils.lerp(Math.min(grade,.115),grade,T.MathUtils.smoothstep(gap,5.2,9));
+ },
   civicWood,(x,z)=>!inMeasuredWater(x,z));
  const asphalt=mapped(roadTex).clone(),paving=mapped(leninPavers).clone(),stone=mapped(leninPavers).clone(),dirt=mapped(gravelTex).clone();
  dirt.color.set('#aa9b80');stone.color.set('#aaa18e');
@@ -16121,6 +16144,8 @@ stops.push({id:'belgorodRide',name:'Шебекино — Белгород на �
 stops.push(maslovaChurch.stop);
 stops.push(belgorodRoad.hamletStop);
 stops.push({id:'rzhavetsRide',name:'Шебекино — Ржавец на «Урале»',address:'От городского выезда до садов одной поездкой',...belgorodRoad.hamletDeparture});
+stops.push({id:'bogdanStreet',name:'Улица Богдана Хмельницкого',address:'От Ленина до развилки у городского парка',
+ x:bogdanJunction.x,z:bogdanJunction.z,yaw:Math.atan2(-bogdanJunction.dx,-bogdanJunction.dz),pitch:.08,zoom:4.7});
 const streetLocations=stops.filter(s=>!marksRoutes[s.id]&&s.id!=='leninToMuseum'&&s.id!=='leninFromIceberg');
 const loc=document.querySelector('#loc'),stopsList=document.querySelector('#stops');
 let yaw=.15,pitch=.25,zoom=5.2,dirty=true,phase=0,last=0;
@@ -18749,6 +18774,7 @@ function parkGround(x,z){
  const stationGround=stationSurface(x,z);if(stationGround!==null)return stationGround;
  const marketSideGround=marketSideFloor(x,z);
  if(marketSideGround!==null)return marketSideGround;
+ if(bogdanRoadGap(x,z,bogdanRoadHalf)<=bogdanRoadHalf)return .149;
  const overpassGround=railUpperHeight(x,z,hero.position.y);
  if(overpassGround!==null)return overpassGround;
  const museumGround=museumDistrictSurface(x,z);
@@ -21693,7 +21719,17 @@ function setMapArea(detail){
 }
 eastArea.onclick=()=>setMapArea('east');museumArea.onclick=()=>setMapArea('museum');museumWestArea.onclick=()=>setMapArea('west');railArea.onclick=()=>setMapArea('rail');marketArea.onclick=()=>setMapArea('marketQuarter');civicArea.onclick=()=>setMapArea('civic');kirovArea.onclick=()=>setMapArea('kirov');stationArea.onclick=()=>setMapArea('stationQuarter');marketRowsArea.onclick=()=>setMapArea('marketRows');
 areaButtons.forEach((b,i)=>b.onclick=()=>setMapArea(i===3?'forest':i===2?'promenade':i===1));
-function setAtlas(open){if(!open)dialog.classList.remove('parkMode');
+const streetArchive=document.querySelector('#streetArchive'),archivePlace=document.querySelector('#archivePlace');
+const archiveFrame=streetArchive.querySelector('iframe');
+function syncArchiveView(){
+ if(!streetArchive.open){archiveFrame.removeAttribute('src');return}
+ const place=archivePlace.selectedOptions[0];
+ archiveFrame.src='https://www.google.com/maps/embed?pb='+place.value;
+ document.querySelector('#archiveLink').href='https://www.google.com/maps/@?api=1&map_action=pano&pano='+place.dataset.pano+'&heading='+place.dataset.heading;
+}
+streetArchive.addEventListener('toggle',syncArchiveView);
+archivePlace.addEventListener('change',syncArchiveView);
+function setAtlas(open){if(!open){dialog.classList.remove('parkMode');streetArchive.open=false;}
  dialog.classList.toggle('atlasMode',open);atlasPanel.hidden=!open;placeHeading.textContent=open?'План города':'Места в городе';
  if(open){dialog.scrollTop=0;
  const {x,z}=atlasPosition(),[west,north,east,south]=promenadeLayout.bounds;
