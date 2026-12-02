@@ -253,6 +253,7 @@ body:has(#counterAction:not([hidden])) #toast{bottom:clamp(142px,22vh,185px)}
 .cmd-track {position:absolute; left:8px; right:8px; bottom:4px; height:3px; border-radius:2px; overflow:hidden; background:var(--cmd-track); pointer-events:none}
 .cmd-track::after {content:''; display:block; height:100%; background:var(--cmd-bar); transform:scaleX(var(--cmd-fill,1)); transform-origin:left}
 html:not(.phoneGame) body:has(#worldAction:not([hidden])) #actions {bottom:120px}
+html:not(.phoneGame) body:has(#worldAction:not([hidden])) #bikeStatus {bottom:120px}
 .phoneGame #actions {
   --cmd-width:clamp(72px,21vw,88px);
   grid-template-columns:repeat(2,var(--cmd-width)); gap:5px;
