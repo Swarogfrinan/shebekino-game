@@ -132,34 +132,125 @@ test('сайт: найти школу и пройти с тротуара к е�
   await game.screenshot('school-steps');
 });
 
-test('проехать на Урале до Белгорода и вернуться через стык с картой v34', async ({ game, page }) => {
+test('найти храм Масловой Пристани в атласе и подойти ко двору', async ({ game, page }) => {
   await game.open();
-  await game.place('belgorodRide');
-  await expect(page.locator('#bikeStatus')).toBeVisible();
-  await game.screenshot('road-departure');
-  // Step the regular driving simulation with its gas, steering and collision checks.
-  async function ride(to, direction) {
-    return page.evaluate(({ to, direction }) => {
-      const road = belgorodRoad, root = bike.root;
-      for (let frame = 0; frame < 9000; frame++) {
-        const m = road.startX - root.position.x;
-        if ((m - to) * direction >= 0) return true;
-        const aim = m + direction * 3;
-        const heading = Math.atan2(-direction * 3, road.center(aim) - root.position.z);
-        const delta = Math.atan2(Math.sin(heading-root.rotation.y), Math.cos(heading-root.rotation.y));
-        driveBike(1/30, 1, clamp(-delta*2, -1, 1));
-      }
-      return false;
-    }, { to, direction });
+  await game.place('maslovaChurch', {
+    query: 'Маслова Пристань',
+    address: 'Архивный вид · сентябрь 2017 года',
+  });
+  await expect(page.locator('#loc')).toHaveText('Маслова Пристань · храм Михаила Архангела');
+  await game.screenshot('maslova-church');
+  const start = await player(page);
+  await walkTo(page, { x: start.x, z: start.z - 3 });
+  expect((await player(page)).z).toBeLessThan(start.z - 2);
+  const surfaces = await page.evaluate(() => ({
+    wall: walkable(2096, -450),
+    fence: walkable(2096, -441),
+    gate: walkable(2102, -441),
+  }));
+  expect(surfaces).toEqual({ wall: false, fence: false, gate: true });
+  await game.place('artsSchool');
+  await expect(page.locator('#loc')).toHaveText('Детская школа искусств');
+});
+
+test('войти в Ржавец из атласа и пройти от грунтовой улицы к трассе', async ({ game, page }) => {
+  await game.open();
+  await game.place('rzhavets', {
+    query: 'Ржавец грунтовая',
+    address: 'Грунтовая улица у садов · по панораме 2013 года',
+  });
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  await game.screenshot('rzhavets-lane');
+  const lane = await player(page);
+  const road = await page.evaluate(() => {
+    const pin = belgorodRoad.hamletStop, m = belgorodRoad.startX - pin.x;
+    return { x: pin.x, z: belgorodRoad.center(m) };
+  });
+  // The atlas destination and the drive share the same ground, including the grassy verge.
+  expect(lane.z - road.z).toBeGreaterThan(6);
+  await page.keyboard.down('Shift');
+  try {
+    await walkTo(page, road);
+  } finally {
+    await page.keyboard.up('Shift');
   }
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+});
+
+// Step the regular driving simulation with its gas, steering and collision checks.
+async function ride(page, to, direction) {
+  return page.evaluate(({ to, direction }) => {
+    const road = belgorodRoad, root = bike.root;
+    const lane = road.hamletStop, laneOffset = lane.z - road.center(road.startX - lane.x);
+    for (let frame = 0; frame < 9000; frame++) {
+      const m = road.startX - root.position.x;
+      if ((m - to) * direction >= 0) return true;
+      const aim = m + direction * 3;
+      // Take the dirt lane on the outbound leg and the asphalt on the return.
+      const detour = direction>0 ? T.MathUtils.smoothstep(aim,520,560)*(1-T.MathUtils.smoothstep(aim,764,800)) : 0;
+      const divided = T.MathUtils.smoothstep(aim,232,272)*(1-T.MathUtils.smoothstep(aim,464,504));
+      const roadZ = road.center(aim) + divided*(direction>0 ? -1.6 : 8.9);
+      const heading = Math.atan2(-direction * 3, roadZ+laneOffset*detour-root.position.z);
+      const delta = Math.atan2(Math.sin(heading-root.rotation.y), Math.cos(heading-root.rotation.y));
+      driveBike(1/30, 1, clamp(-delta*2, -1, 1));
+    }
+    return false;
+  }, { to, direction });
+}
+
+test('одной поездкой от городского выезда до садов Ржавца', async ({ game, page }) => {
+  await game.open();
+  await game.place('rzhavetsRide');
+  const status = page.locator('#bikeStatus');
+  await expect(status).toContainText('Выезд из Шебекино');
+  expect(await ride(page, 118, 1)).toBe(true);
+  await expect(status).toContainText('Ржавец ·');
+  expect(await ride(page, 493, 1)).toBe(true);
+  await expect(status).toContainText('съезд налево');
+  expect(await ride(page, 596, 1)).toBe(true);
+  await expect(status).toContainText('Приехали · сады Ржавца');
+  await page.keyboard.press('KeyE');
+  await expect(status).toBeHidden();
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  await game.screenshot('rzhavets-trip-arrival');
+});
+
+test('проехать на Урале через Ржавец до Белгорода и вернуться через стык с картой v34', async ({ game, page }) => {
+  await game.open();
+  await game.place('belgorodRide', {
+    query: 'железнодорожного вокзала Белгорода',
+    address: 'До железнодорожного вокзала Белгорода · 2,53 км в игре · около 35–37 км по картам',
+  });
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  await expect(page.locator('#bikeStatus')).toContainText('от выезда 0,01 км');
+  await expect(page.locator('#worldAction')).toBeVisible();
+  const gauge = await page.locator('#bikeStatus').boundingBox();
+  const action = await page.locator('#worldAction').boundingBox();
+  expect(gauge.y + gauge.height).toBeLessThanOrEqual(action.y);
+  await game.screenshot('road-departure');
   const {museumAt,length}=await page.evaluate(()=>({museumAt:belgorodRoad.museumAt,length:belgorodRoad.length}));
-  expect(await ride(116, 1)).toBe(true);
+  expect(await ride(page, 116, 1)).toBe(true);
   await game.screenshot('birch-verge-outbound');
-  expect(await ride(museumAt-18, 1)).toBe(true);
+  expect(await ride(page, 302, 1)).toBe(true);
+  const median = await page.evaluate(() => {
+    const r=belgorodRoad,m=312,x=r.startX-m,z=r.center(m);
+    return {driveAcross:bikeFits(x,z+3.79,-Math.PI/2),farLane:bikeFits(x,z+8.9,Math.PI/2)};
+  });
+  expect(median).toEqual({driveAcross:false,farLane:true});
+  await game.screenshot('divided-road-september');
+  expect(await ride(page, 598, 1)).toBe(true);
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  expect(await page.evaluate(() => {
+    const p = bike.root.position;
+    return p.z - belgorodRoad.center(belgorodRoad.startX-p.x);
+  })).toBeGreaterThan(10);
+  await game.screenshot('rzhavets-outbound');
+  expect(await ride(page, museumAt-18, 1)).toBe(true);
   await expect(page.locator('#loc')).toContainText('художественный музей');
   await game.screenshot('art-museum-outbound');
-  expect(await ride(length-25, 1)).toBe(true);
-  await expect(page.locator('#loc')).toContainText('площадка у автовокзала');
+  expect(await ride(page, length-25, 1)).toBe(true);
+  await expect(page.locator('#bikeStatus')).toContainText(/от выезда 2,5[0-3] км/);
+  await expect(page.locator('#loc')).toHaveText('Белгород · железнодорожный вокзал');
   await page.keyboard.press('KeyE');
   await expect(page.locator('#bikeStatus')).toBeHidden();
   await game.screenshot('belgorod-arrival');
@@ -171,10 +262,14 @@ test('проехать на Урале до Белгорода и вернуть
     const target=bike.root.rotation.y+Math.PI;
     for(let i=0;i<600 && bike.root.rotation.y<target;i++) driveBike(1/60,1,-1);
   });
-  expect(await ride(museumAt+18, -1)).toBe(true);
+  expect(await ride(page, museumAt+18, -1)).toBe(true);
+  await expect(page.locator('#bikeStatus')).toContainText(/от выезда 2,[23]\d км/);
   await expect(page.locator('#loc')).toContainText('художественный музей');
   await game.screenshot('art-museum-inbound');
-  expect(await ride(-2, -1)).toBe(true);
+  expect(await ride(page, 740, -1)).toBe(true);
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  expect(await ride(page, -2, -1)).toBe(true);
+  await expect(page.locator('#bikeStatus')).not.toContainText('от выезда');
 });
 
 test('автономный HTML открывается без сети и реагирует на E', async ({ game, page }) => {
