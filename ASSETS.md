@@ -15,6 +15,10 @@
 - Для числовых сеток высот сохранена атрибуция Mapzen / SRTM из v34. [Атрибуция Mapzen](https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm)
 - Three.js r160 © 2010–2023 Three.js Authors поставляется локально и совпадает с библиотекой в v34. Полный текст MIT лежит в [vendor/LICENSE](vendor/LICENSE). Сборщик копирует его в `build/site/THREE-LICENSE.txt` и включает в автономный HTML. [Лицензия Three.js r160](https://github.com/mrdoob/three.js/blob/r160/LICENSE)
 
+## Игровая дорога Шебекино — Белгород
+
+Начало дороги продолжает последний сегмент трассы в данных v34. За границей карты повороты, рельеф, расстояния и въездная площадка Белгорода заданы в игровых координатах. Для покрытия и обочин использованы текстуры из v34. Палитра и оформление придорожных фасадов опираются на [панораму Нежегольского шоссе, сентябрь 2018 года](https://www.google.com/maps/@?api=1&map_action=pano&pano=E9pdJzbbFtINTB3FgueLBQ) и [фоторепортаж о дороге между Белгородом и Шебекино, опубликован 13 октября 2012 года](https://sdelanounas.ru/blogs/23639/). Фасады собраны из игровых примитивов.
+
 ## Сборка
 
 `python3 scripts/build.py` создаёт `build/site/index.html` с локальными ресурсами рядом и `build/shebekino.html` со встроенными ресурсами. Сборка использует готовые файлы в `src/assets` и стандартную библиотеку Python. Для повторной генерации иллюстраций и WAV запусти `python3 src/generate_media.py` с установленным Pillow.
