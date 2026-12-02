@@ -132,6 +132,42 @@ test('сайт: найти школу и пройти с тротуара к е�
   await game.screenshot('school-steps');
 });
 
+test('проехать на Урале до Белгорода и вернуться через стык с картой v34', async ({ game, page }) => {
+  await game.open();
+  await game.place('belgorodRide');
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  await game.screenshot('road-departure');
+  // Step the regular driving simulation with its gas, steering and collision checks.
+  async function ride(to, direction) {
+    return page.evaluate(({ to, direction }) => {
+      const road = belgorodRoad, root = bike.root;
+      for (let frame = 0; frame < 9000; frame++) {
+        const m = road.startX - root.position.x;
+        if ((m - to) * direction >= 0) return true;
+        const aim = m + direction * 3;
+        const heading = Math.atan2(-direction * 3, road.center(aim) - root.position.z);
+        const delta = Math.atan2(Math.sin(heading-root.rotation.y), Math.cos(heading-root.rotation.y));
+        driveBike(1/30, 1, clamp(-delta*2, -1, 1));
+      }
+      return false;
+    }, { to, direction });
+  }
+  expect(await ride(895, 1)).toBe(true);
+  await expect(page.locator('#loc')).toContainText('Белгород');
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#bikeStatus')).toBeHidden();
+  await game.screenshot('belgorod-arrival');
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  // Turn in the widened forecourt under power.
+  await page.evaluate(() => {
+    driver.speed=0;
+    const target=bike.root.rotation.y+Math.PI;
+    for(let i=0;i<600 && bike.root.rotation.y<target;i++) driveBike(1/60,1,-1);
+  });
+  expect(await ride(-2, -1)).toBe(true);
+});
+
 test('автономный HTML открывается без сети и реагирует на E', async ({ game, page }) => {
   await page.route(/^https?:\/\//, route => route.abort());
   await game.open(standalone);
