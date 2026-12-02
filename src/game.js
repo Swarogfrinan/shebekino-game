@@ -15278,6 +15278,101 @@ function museumPrecinctGround(x,z){
  if([museumExhibitWalk,grillWalk].some(path=>townLineGap(x,z,path)<.7))return museumDistrictGrade(x,z)+.175;
  return null
 }
+// The road continues from the final highway vertex of the released v34 map.
+// West of this seam the distances and bends belong to the game world.
+const belgorodRoad=(()=>{
+ const exit=museumDistrictRoads.find(road=>road.id==='1004292858');
+ const [startX,startZ]=exit.route.at(-1), [prevX,prevZ]=exit.route.at(-2);
+ const tangent=(startZ-prevZ)/(prevX-startX), length=920;
+ const smooth=T.MathUtils.smoothstep;
+ function center(m){
+  const swing=21*Math.sin(m/102)+9*Math.sin(m/48);
+  return startZ+tangent*Math.min(m,60)+swing*smooth(m,0,110);
+ }
+ const base=bridgeApproachGrade(exit,startX,startZ);
+ function grade(m){
+  return base+(1.6*Math.sin(m/83)+1.2*Math.sin(m/37))*smooth(m,0,80);
+ }
+ function halfWidth(m){
+  return exit.width+1.6*smooth(m,0,48)+3.6*smooth(m,length-40,length-12);
+ }
+ function groundAt(x,z){
+  const m=startX-x;
+  if(m<0||m>length)return null;
+  const offset=Math.abs(z-center(m)), w=halfWidth(m);
+  if(offset>w+2.6)return null;
+  return grade(m)+(offset<=w?.16:.11);
+ }
+ // Short strips give the fog and mobile scenery culler local bounds.
+ function ribbon(from,to,left,right,lift,color){
+  const vertices=[],indices=[],uv=[];
+  for(let m=from;;m=Math.min(m+4,to)){
+   const x=startX-m,y=grade(m)+lift,z=center(m),w=halfWidth(m);
+   vertices.push(x,y,z+left(w),x,y,z+right(w));
+   uv.push(m/5,(z+left(w))/5,m/5,(z+right(w))/5);
+   const i=vertices.length/3-2;
+   if(i)indices.push(i-2,i,i-1,i-1,i,i+1);
+   if(m===to)break;
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();shape(geo,color,0,0,0,1,1,1);
+ }
+ const turf=mapped(grassTex),asphalt=mapped(roadTex),gravel=mapped(gravelTex);
+ for(let from=0;from<length;from+=40){
+  const to=Math.min(length,from+40);
+  ribbon(from,to,()=>-185,()=>185,0,turf);
+  ribbon(from,to,w=>-w-1.6,w=>w+1.6,.105,gravel);
+  ribbon(from,to,w=>-w,w=>w,.155,asphalt);
+  for(const side of [-1,1]){
+   ribbon(from,to,w=>side*w-.12,w=>side*w-.04,.166,'#e1ddc9');
+  }
+  for(let m=from+2;m<to-3;m+=8)ribbon(m,m+3,()=>-.05,()=>.05,.17,'#e5e0d1');
+ }
+ function townSign(m,title,angle){
+  rotatePlot({x:startX-m,z:center(m)+5.2,y:grade(m),angle},()=>{
+   for(const dx of [-1.25,1.25])cyl(dx,1.35,0,.065,2.7,'#858a87');
+   box(0,2.44,0,3.8,.87,.09,'#edeadd');
+   faceSign(0,2.44,.05,3.7,.78,title,'#eeeade','#303532');
+  });
+ }
+ townSign(16,'БЕЛГОРОД →',Math.PI/2);
+ townSign(length-42,'БЕЛГОРОД',Math.PI/2);
+ for(let m=23;m<length-70;m+=11){
+  const side=Math.sin(m*.032)>0?1:-1;
+  const z=center(m)+side*(13+5*Math.sin(m*.21));
+  const h=4.4+1.2*Math.cos(m*.31),y=grade(m);
+  drawMuseumPine(startX-m,z,y,h,Math.abs(Math.sin(m))*.95);
+  drawMuseumPine(startX-m+3,z+side*7,y,h*1.35,.72);
+ }
+ // A row of low roadside shops at the arrival forecourt.
+ for(let i=0;i<4;i++){
+  const m=length-67+15*i;
+  rotatePlot({x:startX-m,z:center(m)-16,y:grade(m),angle:0},()=>{
+   box(0,2,0,9,4,6,i%2?'#e4c487':'#d6b890');
+   for(const side of [-1,1])box(0,4.6,side*1.52,9.5,.20,3.45,'#855952',side*.32);
+   box(0,1.42,3.05,1.17,2.84,.12,'#706259');
+   for(const dx of [-3,2.8])window3(dx,2.05,3.11,1.45,1.55,i);
+  });
+ }
+ // Continue the scenery behind the turning area, in the player's line of sight.
+ for(let m=length;m<length+240;m+=40)ribbon(m,m+40,()=>-185,()=>185,0,turf);
+ for(let i=0;i<5;i++){
+  const m=length+18+i*9,z=center(length)+(i-2)*14;
+  rotatePlot({x:startX-m,z,y:grade(m),angle:Math.PI/2},()=>{
+   const height=5+i%3*2.7;
+   box(0,height/2,0,12,height,7,i%2?'#ccad91':'#d6c6a9');
+   box(0,height+.16,0,12.4,.32,7.4,'#796658');
+   for(let row=1.6;row<height;row+=2.6){
+    for(let dx=-4.5;dx<=4.5;dx+=3)window3(dx,row,3.54,1.32,1.55,i);
+   }
+  });
+  drawMuseumPine(startX-m+8,z-5,grade(m),5.5,.42+i*.08);
+ }
+ const start={x:startX-8,z:center(8),yaw:Math.PI/2,pitch:.13,zoom:5};
+ return {start,groundAt,length,startX,center,grade};
+})();
 mappedHomes.flush();
 const plainColors=new Set(matCache.values()),paint=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86});
 const packs=new Map(),mobileScenery=[];
@@ -15491,6 +15586,7 @@ const stops=[
  ...pickupStores.map(p=>({id:p.id,name:p.brand+' · '+p.area,address:'Пункт выдачи в жилом доме',...p.arrival,pitch:.12,zoom:4.5})),
  {id:'lightCottageYard',name:'Светлый коттедж',address:'Частные дома · жилой двор за храмом',...doorView(cottageRow[1],-.6,1.65)}
 ];
+stops.push({id:'belgorodRide',name:'Шебекино — Белгород на «Урале»',address:'К выезду · сесть за руль и проехать до городской окраины',...belgorodRoad.start});
 const streetLocations=stops.filter(s=>!marksRoutes[s.id]&&s.id!=='leninToMuseum'&&s.id!=='leninFromIceberg');
 const loc=document.querySelector('#loc'),stopsList=document.querySelector('#stops');
 let yaw=.15,pitch=.25,zoom=5.2,dirty=true,phase=0,last=0;
@@ -15508,6 +15604,7 @@ const filterNames=['Все','Город','Парк и дворы','Заведе�
 const placeEntries=[];let currentFilter='Все';
 const normalizeQuery=str=>str.toLocaleLowerCase('ru').replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim();
 function placeType(s){
+ if(s.id==='belgorodRide')return 'Транспорт';
  if(['cityBusStation','cityBusPlatform','cityBusHall'].includes(s.id))return 'Транспорт';
  if(['cityMarket','clothesMarket','marketBlueRows','marketWhiteRows','stationSputnik','rzhevHotel','railLarisa','railLarisaDoor','quayShop'].includes(s.id))return 'Заведения';
  if(s.id==='stationPond')return 'Парк и дворы';
@@ -15566,7 +15663,16 @@ for(const [i,s] of stops.entries()){
  if(s.id)b.dataset.place=s.id;if(s.id==='bard')b.id='visitBard';
  const title=document.createElement('span');title.textContent=s.name;
  const address=document.createElement('small');address.textContent=s.address;b.append(title,address);
- b.onclick=()=>{inspecting=false;releaseBattle();battle.faint=0;arrive(i);dialog.close();view.focus({preventScroll:true})};
+ b.onclick=()=>{
+  inspecting=false;releaseBattle();battle.faint=0;arrive(i);dialog.close();
+  if(s.id==='belgorodRide'){
+   bike.root.position.set(s.x,parkGround(s.x,s.z),s.z);
+   bike.root.rotation.y=-Math.PI/2;
+   hero.position.set(s.x+.8,bike.root.position.y,s.z+.9);
+   useBike();
+  }
+  view.focus({preventScroll:true})
+ };
  registerPlace(b,s.name,s.address,placeType(s),searchHints(s))
 }
 for(const id of ['walk','walkBack']){
@@ -16995,6 +17101,7 @@ for(const b of solids)for(let i=Math.floor((b.x-b.w-.44)/8);i<=Math.floor((b.x+b
   const k=cellIndex(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(b)}
 function around(x,z){return cells.get(cellIndex(Math.floor(x/8),Math.floor(z/8)))||emptyCell}
 function walkable(x,z){
+ if(belgorodRoad.groundAt(x,z)!==null)return true;
  if(parkWaterLink.blocks(x,z)||lowRiverFort(x,z)||stationPondAt(x,z))return false;
  const riverFloor=riverBridgeGround(x,z);
  if(riverFloor===null&&inMeasuredWater(x,z))return false;
@@ -17078,6 +17185,11 @@ function updateCamera(){
  if(stationRoom){loc.textContent='Зал ожидания автовокзала';return}
  if(indoor){loc.textContent='В гостях у «Доброго дяди»';return}
  if(battle.foe){loc.textContent='Жилой двор';return}
+ if(belgorodRoad.groundAt(p.x,p.z)!==null){
+  const remaining=Math.max(0,belgorodRoad.length-(belgorodRoad.startX-p.x));
+  loc.textContent=remaining<42?'Белгород · въездная площадка':'Трасса Шебекино — Белгород';
+  return;
+ }
  if(driver.mounted){loc.textContent='За рулём «Урала»';return}
  if(Math.hypot(p.x-bike.root.position.x,p.z-bike.root.position.z)<2.65){loc.textContent='Мотоцикл «Урал»';return}
  if(architectureView==='artsSchool'||artsSchoolWalkSurface?.(p.x,p.z)!=null){loc.textContent='Детская школа искусств';return}
@@ -18070,6 +18182,7 @@ function animateSeats(dt){
  }
 }
 function parkGround(x,z){
+ const highway=belgorodRoad.groundAt(x,z);if(highway!==null)return highway;
  const schoolWalk=artsSchoolWalkSurface?.(x,z);if(schoolWalk!=null)return schoolWalk;
  const precinctGround=museumPrecinctGround(x,z);
  if(precinctGround!==null)return precinctGround;
@@ -18663,7 +18776,8 @@ function driveBike(dt,gas,steer){
   const turn=-driver.steer*d*.57/(1+Math.abs(driver.speed)*.085),a=root.rotation.y+turn;
   const x=root.position.x+d*Math.sin(a-turn/2),z=root.position.z+d*Math.cos(a-turn/2);
   if(!bikeFits(x,z,a)){driver.speed=0;break}
-  root.position.set(x,Math.max(.067,parkGround(x,z)),z);root.rotation.y=a;
+  const roadHeight=belgorodRoad.groundAt(x,z);
+  root.position.set(x,roadHeight??Math.max(.067,parkGround(x,z)),z);root.rotation.y=a;
   for(const wheel of bike.wheels)wheel.rotation.x+=d/.395
  }
  bike.steering.rotation.y=driver.steer*.46;poseRider();
