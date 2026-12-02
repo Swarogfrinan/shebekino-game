@@ -62,11 +62,30 @@ async function walkTo(page, target) {
   }, target);
   await page.keyboard.down('w');
   try {
-    await page.waitForFunction(
-      ({ x, z }) => Math.hypot(hero.position.x - x, hero.position.z - z) < .32,
-      target,
-      { timeout: 12_000 },
-    );
+    // Drive the normal frame loop with a fixed clock while the key is held.
+    // The screenshots before and after each walk still use the real renderer.
+    await page.evaluate(({ x, z }) => {
+      const schedule = window.requestAnimationFrame;
+      const render = renderer.render;
+      const start = performance.now();
+      try {
+        window.requestAnimationFrame = () => 0;
+        renderer.render = () => {};
+        for (let tick = 1; tick <= 900; tick++) {
+          if (Math.hypot(hero.position.x - x, hero.position.z - z) < .24) return;
+          yaw = Math.atan2(hero.position.x - x, hero.position.z - z);
+          frame(start + tick * 32);
+        }
+        throw new Error(`Walk blocked at (${hero.position.x}, ${hero.position.z}) en route to (${x}, ${z})`);
+      } finally {
+        window.requestAnimationFrame = schedule;
+        renderer.render = render;
+        last = 0;
+        lastMobileDraw = -Infinity;
+        lastActionScan = -Infinity;
+        dirty = true;
+      }
+    }, target);
   } finally {
     await page.keyboard.up('w');
   }
