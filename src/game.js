@@ -15283,15 +15283,19 @@ function museumPrecinctGround(x,z){
 const belgorodRoad=(()=>{
  const exit=museumDistrictRoads.find(road=>road.id==='1004292858');
  const [startX,startZ]=exit.route.at(-1), [prevX,prevZ]=exit.route.at(-2);
- const tangent=(startZ-prevZ)/(prevX-startX), length=920;
+ const tangent=(startZ-prevZ)/(prevX-startX), length=2480;
+ const museumAt=length-244, cityEntry=length-470;
  const smooth=T.MathUtils.smoothstep;
  function center(m){
   const swing=21*Math.sin(m/102)+9*Math.sin(m/48);
-  return startZ+tangent*Math.min(m,60)+swing*smooth(m,0,110);
+  const country=swing+37*Math.sin((m-900)/195)*smooth(m,920,1120);
+  // A gentler city approach keeps the facade in view from both lanes.
+  return startZ+tangent*Math.min(m,60)+country*smooth(m,0,110)*(1-smooth(m,cityEntry-90,cityEntry+100));
  }
  const base=bridgeApproachGrade(exit,startX,startZ);
  function grade(m){
-  return base+(1.6*Math.sin(m/83)+1.2*Math.sin(m/37))*smooth(m,0,80);
+  const rise=4.8*Math.sin((m-900)/147)*smooth(m,920,1160);
+  return base+(1.6*Math.sin(m/83)+1.2*Math.sin(m/37)+rise)*smooth(m,0,80)*(1-smooth(m,cityEntry-90,cityEntry+80));
  }
  function halfWidth(m){
   return exit.width+1.6*smooth(m,0,48)+3.6*smooth(m,length-40,length-12);
@@ -15300,6 +15304,8 @@ const belgorodRoad=(()=>{
   const m=startX-x;
   if(m<0||m>length)return null;
   const offset=Math.abs(z-center(m)), w=halfWidth(m);
+  const sidewalk=m>=cityEntry && offset>=w+1.4 && offset<=w+4.1;
+  if(sidewalk)return grade(m)+.123;
   if(offset>w+2.6)return null;
   return grade(m)+(offset<=w?.16:.11);
  }
@@ -15325,6 +15331,13 @@ const belgorodRoad=(()=>{
   ribbon(from,to,()=>-185,()=>185,0,turf);
   ribbon(from,to,w=>-w-1.6,w=>w+1.6,.105,gravel);
   ribbon(from,to,w=>-w,w=>w,.155,asphalt);
+  if(to>cityEntry){
+   for(const side of [-1,1]){
+    const lo=side<0?w=>-w-4.1:w=>w+1.4;
+    const hi=side<0?w=>-w-1.4:w=>w+4.1;
+    ribbon(Math.max(from,cityEntry),to,lo,hi,.123,gravel);
+   }
+  }
   for(const side of [-1,1]){
    ribbon(from,to,w=>side*w-.12,w=>side*w-.04,.166,'#e1ddc9');
   }
@@ -15338,13 +15351,113 @@ const belgorodRoad=(()=>{
   });
  }
  townSign(16,'БЕЛГОРОД →',Math.PI/2);
- townSign(length-42,'БЕЛГОРОД',Math.PI/2);
- for(let m=23;m<length-70;m+=11){
+ townSign(cityEntry,'БЕЛГОРОД',Math.PI/2);
+ // A roadside vignette drawn from the September 2018 Nezhegolskoye Shosse panorama.
+ // The birch verge and whitewashed lamps sit entirely beyond the original v34 map.
+ const groveStart=100,groveEnd=248;
+ for(let m=groveStart;m<groveEnd;m+=8){
+  const i=(m-groveStart)/8,x=startX-m,y=grade(m),z=center(m)+10.5+2.1*Math.sin(i*1.7);
+  rotatePlot({x,z,y,angle:i*.9},()=>{
+   if(i%3===0)octoberBirch(0,0,6.8+1.3*Math.sin(i));
+   else tree(i%2,0,7.8+1.3*Math.cos(i));
+  });
+  if(i%5===1){
+   const verge=center(m)+halfWidth(m)+2.8;
+   cyl(x,y+3.1,verge,.14,6.2,'#817e75');
+   cyl(x,y+.67,verge,.148,1.34,'#e0dbca');
+   beam(V(x,y+5.88,verge),V(x,y+6.53,verge-1.17),.065,'#666960');
+   box(x,y+6.48,verge-1.28,.27,.12,.48,'#62675d');
+  }
+ }
+ const boardAt=groveStart+48;
+ rotatePlot({x:startX-boardAt,z:center(boardAt)+halfWidth(boardAt)+3.6,y:grade(boardAt),angle:Math.PI/2-.16},()=>{
+  cyl(0,.81,0,.065,1.62,'#837457');
+  box(0,1.56,0,1.45,.57,.07,'#39735c');
+ });
+ for(let m=23;m<cityEntry-25;m+=11){
+  // The second stretch alternates open fields and small stands of trees.
+  if(m>880 && Math.cos(m/94)>.20)continue;
   const side=Math.sin(m*.032)>0?1:-1;
+  if(side>0 && m>=groveStart-3 && m<groveEnd+3)continue;
   const z=center(m)+side*(13+5*Math.sin(m*.21));
   const h=4.4+1.2*Math.cos(m*.31),y=grade(m);
   drawMuseumPine(startX-m,z,y,h,Math.abs(Math.sin(m))*.95);
   drawMuseumPine(startX-m+3,z+side*7,y,h*1.35,.72);
+ }
+ // The rose-and-cream museum facade seen from Pobedy in August 2017.
+ // Its columns, circular upper windows and painted frieze carry at riding distance.
+ rotatePlot({x:startX-museumAt,z:center(museumAt)-22,y:grade(museumAt),angle:.22},()=>{
+  const wall='#c7a68c',stone='#eddfc9',glass='#64808a';
+  box(0,.08,4,36,.16,18,'#b3a799');
+  box(0,5.1,-3,27,10.2,11,wall);
+  box(0,10.25,-3,27.7,.45,11.7,stone);
+  for(const side of [-1,1])box(0,10.99,-3+side*2.85,27.1,.20,6.0,'#677e73',side*.20);
+  for(let dx=-13;dx<=13;dx+=1.3){
+   cyl(dx,10.84,2.78,.045,.68,'#525e59');
+  }
+  box(0,11.09,2.78,26,.065,.065,'#525e59');
+  box(0,3.8,2.54,27.2,.35,.32,stone);
+  for(const x of [-10.2,-6.8,-3.4,0,3.4,6.8,10.2]){
+   box(x,2.3,2.56,1.35,3.1,.18,glass);
+   box(x,6,2.57,1.32,2.15,.18,glass);
+   box(x,8.35,2.57,1.36,2.08,.18,glass);
+   ball(x,9.34,2.57,.68,.50,.10,glass);
+   for(const y of [6,8.36])box(x,y,2.68,.055,2.08,.04,stone);
+  }
+  for(const x of [-12.2,-8.5,-5.1,-1.7,1.7,5.1,8.5,12.2]){
+   box(x,6.6,2.73,.45,6.7,.58,stone);
+   box(x,9.85,2.78,.74,.36,.68,stone);
+  }
+  for(const side of [-1,1]){
+   const x=side*17;
+   box(x,4.7,-2.8,7.3,9.4,11.2,wall);
+   box(x,9.47,-2.8,7.7,.36,11.7,stone);
+   box(x,8.33,2.84,7.1,1.15,.12,'#8eaaad');
+   for(let j=0;j<12;j++)ball(x-3.1+.56*j,8.36+.22*Math.sin(j),2.93,.36,.19,.05,j%2?'#cd9458':'#c3a95f');
+   for(const off of [-1.6,1.6]){
+    ball(x+off,7.85,2.97,1,.99,.14,stone);
+    ball(x+off,7.85,3.10,.70,.70,.07,glass);
+    box(x+off,7.85,3.18,.065,1.32,.04,stone);
+   }
+   box(x,2.12,2.88,1.7,3.7,.16,glass);
+  }
+  faceSign(0,3.72,2.94,8,.48,'ХУДОЖЕСТВЕННЫЙ МУЗЕЙ','#967d65','#fff2dd');
+ });
+ // A separate stop recalls the low metal-clad pavilions in the 2017
+ // Street View frame at Belgorod bus station.
+ const forecourt=length-34;
+ rotatePlot({x:startX-forecourt,z:center(forecourt)+15,y:grade(forecourt),angle:Math.PI},()=>{
+  box(0,.09,1,29,.18,10,'#b9aaa0');
+  box(0,1.6,-1,18,3.2,5,'#929d9e');
+  box(0,3.26,-1,18.3,.27,5.3,'#656e6f');
+  for(let x=-8.5;x<9;x+=1.35)box(x,1.65,1.52,.045,2.94,.04,'#707a79');
+  box(-2.2,1.3,1.57,1.18,2.58,.12,'#576d67');
+  for(let i=0;i<5;i++)window3(1.0+i*1.52,2.12,1.61,1.38,.85,i);
+  box(-12,1.37,.1,3.6,2.74,2.6,'#cb764a');
+  box(-12,2.82,.12,3.95,.28,2.95,'#426688');
+  box(-12,1.75,1.45,2.5,1.18,.10,'#55666a');
+  cyl(10,1.68,3,.07,3.34,'#8f9591');
+  faceSign(10,2.9,3.09,1,.82,'АВТОБУС','#465f7e','#f4f2df');
+ });
+ for(let m=cityEntry+45;m<length-55;m+=28){
+  if(Math.abs(m-museumAt)<35)continue;
+  const z=center(m)+9,y=grade(m);
+  if(m<forecourt-44){
+   const side=Math.round((m-cityEntry)/28)%2?1:-1;
+   const setback=side*(25+4*Math.sin(m));
+   const frontage=startX-m;
+   const wall=['#d0bfa5','#c6bdab','#bda99a'][Math.floor(m/28)%3];
+   const floors=m%3?2:3;
+   box(frontage,y+floors*1.35,center(m)+setback,13,floors*2.7,6,wall);
+   box(frontage,y+floors*2.7+.13,center(m)+setback,13.4,.26,6.5,'#736d65');
+   for(let f=0;f<floors;f++)for(let dx=-4.5;dx<=4.5;dx+=3){
+    box(frontage+dx,y+1.55+f*2.7,center(m)+setback-side*3,1.35,1.5,.12,'#61747b');
+   }
+   drawMuseumPine(frontage+9,center(m)+side*14,y,4.9,.61);
+  }
+  cyl(startX-m,y+2.8,z,.105,5.6,'#7c8079');
+  box(startX-m,y+5.55,z-.6,.10,.10,1.3,'#7c8079');
+  box(startX-m,y+5.49,z-1.30,.26,.12,.55,'#e0dbca');
  }
  // A row of low roadside shops at the arrival forecourt.
  for(let i=0;i<4;i++){
@@ -15371,7 +15484,13 @@ const belgorodRoad=(()=>{
   drawMuseumPine(startX-m+8,z-5,grade(m),5.5,.42+i*.08);
  }
  const start={x:startX-8,z:center(8),yaw:Math.PI/2,pitch:.13,zoom:5};
- return {start,groundAt,length,startX,center,grade};
+ function placeName(m){
+  if(m>length-65)return 'Белгород · площадка у автовокзала';
+  if(Math.abs(m-museumAt)<46)return 'Белгород · художественный музей';
+  if(m>=cityEntry)return 'Белгород · городской участок';
+  return 'Трасса Шебекино — Белгород';
+ }
+ return {start,groundAt,length,startX,center,grade,placeName,museumAt};
 })();
 mappedHomes.flush();
 const plainColors=new Set(matCache.values()),paint=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86});
@@ -15586,7 +15705,7 @@ const stops=[
  ...pickupStores.map(p=>({id:p.id,name:p.brand+' · '+p.area,address:'Пункт выдачи в жилом доме',...p.arrival,pitch:.12,zoom:4.5})),
  {id:'lightCottageYard',name:'Светлый коттедж',address:'Частные дома · жилой двор за храмом',...doorView(cottageRow[1],-.6,1.65)}
 ];
-stops.push({id:'belgorodRide',name:'Шебекино — Белгород на «Урале»',address:'К выезду · сесть за руль и проехать до городской окраины',...belgorodRoad.start});
+stops.push({id:'belgorodRide',name:'Шебекино — Белгород на «Урале»',address:'Через поля к художественному музею и автовокзалу Белгорода',...belgorodRoad.start});
 const streetLocations=stops.filter(s=>!marksRoutes[s.id]&&s.id!=='leninToMuseum'&&s.id!=='leninFromIceberg');
 const loc=document.querySelector('#loc'),stopsList=document.querySelector('#stops');
 let yaw=.15,pitch=.25,zoom=5.2,dirty=true,phase=0,last=0;
@@ -17186,8 +17305,7 @@ function updateCamera(){
  if(indoor){loc.textContent='В гостях у «Доброго дяди»';return}
  if(battle.foe){loc.textContent='Жилой двор';return}
  if(belgorodRoad.groundAt(p.x,p.z)!==null){
-  const remaining=Math.max(0,belgorodRoad.length-(belgorodRoad.startX-p.x));
-  loc.textContent=remaining<42?'Белгород · въездная площадка':'Трасса Шебекино — Белгород';
+  loc.textContent=belgorodRoad.placeName(belgorodRoad.startX-p.x);
   return;
  }
  if(driver.mounted){loc.textContent='За рулём «Урала»';return}
