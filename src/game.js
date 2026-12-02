@@ -2374,18 +2374,45 @@ function classicalHall(x,z){
  }
  for(let j=-1;j<=1;j++)box(x+j*.59,1.62,z+.48,.58,2.42,.12,'#625346');
  box(x,3.59,z+.90,4.24,.24,1.14,stone);
- for(let k=-9;k<=9;k++)box(x+k*.20,3.97,z+1.36,.045,.65,.06,'#999689');box(x,4.30,z+1.36,4,.10,.12,stone);
+ for(let k=-6;k<=6;k++){
+  const bx=x+k*.30;
+  cyl(bx,3.96,z+1.36,.054,.56,pale);
+  ball(bx,3.91,z+1.36,.098,.16,.098,pale);
+ }
+ box(x,4.30,z+1.36,4,.11,.21,pale);
  for(let i=0;i<4;i++)box(x,.09+i*.14,z+2.8-i*.34,25.3-i*.13,.18+i*.28,5.3-i*.68,'#c8bda8');
  const shaft=new T.CylinderGeometry(.61,.77,10.9,32),columnZ=z+2.95;
+ // A folded leaf curls out from the shaft under the square abacus.
+ const leafOutline=new T.Shape();
+ leafOutline.moveTo(0,0);leafOutline.quadraticCurveTo(-.19,.18,-.21,.43);
+ leafOutline.lineTo(-.13,.40);leafOutline.lineTo(-.18,.61);leafOutline.lineTo(-.09,.57);
+ leafOutline.quadraticCurveTo(-.11,.75,0,.89);
+ leafOutline.quadraticCurveTo(.11,.75,.09,.57);leafOutline.lineTo(.18,.61);
+ leafOutline.lineTo(.13,.40);leafOutline.lineTo(.21,.43);leafOutline.quadraticCurveTo(.19,.18,0,0);
+ const leaf=new T.ExtrudeGeometry(leafOutline,{depth:.07,bevelEnabled:false});
+ const points=leaf.attributes.position;
+ for(let i=0;i<points.count;i++){
+  const y=points.getY(i),fold=Math.max(0,.08-Math.abs(points.getX(i))*.45);
+  points.setZ(i,points.getZ(i)+.51*y*y+fold);
+ }
+ leaf.computeVertexNormals();
  for(let off of [-11.25,-7.3,-3.3,3.3,7.3,11.25]){
   let xx=x+off;cyl(xx,.63,columnZ,.92,.25,stone);cyl(xx,.84,columnZ,.83,.18,pale);
   shape(shaft,stone,xx,6.32,columnZ,1,1,1);
-  for(let k=0;k<12;k++){let a=k*Math.PI/6;shape(unitCone,pale,xx+Math.cos(a)*.60,11.78,columnZ+Math.sin(a)*.60,.17,.73,.17,.14)}
+  for(let k=0;k<10;k++){
+   const a=k*Math.PI/5;
+   shape(leaf,pale,xx+Math.sin(a)*.55,11.14,columnZ+Math.cos(a)*.55,1,1,1,0,a);
+  }
   cyl(xx,11.93,columnZ,.77,.24,stone);box(xx,12.16,columnZ,1.68,.30,1.67,pale);
   solid(xx,columnZ,1.42,1.42,12)
  }
- box(x,12.66,z+1.84,25.4,.81,3.85,stone);box(x,13.18,z+1.84,25.92,.24,4.14,pale);
- faceSign(x,12.76,z+3.79,18.5,.68,'Д В О Р Е Ц    К У Л Ь Т У Р Ы','#ebd7ae','#715c42');
+ box(x,12.66,z+1.84,25.4,.81,3.85,'#d7b781');box(x,13.18,z+1.84,25.92,.24,4.14,pale);
+ const inscription=tex(1024,64,(g,w,h)=>{
+  g.font='bold 48px Georgia';g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor='#86704e';g.shadowBlur=2;g.shadowOffsetY=3;
+  g.fillStyle='#fff5de';g.fillText('Д В О Р Е Ц     К У Л Ь Т У Р Ы',w/2,h/2,w-24);
+ });
+ pane(x,12.72,z+3.78,17,.75,new T.MeshStandardMaterial({map:inscription,alphaTest:.25}));
  const half=13,rise=4.13,base=13.34;let face=new T.Shape();face.moveTo(-half,0);face.lineTo(half,0);face.lineTo(0,rise);face.closePath();
  shape(new T.ExtrudeGeometry(face,{depth:3.9,bevelEnabled:false}),cream,x,base,z,1,1,1);
  for(let side of [-1,1]){
@@ -2868,9 +2895,59 @@ function decorateHall(){
  // The hall behind the shallow entrance block makes its flank readable from the street.
  box(x,5.1,z-17,30,10.2,15.8,'#dfc499');solid(x,z-17,30,15.8,10.2);
  shopRoof(x,z-17,30,15.8,10.2,1.65,'#777469');
+ // The street-facing wing has blind arched bays above a coursed ground floor.
+ rotatePlot({x:x+24.5,z:z-6,angle:Math.PI/2},()=>{
+  const trim='#ede3cd',sill='#c2b9a2';
+  box(0,1.90,.03,12,3.8,.12,'#e6d3ac');
+  for(let y=.98;y<3.8;y+=.38)box(0,y,.098,12,.022,.025,'#c7b698');
+  box(0,.43,.12,12.2,.86,.14,'#754a3e');
+  box(0,3.86,.10,12.1,.12,.24,sill);
+  function sideWindow(at,y){
+   box(at,y,.14,.95,1.48,.10,trim);
+   box(at,y,.20,.81,1.34,.04,'#718084');
+   for(const dx of [-.20,0,.20])box(at+dx,y,.23,.032,1.34,.04,trim);
+   for(const dy of [-.33,0,.33])box(at,y+dy,.23,.81,.035,.04,trim);
+   box(at,y-.78,.20,1.10,.09,.26,sill);
+  }
+  for(const at of [-4.7,-3.3]){
+   sideWindow(at,5.55);sideWindow(at,8.52);
+  }
+  for(const y of [5.55,8.52]){
+   box(-1.9,y,.06,.93,1.46,.06,'#d9bf92');
+   box(-1.9,y+.73,.12,.98,.08,.14,sill);
+   box(-1.9,y-.75,.14,1.10,.09,.24,sill);
+  }
+  const hood=new T.Shape();
+  hood.absarc(0,0,.56,0,Math.PI,false);hood.closePath();
+  const hoodFace=new T.ExtrudeGeometry(hood,{depth:.09,bevelEnabled:false});
+  for(const at of [-4.7,-3.3,-1.9]){
+   shape(hoodFace,trim,at,6.34,.10,1,1,1);
+   ball(at,6.55,.20,.12,.12,.035,sill);
+  }
+  for(const at of [-2.60,3.15])cyl(at,5.75,.22,.047,10.75,'#9b9483');
+  const radius=.57,spring=8.77,bottom=4.60;
+  const arch=new T.Shape();
+  arch.moveTo(-radius-.09,bottom);
+  arch.lineTo(-radius-.09,spring);
+  arch.absarc(0,spring,radius+.09,Math.PI,0,true);
+  arch.lineTo(radius+.09,bottom);arch.lineTo(radius,bottom);arch.lineTo(radius,spring);
+  arch.absarc(0,spring,radius,0,Math.PI,false);
+  arch.lineTo(-radius,bottom);arch.closePath();
+  const archTrim=new T.ExtrudeGeometry(arch,{depth:.085,bevelEnabled:false});
+  for(const at of [.05,2.1,4.15]){
+   shape(archTrim,trim,at,0,.05,1,1,1);
+   box(at,bottom,.13,1.41,.10,.24,sill);
+   sideWindow(at,2.20);
+  }
+  sideWindow(-4.7,2.20);
+  box(-3.3,2.05,.14,.91,1.92,.12,'#55483f');
+  box(-3.3,.99,.30,1.66,.19,.66,'#775449');
+  for(const at of [-4.06,-3.68,-2.92,-2.54])cyl(at,1.43,.58,.022,.77,'#494741');
+  box(-3.3,1.82,.58,1.58,.045,.05,'#494741');
+ });
  for(const s of [-1,1]){
   const wall=x+s*24.54;
-  for(const dz of [-2.1,-5.8,-9.5])for(let i=0;i<3;i++){
+  if(s<0)for(const dz of [-2.1,-5.8,-9.5])for(let i=0;i<3;i++){
    const y=1.9+i*3.17,zz=z+dz;
    box(wall,y,zz,.12,1.96,1.47,ivory);
    pane(wall+s*.07,y,zz,1.26,1.74,windowMats[2],s*Math.PI/2);
@@ -4990,10 +5067,6 @@ function palaceEntrance(){
    box(x+s*.14,1.60,front+.74,.039,.37,.072,'#d3b778')
   }
   box(x,3.23,front+.56,2.48,.14,.36,'#e5d9bf')
- }
- for(const [dx,color] of [[-7.3,'#477ba1'],[-3.3,'#b44c48'],[7.3,'#477ba1']]){
-  const wrap=new T.CylinderGeometry(.739,.787,2.69,32,1,true);
-  shape(wrap,color,ox+dx,2.34,front+2.95,1,1,1)
  }
  for(let i=0;i<2;i++){
   const x=ox+14.2+i*1.64,z=front+3.54;
