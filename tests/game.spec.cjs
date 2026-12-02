@@ -152,8 +152,14 @@ test('проехать на Урале до Белгорода и вернуть
       return false;
     }, { to, direction });
   }
-  expect(await ride(895, 1)).toBe(true);
-  await expect(page.locator('#loc')).toContainText('Белгород');
+  const {museumAt,length}=await page.evaluate(()=>({museumAt:belgorodRoad.museumAt,length:belgorodRoad.length}));
+  expect(await ride(116, 1)).toBe(true);
+  await game.screenshot('birch-verge-outbound');
+  expect(await ride(museumAt-18, 1)).toBe(true);
+  await expect(page.locator('#loc')).toContainText('художественный музей');
+  await game.screenshot('art-museum-outbound');
+  expect(await ride(length-25, 1)).toBe(true);
+  await expect(page.locator('#loc')).toContainText('площадка у автовокзала');
   await page.keyboard.press('KeyE');
   await expect(page.locator('#bikeStatus')).toBeHidden();
   await game.screenshot('belgorod-arrival');
@@ -165,6 +171,9 @@ test('проехать на Урале до Белгорода и вернуть
     const target=bike.root.rotation.y+Math.PI;
     for(let i=0;i<600 && bike.root.rotation.y<target;i++) driveBike(1/60,1,-1);
   });
+  expect(await ride(museumAt+18, -1)).toBe(true);
+  await expect(page.locator('#loc')).toContainText('художественный музей');
+  await game.screenshot('art-museum-inbound');
   expect(await ride(-2, -1)).toBe(true);
 });
 
