@@ -237,6 +237,18 @@ test('пройти от Ленина до дома № 13 и вернуться 
   }
 });
 
+test('пройти от Свободы по Ленина к ступеням «Айсберга»', async ({ game, page }) => {
+  await game.open();
+  await game.place('leninFreedom');
+  const route = await page.evaluate(() => {
+    const avenue = [71, 76, 82, 88, 92].map(m => leninAt(m));
+    return [...avenue, ...icebergWalk.map(([x, z]) => ({ x, z })), doorView(icebergDoor, 0, .51)];
+  });
+  for (const point of route) await walkTo(page, point);
+  const position = await player(page);
+  expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);
+});
+
 test('панорамы загружаются при открытии из атласа', async ({ game, page }) => {
   const requests = [];
   await page.route('https://www.google.com/maps/embed?**', route => {
