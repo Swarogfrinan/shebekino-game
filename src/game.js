@@ -16295,7 +16295,7 @@ stops.push({id:'bogdanStreet',name:'Улица Богдана Хмельницк
  x:bogdanJunction.x,z:bogdanJunction.z,yaw:Math.atan2(-bogdanJunction.dx,-bogdanJunction.dz),pitch:.08,zoom:4.7});
 stops.push({id:'bogdanSquare',name:'Площадь «на Богдана»',address:'Богдана Хмельницкого, 8 · магазин «Домострой»',
  x:-140.7,z:-69.6,yaw:Math.atan2(-3.2,-1.4),pitch:.13,zoom:3.3});
-stops.push({id:'bogdan13',name:'Богдана Хмельницкого, 13',address:'Четырёхэтажный кирпичный дом',
+stops.push({id:'bogdan13',name:'Богдана Хмельницкого, 13',address:'Кирпичный жилой дом',
  x:-167,z:-64.7,yaw:Math.atan2(.4,2.4),pitch:.11,zoom:3.3});
 const streetLocations=stops.filter(s=>!marksRoutes[s.id]&&s.id!=='leninToMuseum'&&s.id!=='leninFromIceberg');
 const loc=document.querySelector('#loc'),stopsList=document.querySelector('#stops');
