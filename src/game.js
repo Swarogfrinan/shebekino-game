@@ -8984,6 +8984,10 @@ const grocerySidewalk=leninSidewalk(groceryShop.m,-1);
 const groceryForecourt=doorView(groceryPlot,5.35,3.05);
 const groceryPath=[[grocerySidewalk.x,grocerySidewalk.z],[-510.9,-377.25],[-510.4,-375.45],[groceryForecourt.x,groceryForecourt.z]];
 approachRibbon(groceryPath,-.68,.68,.157,leninPavers);
+const civicSignSite=(()=>{
+  const [x,z]=civicQuarter.monument,angle=Math.atan2(.502,-.865);
+  return {...doorView({x,z,angle},-4.45,5.75),angle};
+})();
 const tradeStreet=leninSidewalk(leninSurvey.addresses['62'].m,-1);
 const tradeDoors=doorView(tradeLanding,0,4.8);
 const tradeApproachPath=[[tradeStreet.x,tradeStreet.z],[tradeDoors.x,tradeDoors.z]];
@@ -9003,6 +9007,8 @@ for(let m=32;m<avenueLength-9;m+=13.7){
    const light=doorView(p,0,.45);lightOnPaving(light.x,light.z,1.20,1.85,.161);
   }else if(Math.floor(m)%3!==0){
    const q=leninAt(m,side*(leninOuterEdge*leninProfileFactor(m)+.83));
+   const [across,front]=leninLocal(civicSignSite,q.x,q.z);
+   if(Math.abs(across)<4.35 && front> -1.10 && front<2.1)continue;
    if(!Object.values(leninSurvey.addresses).some(a=>a.outline&&townPolygonGap(q.x,q.z,a.outline)<1.40))
     if(![[-257.4595,-286.4194],[-222.2473,-265.1599],[-292.7767,-307.4648],[-159.1062,-178.4911],[-107.341,-97.477]]
         .some(([x,z])=>Math.hypot(q.x-x,q.z-z)<.30))tree(q.x,q.z,3.25+(m%3)*.46);
@@ -13591,11 +13597,11 @@ function drawCivicAdministration(building, y) {
     function paintWall(tile, type, bayCount) {
       const fill = painter(tile);
       const front = type === 'front';
-      const wall = front ? '#adb0a2' : '#a9aa9b';
-      const cream = '#dedbc6';
+      const wall = front ? '#dfd1b6' : '#c7baa3';
+      const cream = '#f2eee4';
       fill(wall, -.015, -.022, 1.03, 1.044);
-      fill(front ? '#626159' : '#77766b', -.015, .667, 1.03, .355);
-      fill('#55534e', -.015, .909, 1.03, .113);
+      fill(front ? '#d9cdb6' : '#aa9e89', -.015, .667, 1.03, .355);
+      fill('#a29886', -.015, .957, 1.03, .065);
       fill('#504c432f', 0, 0, 1, .049);
       for (const v of [.337, .653, .894]) {
         fill('#56534746', 0, v + .018, 1, .010);
@@ -13632,9 +13638,9 @@ function drawCivicAdministration(building, y) {
           const glass = ['#73868a', '#8e9a98', '#6b7e81', '#a8afb0'][(bay * 3 + floor) % 4];
           fill(glass, left + frame, v + .008, glassWidth, height - .015);
           // Pale slatted blinds show through alternating panes.
-          const blindWidth = glassWidth * ((bay + floor) % 4 === 1 ? .45 : .98);
-          const blindHeight = height * ((bay + floor * 2) % 3 === 1 ? .57 : .88);
-          fill('#c4c6bf', left + frame, v + .010, blindWidth, blindHeight);
+          const blindWidth = glassWidth * (front || (bay + floor) % 4 !== 1 ? .98 : .45);
+          const blindHeight = height * (front && floor === 0 ? .90 : (bay + floor * 2) % 3 === 1 ? .57 : .88);
+          fill('#e8e7df', left + frame, v + .010, blindWidth, blindHeight);
           for (let slat = .022; slat < blindHeight; slat += .017) {
             fill('#797d7448', left + frame, v + slat, blindWidth, .004);
           }
@@ -13669,7 +13675,7 @@ function drawCivicAdministration(building, y) {
     paintWall(endTile, 'end', 4);
 
     const pediment = painter(pedimentTile);
-    pediment('#deded2', -.018, -.04, 1.036, 1.08);
+    pediment('#f4f2e9', -.018, -.04, 1.036, 1.08);
     for (let u = .015; u < 1; u += .017) {
       pediment('#74736f25', u, 0, .003, 1);
     }
@@ -13692,7 +13698,7 @@ function drawCivicAdministration(building, y) {
     ctx.lineTo(px + .442 * pw, py + .731 * ph);
     ctx.closePath();
     ctx.fill();
-    pediment('#b83d31', .448, .311, .104, .419);
+    pediment('#d54435', .448, .311, .104, .419);
     pediment('#658b81', .449, .315, .040, .129);
     pediment('#d9b866', .492, .496, .016, .152);
     pediment('#e1c582', .486, .476, .028, .035);
@@ -13704,7 +13710,7 @@ function drawCivicAdministration(building, y) {
     }
 
     const roof = painter(roofTile);
-    roof('#575e65', -.015, -.04, 1.03, 1.08);
+    roof('#a5a9a7', -.015, -.04, 1.03, 1.08);
     for (let row = 0; row < 20; row++) {
       const v = row / 20;
       roof('#343c435a', 0, v, 1, .009);
@@ -14113,6 +14119,78 @@ function drawCivicGagarin(building, y) {
   shape(geometry, material, originX, y, originZ, 1, 1, 1);
   return {top: y + roofTower};
 }
+
+// Freestanding sheet-metal letters seen from Lenina, on two crests of a white ribbon.
+function drawCivicCitySign(){
+  const metal='#f5f4ed',post='#a6a6a0';
+  rotatePlot({...civicSignSite,y:.191},()=>{
+    const bed=new T.CircleGeometry(1,64);
+    shape(bed,mapped(grassTex,6,2),0,.014,0,4.35,1.10,1,-Math.PI/2);
+    const chips=mapped(noiseTexture('#f2efe5','sand'),12,2);
+    shape(bed,chips,0,.026,0,3.98,.49,1,-Math.PI/2);
+
+    const ribbon=new T.Shape();
+    ribbon.moveTo(-3.64,.027);
+    ribbon.bezierCurveTo(-3.42,.73,-2.91,.94,-2.46,.94);
+    ribbon.bezierCurveTo(-1.48,.94,-.78,.11,.14,.11);
+    ribbon.bezierCurveTo(1.13,.11,1.64,.65,2.52,.65);
+    ribbon.bezierCurveTo(3.00,.65,3.48,.31,3.65,.027);
+    ribbon.lineTo(3.47,.027);
+    ribbon.bezierCurveTo(3.23,.29,2.85,.56,2.52,.56);
+    ribbon.bezierCurveTo(1.66,.56,1.12,.029,.14,.029);
+    ribbon.bezierCurveTo(-.80,.029,-1.52,.85,-2.46,.85);
+    ribbon.bezierCurveTo(-2.87,.85,-3.29,.62,-3.46,.027);
+    ribbon.closePath();
+
+    const crest=ribbon.curves.slice(0,4).flatMap(curve=>curve.getPoints(24));
+    const contours=[ribbon];
+    // Letter coordinates are fractions of each glyph's width and height.
+    const outlines={
+      'Ш':[[0,0],[0,1],[.09,1],[.09,.09],[.45,.09],[.45,1],[.55,1],[.55,.09],[.91,.09],[.91,1],[1,1],[1,0]],
+      'Е':[[0,0],[0,1],[1,1],[1,.91],[.12,.91],[.12,.55],[.95,.55],[.95,.46],[.12,.46],[.12,.09],[1,.09],[1,0]],
+      'К':[[0,0],[0,1],[.12,1],[.12,.53],[.85,1],[1,1],[.24,.49],[1,0],[.82,0],[.12,.44],[.12,0]],
+      'И':[[0,0],[0,1],[.12,1],[.12,.19],[.87,1],[1,1],[1,0],[.88,0],[.88,.81],[.13,0]],
+      'Н':[[0,0],[0,1],[.12,1],[.12,.55],[.88,.55],[.88,1],[1,1],[1,0],[.88,0],[.88,.46],[.12,.46],[.12,0]]
+    };
+    const letters=[
+      ['Ш',-2.85,1.00,.90,.70],['Е',-1.87,.88,.51,.69],
+      ['Б',-1.25,.56,.54,.67],['Е',-.62,.28,.48,.67],
+      ['К',-.03,.17,.55,.69],['И',.59,.30,.56,.69],
+      ['Н',1.25,.54,.60,.69],['О',1.96,.72,.76,.69]
+    ];
+    for(const [letter,x,y,w,h] of letters){
+      const glyph=new T.Shape();
+      if(letter==='О'){
+        glyph.absellipse(x+w/2,y+h/2,w/2,h/2,0,Math.PI*2,false);
+        const hole=new T.Path();
+        hole.absellipse(x+w/2,y+h/2,w/2-.078,h/2-.068,0,Math.PI*2,true);
+        glyph.holes.push(hole);
+      }else if(letter==='Б'){
+        glyph.moveTo(x,y);glyph.lineTo(x,y+h);glyph.lineTo(x+w,y+h);
+        glyph.lineTo(x+w,y+h-.067);glyph.lineTo(x+.069,y+h-.067);glyph.lineTo(x+.069,y+.36);
+        glyph.lineTo(x+.33,y+.36);glyph.bezierCurveTo(x+w+.065,y+.36,x+w+.065,y,x+.33,y);
+        const hole=new T.Path();hole.moveTo(x+.069,y+.066);hole.lineTo(x+.33,y+.066);
+        hole.bezierCurveTo(x+w-.036,y+.066,x+w-.036,y+.294,x+.33,y+.294);
+        hole.lineTo(x+.069,y+.294);hole.closePath();glyph.holes.push(hole);
+      }else{
+        const points=outlines[letter];
+        glyph.moveTo(x+w*points[0][0],y+h*points[0][1]);
+        for(const [u,v] of points.slice(1))glyph.lineTo(x+w*u,y+h*v);
+      }
+      glyph.closePath();contours.push(glyph);
+      for(const u of [.16,.84]){
+        const supportX=x+w*u;
+        const i=crest.findIndex(p=>p.x>=supportX),a=crest[i-1],b=crest[i];
+        const foot=T.MathUtils.lerp(a.y,b.y,(supportX-a.x)/(b.x-a.x))-.012;
+        if(y>foot)cyl(supportX,(foot+y)/2,0,.013,y-foot,post);
+      }
+    }
+    const sculpture=new T.ExtrudeGeometry(contours,{depth:.13,bevelEnabled:false,curveSegments:18});
+    sculpture.clearGroups();shape(sculpture,metal,0,0,-.065,1,1,1);
+    solid(0,0,7.23,.16,1.72,false);
+  });
+}
+
 
 // The west-southwest face of the monument is local +Z, in the v14–v20 town grid.
 function drawCivicMonument(x, z, y) {
@@ -15773,6 +15851,7 @@ civicQuarter.grid=kirovQuarter.grid;
 civicQuarter.roads=civicQuarter.roads.filter(r=>!kirovRoadIds.has(r.id)).concat(kirovQuarter.roads);
 civicQuarter.houses.push(...kirovQuarter.houses);
 civicQuarter.green.push(...kirovQuarter.green);
+Object.assign(civicQuarter.stops.find(s=>s.id==='civicSquare'),doorView(civicSignSite,0,2.25),{pitch:.09,zoom:3.0});
 civicQuarter.stops.push(...kirovQuarter.stops,moscowQuarter.laneView,moscowQuarter.flameView);
 civicQuarter.roads.push(...moscowQuarter.roads);
 civicQuarter.houses=civicQuarter.houses.filter(b=>!moscowLotIds.has(b.id)).concat(moscowQuarter.houses);
@@ -16056,6 +16135,7 @@ function drawCivicQuarter(){
   museumBuildingCollision(b,top);
  }
  drawCivicMonument(...civicQuarter.monument,.191);
+ drawCivicCitySign();
  civicPlanting();
  civicPathsLight();
  for(const footprint of [...landscapeExclusions,...moscowLandscapeReservations])solids.splice(solids.indexOf(footprint),1);
