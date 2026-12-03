@@ -4594,7 +4594,7 @@ const oddV7 = (() => {
     for(let i=1;i<6;i++)box(x+(i/6-.5)*width,y-.28,.786,.021,.64,.018,'#d7d2c2');
     box(x,y+.10,.75,width+.06,.06,.085,'#69746f');
   }
-  function upper(w,d,levels,shade,bays) {
+  function upper(w,d,levels,shade,bays,endBays=1) {
     const h=3.04+levels*2.15;
     shell(w,d,h,brick(shade));
     for(let j=0;j<levels;j++)for(let i=0;i<bays;i++){
@@ -4604,22 +4604,24 @@ const oddV7 = (() => {
     }
     for(const side of [-1,1])for(let level=0;level<levels;level++){
       const x=side*(w/2+.033),y=4.18+level*2.15;
-      box(x,y,-d*.61,.07,1.32,1.12,cream);
-      pane(x+side*.04,y,-d*.61,1.01,1.20,windowMats[(level+2)%7],side*Math.PI/2);
+      for(let i=0;i<endBays;i++){
+        const z=endBays===1?-d*.61:-d*(i+.5)/endBays;
+        box(x,y,z,.07,1.32,1.12,cream);
+        pane(x+side*.04,y,z,1.01,1.20,windowMats[(level+2+i)%7],side*Math.PI/2);
+      }
     }
   }
   const shops=[
     {m:66,n:9.4,w:6,d:4.7,no:'25',name:'Славянка',base:'#c0b9a2',band:'#8b382f',ink:'#ffedbb'},
     {m:72.5,n:10.3,w:6.6,d:4.8,no:'27',name:'ГОРИН ПРОДУКТ',base:'#cbc1a5',band:'#205947',ink:'#fff5da'},
     {m:77.5,n:10.3,w:6.7,d:4.8,no:'29',name:'Я Вкусный!',base:'#c9b392',band:'#343333',ink:'#ffd3be'},
-    {m:83.5,n:10.3,w:10.6,d:5.25,no:'33',name:'ЛИГА',base:'#c9c4a4',band:'#266549',ink:'#ffcf49'}
+    {m:83.5,n:10.3,w:10.6,d:8.48,no:'33',name:'ЛИГА',base:'#c9c4a4',band:'#266549',ink:'#ffcf49'}
   ];
-  function shopsAt33(w) {
+  function shopsAt33(w,d) {
     // Two separately photographed shop fronts share one housing block and roof.
     box(0,1.53,.08,w,2.88,.15,'#c9b797');
-    const left=-w/2+.10,split=-.30,right=w/2-.10;
-    const grocery=(left+split)/2,league=(split+right)/2;
-    const gw=split-left,lw=right-split;
+    const left=-w/2+.10,split=-.30;
+    const grocery=(left+split)/2,gw=split-left;
     box(grocery,1.42,.19,gw-.16,2.41,.10,'#eee9df');
     for(let i=0;i<5;i++){
       const x=left+(i+.5)*gw/5;
@@ -4631,21 +4633,30 @@ const oddV7 = (() => {
     box(grocery,2.89,.32,gw,.69,.50,'#483b37');
     for(let i=1;i<6;i++)box(left+i*gw/6,2.89,.581,.026,.64,.018,'#352f2d');
     faceSign(grocery,2.9,.598,gw*.81,.38,'ПРОДУКТЫ','#483b37','#f5dacd');
-    box(league,1.5,.15,lw,2.78,.22,'#517361');
-    const gate=league+.22;
-    shopDoor(gate,.30,'#396954');
-    for(const x of [split+.77,right-.70])display(x,1.48,.29,1.10,1.81,'#7f9a80');
-    box(league,2.89,.27,lw,.72,.44,'#27654b');
-    box(gate,3.10,.66,3.23,.15,1.26,'#d7ac32');
-    for(const side of [-1,1])beam(V(gate+side*1.12,.24,1.18),V(gate+side*1.41,3.04,1.18),.13,'#dcac27');
-    faceSign(gate,2.90,1.32,3.24,.57,'ЛИГА','#d6a52b','#254d3f');
-    faceSign(right-.30,2.1,.287,.51,.37,'33','#304f61',cream);
+    for(const x of [w*.12,w*.37])window3(x,1.56,.18,1.09,1.25,2);
+    faceSign(w/2-.38,2.18,.18,.51,.37,'33','#304f61',cream);
+    // The grocery faces the street. Liga occupies the whole gable at the left corner.
+    rotatePlot({x:-w/2,z:-d/2,angle:-Math.PI/2},()=>{
+      box(0,1.53,.08,d,2.88,.16,'#517361');
+      shopDoor(0,.23,'#396954');
+      for(const side of [-1,1]){
+        for(const bay of [.19,.39])display(side*d*bay,1.46,.21,d*.17,1.85,'#7f9a80');
+        beam(V(side*(d/2-.54),.20,.85),V(side*(d/2-.32),2.73,.85),.10,'#dcac27');
+      }
+      box(0,2.85,.49,d,.61,.98,'#d7ac32');
+      faceSign(0,2.85,.989,d,.61,'Л И Г А','#d6a52b','#254d3f');
+      floor(0,.95,d+.24,1.90,.181,paveTex,3.5);
+    });
     floor(0,2.03,w+.24,4.06,.181,paveTex,3.5);
   }
   function storefront(q) {
     const {w,d,no}=q;
-    upper(w,d,no==='33'?4:3,q.base,no==='33'?5:3);
-    if(no==='33'){shopsAt33(w);return}
+    if(no==='33'){
+      upper(w,d,4,q.base,5,4);
+      shopsAt33(w,d);
+      return;
+    }
+    upper(w,d,3,q.base,3);
     const panel=no==='29'?'#a1a39a':'#d0cbc1';
     box(0,1.48,.085,w,2.60,.15,panel);
     const entry=no==='25'?-w*.31:w*.32;
@@ -4703,7 +4714,14 @@ const oddV7 = (() => {
   rotatePlot(pickupSite,pickup);
   for(const q of shops){
     const address=leninSurvey.addresses[q.no];q.m=address.m;q.n=address.n;
-    rotatePlot(leninAddressPlot(q.no,q.w,q.d),()=>storefront(q));
+    const site=leninAddressPlot(q.no,q.w,q.d);
+    if(q.no==='33'){
+      // Match the four transverse bays to the pitch of the five street-facing bays.
+      site.scaleZ=site.scaleX;
+      const p=doorView(site,-q.w/2-2.1,-q.d/2);
+      q.arrival={...p,yaw:site.angle-Math.PI/2};
+    }
+    rotatePlot(site,()=>storefront(q));
   }
   return {pickupSite,shops};
 })();
@@ -16793,7 +16811,7 @@ const stops=[
  {id:'parkTrail',name:'Стенд у входа в парк',address:'Пешком от остановки к поляне Рыжика',x:8.20,z:43.5,yaw:2.52,pitch:.10,zoom:3.4},
  {id:'parkDog',name:'Рыжик у Нежеголи',address:'Бросить мяч на поляне у воды',x:dogMeadow.x-2.42,z:dogMeadow.z-2.34,yaw:-2.50,pitch:.14,zoom:4.17},
  {id:'motorbike',name:'Мотоцикл «Урал»',address:'Найти мотоцикл с коляской',x:-127.2,z:-3.83,yaw:2.9,pitch:.245,zoom:5.70},
- ...oddV7.shops.map(q=>leninShopStop(q.m,q.n,q.name,q.no)),
+ ...oddV7.shops.map(q=>({...leninShopStop(q.m,q.n,q.name,q.no),...q.arrival})),
  ...evenLeninLots.filter(q=>['favorite','magnit','trade','five','larisa'].includes(q.type)).map(q=>{
   const names={favorite:'Любимый',magnit:'Магнит',trade:'Дом торговли',five:'Пятёрочка',larisa:'Лариса'};
   const stop=leninShopStop(q.m,q.offset,names[q.type],q.number);
