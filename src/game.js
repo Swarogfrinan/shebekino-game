@@ -120,7 +120,7 @@ function mapped(texture,repeatX=1,repeatY=1){let m=texture.clone();m.needsUpdate
 const leninMouthX=leninSurvey.axis[0][0];
 // Wider playable street profiles.
 const leninRoadHalf=2.60, leninWalkOffset=3.22, leninOuterEdge=3.82;
-const bogdanRoadHalf=.84;
+const bogdanRoadHalf=1.62;
 function surveyedLine(points){
  const direction=[],stations=[0];
  for(let i=1;i<points.length;i++){
@@ -2342,6 +2342,7 @@ const parkTrees=[[1.2653061224489797, "assets/tree-1.png"], [1.1805929919137466,
  return [ratio,new T.MeshBasicMaterial({map,alphaTest:.37,side:T.DoubleSide})]
 });
 function tree(x,z,h=6){
+ if(x>-147&&x<-105&&z>-96&&z<-63&&townLineGap(x,z,parkGridV14.leninApproach)<6.0)return;
  if(z<-69&&z>-97&&nearAvenue(x,z,8.45)||x< -215&&x> -259&&Math.abs(z-1)<8.25||x< -241&&pugaSamples.some(p=>Math.hypot(p.x-x,p.z-z)<5.8))return;
  const seed=Math.abs(Math.round(x*13+Math.floor(z)*7)),[ratio,m]=parkTrees[seed%parkTrees.length];
  for(let j=0;j<3;j++)shape(sheet,m,x,h*.50,z,h*ratio,h,1,0,seed*.09+j*Math.PI/3);
@@ -4197,7 +4198,7 @@ function leninJunctionGaps(side){
   const sine=Math.abs(p.dx*d.z-p.dz*d.x);
   const down=p.dx*d.x+p.dz*d.z;
   const centre=branch.m+down*leninWalkOffset*leninProfileFactor(branch.m)/Math.max(.35,sine);
-  const width=branch.way==='60228863'?bogdanRoadHalf:branch.delegated||branch.way==='154319935'?1.55:1.05;
+  const width=branch.way==='60228863'?bogdanRoadHalf+.70:branch.delegated||branch.way==='154319935'?1.55:1.05;
   const half=width/Math.max(.35,sine);
   return [centre-half,centre+half];
  }).sort((a,b)=>a[0]-b[0]);
@@ -6853,9 +6854,11 @@ const parkLeninApproach=parkGridV14.leninApproach;
 const bogdanToThirteen=[parkLeninApproach.at(-1),[-143.1,-68.3],[-145.3,-67.35],[-148.9,-67.1],
  [-153.8,-66.2],[-158.1,-65.7],[-163.7,-65.6],[-167,-64.7]];
 const bogdanStreetLine=[...parkLeninApproach,...bogdanToThirteen.slice(1)];
-const bogdanSquare=[[-133.63,-72.636],[-136.519,-70.299],[-138.511,-66.337],[-138.598,-62.86],
- [-140.1,-62.9],[-142.05,-67.25],[-142,-68.95],[-137.4,-72.73],[-134.5,-73.8]];
 const bogdanAxis=surveyedLine(bogdanStreetLine);
+const shopBend=bogdanHomes.find(lot=>lot.number==='8').outline;
+const bogdanSquare=[shopBend[7],shopBend[6],shopBend[5],shopBend[4],
+ [-140.1,-62.9],[-143.20,-64.25],[-148.36,-60.65],[-149.5,-65.5],[-147.65,-69.15],
+ [-144.45,-71.12],[-142,-70.7],[-138.6,-73.0],[-135.0,-73.65]];
 const bogdanJunction=bogdanAxis.sample(5);
 const bogdanBounds=bogdanStreetLine.reduce((b,[x,z])=>({
  west:Math.min(b.west,x),east:Math.max(b.east,x),north:Math.min(b.north,z),south:Math.max(b.south,z)
@@ -6876,7 +6879,7 @@ function onArenaApproach(x,z){
  const {minX,maxX,minZ,maxZ}=parkAccessBounds;
  if(x<minX||x>maxX||z<minZ||z>maxZ)return false;
  return townLineGap(x,z,arenaWalk)<1.9||townLineGap(x,z,arenaLane)<1.85||
-  townLineGap(x,z,bogdanStreetLine)<2.65||inTownPolygon(x,z,bogdanSquare)||townLineGap(x,z,parkGridV14.branch)<.95;
+  townLineGap(x,z,bogdanStreetLine)<3.7||inTownPolygon(x,z,bogdanSquare)||townLineGap(x,z,parkGridV14.branch)<.95;
 }
 
 function pointInPark(x,z){
@@ -7362,8 +7365,60 @@ approachRibbon(arenaMainWalk.slice(0,14),-.83,.83,.146,paveTex);
 approachRibbon(arenaMainWalk.slice(21,arenaBypassStart+1),-.83,.83,.146,paveTex);
 approachRibbon(arenaMainWalk.slice(arenaBypassStart,arenaBypassEnd+1),-1.10,1.10,.145,roadTex);
 approachRibbon(arenaMainWalk.slice(arenaBypassEnd),-.83,.83,.146,paveTex);
-townGradedSurface(bogdanSquare,.141,mapped(roadTex,.45,.45));
-approachRibbon(bogdanStreetLine,-bogdanRoadHalf,bogdanRoadHalf,.144,roadTex);
+// The avenue crossing is wide. Past the square the street narrows into the old yard.
+const bogdanVergeWidth=.89,bogdanWalkWidth=.88;
+function bogdanRoadEdge(m,side){
+ const mouth=.85*(1-T.MathUtils.smoothstep(m,1.3,4.7));
+ const bay=side<0?.90*T.MathUtils.smoothstep(m,10.4,11.3)*(1-T.MathUtils.smoothstep(m,13.3,14.2)):0;
+ return T.MathUtils.lerp(bogdanRoadHalf,.84,T.MathUtils.smoothstep(m,45,51))+mouth+bay;
+}
+function bogdanBand(start,end,inner,outer,height,material){
+ const at=[start,...bogdanAxis.stations.filter(m=>m>start&&m<end),end];
+ for(let m=start+.5;m<end;m+=.5)at.push(m);
+ at.sort((a,b)=>a-b);
+ const pos=[],uv=[],idx=[];
+ for(const m of at){
+  const a=inner(m),b=outer(m);
+  for(const n of [Math.min(a,b),Math.max(a,b)]){
+   const p=bogdanAxis.sample(m,n);pos.push(p.x,height,p.z);uv.push(n/3.6,m/3.6);
+  }
+  const i=pos.length/3-2;if(i)idx.push(i-2,i-1,i,i-1,i+1,i);
+ }
+ const mesh=new T.BufferGeometry();mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));mesh.setIndex(idx);mesh.computeVertexNormals();
+ shape(mesh,material,0,0,0,1,1,1);
+}
+function drawBogdanPavement(){
+ townGradedSurface(bogdanSquare,.190,mapped(roadTex,.45,.45));
+ bogdanBand(0,bogdanAxis.length,m=>-bogdanRoadEdge(m,-1),m=>bogdanRoadEdge(m,1),.193,mapped(roadTex));
+ const verge=mapped(grassTex),paving=mapped(leninPavers);
+ for(const side of [-1,1]){
+  const edge=m=>side*bogdanRoadEdge(m,side);
+  const walkEdge=m=>side*(bogdanRoadHalf+bogdanVergeWidth+.09);
+  const outer=m=>walkEdge(m)+side*bogdanWalkWidth;
+  // Open the left parking bay, the drive between 3 and 5, and the junction at the square.
+  const ranges=side<0?[[3.25,10.4],[14.2,32.35]]:[[3.25,20.7],[22.7,32.5],[34.0,38.5]];
+  for(const [a,b] of ranges){
+   bogdanBand(a,b,edge,walkEdge,.210,verge);
+   for(let m=a;m<b;m+=.71){
+    const end=Math.min(b,m+.71),p=bogdanAxis.sample(m,edge(m)),q=bogdanAxis.sample(end,edge(end));
+    const dx=q.x-p.x,dz=q.z-p.z;
+    box((p.x+q.x)/2,.225,(p.z+q.z)/2,Math.hypot(dx,dz)+.006,.082,.085,
+      Math.round((m-a)/.71)%2?'#535650':'#e4e0cf',0,Math.atan2(-dz,dx));
+   }
+  }
+  const last=side<0?32.8:38.5;
+  bogdanBand(3.2,last,walkEdge,outer,.222,paving);
+  if(side>0)for(const [a,b] of [[20.7,22.7],[32.5,34]])bogdanBand(a,b,edge,outer,.205,mapped(roadTex));
+ }
+ const mouth=leninBranches.find(lane=>lane.way==='60228863');
+ const at=mouth.m+3.45,span=leninRoadHalf*leninProfileFactor(at);
+ for(let i=0;i<12;i++){
+  const p=leninAt(at,(i+.5)*span/6-span);
+  box(p.x,.175,p.z,1.15,.011,span/6*.86,i%2?'#e7dea9':'#e7e6d9',0,Math.atan2(-p.dz,p.dx));
+ }
+}
+drawBogdanPavement();
 parkWaterLink.draw();
 function parkFingerpost(x,z,angle,there,back,inPark=false){
  rotateParkPlot({x,z,angle,scaleX:inPark?forestScaleX:1,scaleZ:inPark?forestScaleZ:1},()=>{
@@ -8242,7 +8297,7 @@ const mappedHomes = (() => {
   const wallColor=building.wallColor||tints[(seed>>>7)%tints.length],wallSlot=slots[building.wallMaterial||wallType];
   const roofColor=building.roofColor||roofs[(seed>>>9)%roofs.length];
   const y=districtHouseGround(building,gradeAt),base=Math.min(y,...points.map(p=>gradeAt(...p)))-.097;
-  const storey=block?1.38+seed%4*.065:levels===2?1.53:shed?1.0:1.55+seed%5*.10;
+  const storey=building.archivalFacade?1.32:block?1.38+seed%4*.065:levels===2?1.53:shed?1.0:1.55+seed%5*.10;
   const top=building.roofSpans?y+levels*1.12+.247:y+levels*storey+(shed?.15:.34);
   const chunk=chunkFor(points,group);
   const stone=(seed>>>5)%2?'#817a6e':'#928477';
@@ -8265,7 +8320,7 @@ const mappedHomes = (() => {
    for(let i=0,count=Math.max(1,Math.ceil(len/2.5));i<count;i++)
     band(chunk,edge,len*i/count,len*(i+1)/count,lower,plinthTop,.018,slots.plinth,stone);
    band(chunk,edge,0,len,top-.10,top,.023,slots.solid,block?'#bdb4a4':roofColor);
-   if(shed||len<.76||!streetSide&&len<1.03)continue;
+   if(building.archivalFacade||shed||len<.76||!streetSide&&len<1.03)continue;
 
    const margin=clamp(len*.10,.11,.29),span=len-2*margin;
    const minimum=streetSide&&span>=1.13?2:1;
@@ -8349,11 +8404,159 @@ function drawLeninAddress(number,lot){
  museumBuildingCollision({outline},collisionTop);
 }
 for(const [number,lot] of Object.entries(leninSurvey.addresses)){
- if(['ДК','4/27','6/36'].includes(number)||surveyedModelAddresses.has(number))continue;
+ if(['ДК','4/27','6/36','16/2','18/1'].includes(number)||surveyedModelAddresses.has(number))continue;
  drawLeninAddress(number,lot);
 }
 
+// Street View, October 2013. Local +Z points out of each wall towards the street.
+function bogdanBalcony(x,y,w,skirt,glazed){
+ const d=.39,top=y+.93;
+ box(x,y,.23,w+.08,.075,d+.08,'#a69b89');
+ box(x,y+.27,d,w,.45,.041,skirt);
+ for(const side of [-1,1])box(x+side*(w/2-.022),y+.27,d/2,.045,.45,d,skirt);
+ if(glazed){
+  box(x,y+.70,d,w-.035,.43,.037,'#899799');
+  for(let i=0;i<5;i++)box(x+(i/4-.5)*(w-.055),y+.70,d+.028,.025,.44,.03,'#e1dfd4');
+  box(x,top,.22,w+.06,.046,d+.10,'#c6c5bd');
+ }else box(x,y+.51,d,w+.025,.031,.048,'#68594e');
+}
+function bogdanPediment(x,top,width,wall){
+ const shape2d=new T.Shape();shape2d.moveTo(-width/2,0);shape2d.lineTo(width/2,0);shape2d.lineTo(0,.76);shape2d.closePath();
+ shape(new T.ShapeGeometry(shape2d),wall,x,top,.045,1,1,1);
+ for(const side of [-1,1]){
+  const tilt=-side*Math.atan2(.76,width/2);
+  box(x+side*width/4,top+.38,-.54,Math.hypot(width/2,.76)+.09,.065,1.28,'#797870',0,0,tilt);
+ }
+ const arch=(radius,color,z)=>{
+  const s=new T.Shape();s.moveTo(-radius,0);s.lineTo(radius,0);s.absarc(0,.16,radius,0,Math.PI,false);s.closePath();
+  shape(new T.ShapeGeometry(s),color,x,top+.055,z,1,1,1);
+ };
+ arch(.15,'#d7c6a9',.075);arch(.105,'#48483f',.09);
+}
+function bogdanShopDoor(x,w,archedCanopy=false){
+ box(x,.70,.061,w,1.12,.08,'#564d43');
+ box(x,.72,.115,w*.74,1.01,.036,'#889598');
+ if(archedCanopy){
+  const radius=w*.66,arcs=10,skin='#a8a08b',edge='#605e53';
+  for(let i=0;i<arcs;i++){
+   const a=i*Math.PI/arcs,b=(i+1)*Math.PI/arcs;
+   const dx=radius*(Math.cos(b)-Math.cos(a)),dy=radius*(Math.sin(b)-Math.sin(a));
+   const u=x+radius*Math.cos(a),v=1.30+radius*Math.sin(a);
+   box(u+dx/2,v+dy/2,.27,Math.hypot(dx,dy)+.005,.023,.47,skin,0,0,Math.atan2(dy,dx));
+   beam(V(u,v,.514),V(u+dx,v+dy,.514),.016,edge);
+  }
+  for(const s of [-1,1])beam(V(x+s*radius,1.06,.04),V(x+s*radius,1.30,.51),.019,edge);
+ }
+}
+function bogdanWall(lot,index,width,top){
+ const n=String(lot.number),front=lot.streetEdge===index,entryEnd=lot.leninEdge===index;
+ const panel=n==='5',shopEnd=n==='9'&&front,shopSide=n==='9'&&index===3;
+ const pharmacy=n==='12'&&(front||index===2),pawn=n==='1'&&entryEnd;
+ const boutique=n==='1'&&front;
+ const pixels=80,w=Math.max(24,Math.round(width*pixels)),h=Math.round(top*pixels);
+ const skin=tex(w,h,(g)=>{
+  g.fillStyle=lot.wallColor;g.fillRect(0,0,w,h);
+  if(panel||n==='1'||n==='2'){
+   g.fillStyle=panel?'#e1e2db':n==='1'?'#daca9e':'#dfbb97';
+   for(let j=0;j<(panel?2:1);j++)g.fillRect(w*(panel?.22+j*.48:.36),0,w*(panel?.24:.36),h);
+   if(panel){g.fillStyle='#9c423b';g.fillRect(0,0,5,h);g.fillRect(w-5,0,5,h)}
+  }
+  g.lineWidth=.85;g.strokeStyle=panel?'rgba(75,70,62,.14)':'rgba(75,56,43,.19)';
+  g.beginPath();
+  if(panel){for(let x=0;x<w;x+=4.5){g.moveTo(x,0);g.lineTo(x,h)}}
+  else{
+   for(let y=0,row=0;y<h;y+=5,row++){
+    g.moveTo(0,y);g.lineTo(w,y);
+    for(let x=row%2*8;x<w;x+=16){g.moveTo(x,y);g.lineTo(x,y+5)}
+   }
+  }
+  g.stroke();
+  if(pawn||boutique||shopEnd||pharmacy){g.fillStyle=pharmacy?'#d6a181':'#c3ad93';g.fillRect(0,h-1.42*pixels,w,h)}
+  g.fillStyle=panel?'#913f39':'#874e45';g.fillRect(0,h-.23*pixels,w,.23*pixels);
+  g.fillStyle='#d9cdb7';g.fillRect(0,h-.25*pixels,w,2);
+  const bays=Math.max(1,Math.round(width/1.26));
+  for(let level=0;level<lot.levels;level++)for(let j=0;j<bays;j++){
+   if(!level&&(pawn||boutique||shopEnd||pharmacy))continue;
+   const cw=Math.min(bays===1?.55:j%3===0?.68:.53,width/bays*.72)*pixels,ch=.69*pixels;
+   const x=(j+.5)*w/bays-cw/2,y=h-(level*1.32+1.23)*pixels;
+   g.fillStyle='#756f64';g.fillRect(x-2,y-2,cw+4,ch+6);g.fillStyle='#e2e1d7';g.fillRect(x,y,cw,ch);
+   const glass=g.createLinearGradient(x,y,x+cw,y+ch);glass.addColorStop(0,'#73868a');glass.addColorStop(.52,'#879394');glass.addColorStop(1,'#595f5d');
+   g.fillStyle=glass;g.fillRect(x+3,y+3,cw-6,ch-6);
+   g.fillStyle=j%3===0?'#cbc6b975':'#a3a99b62';g.fillRect(x+4,y+4,cw*.24,ch-8);
+   g.fillStyle='#d6d7cd';g.fillRect(x+cw*.49,y+2,2,ch-4);if(j%4===0)g.fillRect(x+3,y+ch*.29,cw-6,1.7);
+   g.fillStyle='#cbc5b6';g.fillRect(x-3,y+ch,cw+6,3);
+  }
+  if(boutique){for(const x of [.20,.60]){g.fillStyle='#655c54';g.fillRect(x*w,h-1.16*pixels,w*.26,.68*pixels);
+   g.fillStyle='#796e62';for(let j=0;j<12;j++)g.fillRect(x*w,h-(1.14-j*.052)*pixels,w*.26,1)}}
+ });
+ pane(0,top/2,.048,width,top,new T.MeshLambertMaterial({map:skin}));
+ if(front){
+  const balconyColors=n==='5'?['#983f40','#a04a42']:n==='2'?['#dedfd8','#d7d9d4']:['#896a55','#a3acaa','#b4b1a3'];
+  if(['1','2','3','4','5','6','7','11'].includes(n)){
+   const count=width>5?3:1;
+   for(let j=0;j<count;j++){
+    const x=(j-(count-1)/2)*width*.28;
+    const floor=lot.levels===3&&(panel||j===1)?2:1;
+    bogdanBalcony(x,.18+floor*1.32,Math.min(width*.52,1.36),balconyColors[j%balconyColors.length],panel||n==='2'||j!==0);
+   }
+  }
+  if(n==='6')bogdanPediment(.1,top,Math.min(3.9,width*.70),lot.wallColor);
+  if(!['1','2','8','9','12'].includes(n))faceSign(width*.44,.96,.069,.29,.16,n,'#375479','#f7f3e7');
+ }
+ if(n==='2'&&entryEnd){
+  for(const x of [-width*.22,width*.22])bogdanBalcony(x,1.50,width*.37,'#e1ded1',true);
+  bogdanShopDoor(-width*.22,.54);
+ }
+ if(boutique)faceSign(0,1.35,.087,width*.88,.244,'ДАМСКОЕ СЧАСТЬЕ','#f3eee1','#963d40');
+ if(pawn){bogdanShopDoor(0,.55);faceSign(0,1.42,.15,1.52,.25,'ЛОМБАРД','#62342a','#e4bc49');
+  for(const side of [-1,1])box(side*.54,.76,.116,.14,1.04,.055,'#b39040')}
+ if(pharmacy){
+  bogdanBalcony(0,1.53,width*.85,'#d7c9a8',false);
+  if(!front)bogdanShopDoor(0,.58);box(0,1.40,.26,Math.min(2.4,width*.92),.10,.50,'#944443');
+  faceSign(-width*.22,1.17,.085,.77,.15,'АПТЕКА','#e3dfc5','#47684d');
+  box(width*.27,1.09,.096,.27,.09,.032,'#387e57');box(width*.27,1.09,.098,.09,.27,.033,'#387e57');
+ }
+ if(shopEnd){
+  bogdanShopDoor(width*.26,.60,true);
+  box(-width*.23,.76,.081,.43,.74,.05,'#666b65');
+  for(const dx of [-.14,0,.14])box(-width*.23+dx,.76,.114,.023,.75,.028,'#444a44');
+ }
+ if(shopSide){
+  const c=-width/2+1.23;
+  box(c,.75,.060,2.44,1.26,.035,'#c9b298');bogdanShopDoor(c+.43,.54,true);
+  faceSign(c-.15,.86,.097,.40,.45,'МЯСНАЯ','#e8dece','#983f3c','ЛАВКА');
+  faceSign(c-.85,1.04,.097,.54,.48,'ПИВО','#f0e5ce','#a23e3e','НА РОЗЛИВ');
+ }
+}
+function drawBogdanHome(lot){
+ const ring=lot.outline.slice(0,-1),top=lot.levels*1.32+.34;
+ const winding=Math.sign(ring.reduce((area,[x,z],i)=>{const [u,v]=ring[(i+1)%ring.length];return area+x*v-z*u},0));
+ const model={...lot,kind:'apartments',roof:'hipped',sheetCover:true,archivalFacade:true};
+ mappedHomes.draw(model,()=>.15,bogdanFrontages,'lenin');
+ for(const [i,[x,z]] of ring.entries()){
+  const [u,v]=ring[(i+1)%ring.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
+  const angle=Math.atan2(winding*dz,-winding*dx);
+  rotatePlot({x:(x+u)/2,z:(z+v)/2,angle,y:.15},()=>bogdanWall(lot,i,width,top));
+ }
+ // The surveyed corner lots are L-shaped. Their street-facing wings have sloped metal roofs.
+ const i=lot.streetEdge,[x,z]=ring[i],[u,v]=ring[(i+1)%ring.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
+ const face={x:(x+u)/2,z:(z+v)/2,angle:Math.atan2(winding*dz,-winding*dx),y:.15};
+ rotatePlot(face,()=>{
+  if(ring.length>4){
+   const depth=['1','2'].includes(String(lot.number))?3.72:2.38;
+   hippedRoof(width-.06,depth,top+.045,lot.number==='2'?.89:.62,lot.roofColor);
+   if(lot.number==='2'){
+    box(-width*.20,top+.46,-.55,.61,.41,.72,'#b38973');
+    box(-width*.20,top+.70,-.55,.75,.08,.91,'#974d46',.11);
+   }
+  }
+  for(const f of [-.31,.27])box(f*width,top+.50,-1.03,.26,.88,.36,'#9b715c');
+ });
+ museumBuildingCollision(lot,top+.7);
+}
 function drawBogdanShops(outline){
+ const frontage=surveyedLine([outline[7],outline[6],outline[5],outline[4]]);
+ leninRibbon(frontage,0,1.18,.228,mapped(leninPavers));
  // Looking out from the shop windows, the three frontages turn around the small square.
  for(const [index,[from,to]] of [[7,6],[6,5],[5,4]].entries()){
   const a=outline[from],b=outline[to],dx=b[0]-a[0],dz=b[1]-a[1],width=Math.hypot(dx,dz);
@@ -8361,9 +8564,9 @@ function drawBogdanShops(outline){
   const site={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,angle:Math.atan2(-dz,dx)};
   rotatePlot(site,()=>{
    const trim='#dad6c7',metal='#444746',glass='#535e59';
-   box(0,.91,.032,width,1.52,.092,'#c7bca2');
-   // Pale plaster above the beige shops, tall paired sashes at the two upper levels.
-   box(0,3.21,.04,width,3.09,.075,'#ebe9e3');
+   box(0,.91,.032,width,1.52,.092,'#b8ab96');
+   // In 2013 the upper floors showed light ochre brick above rendered shopfronts.
+   box(0,3.21,.04,width,3.09,.075,texturedWall('#cfad91','brick',4.5));
    for(const y of [2.44,3.92]){
     for(const slot of (index===1?[-.385,-.15,.15,.385]:[-.34,0,.34])){
      const x=width*slot;
@@ -8371,8 +8574,7 @@ function drawBogdanShops(outline){
      box(x,y,.142,.019,.69,.018,'#e0e2d9');box(x,y-.391,.134,.391,.036,.105,'#b3b0a5');
     }
    }
-   box(0,.19,.32,width,.065,.63,'#aea897');
-   floor(0,.32,width,.62,.225,paveTex,.56);
+
    const mainShop=index===1,doorX=mainShop?-.66:0;
    for(const centre of (mainShop?[-.385,.145,.385]:[-.315,.315])){
     const x=centre*width,w=width*(mainShop?.17:.21);
@@ -8410,7 +8612,7 @@ function drawBogdanShops(outline){
      }
     }
     const pediment=new T.Shape();pediment.moveTo(-1.25,0);pediment.lineTo(1.25,0);pediment.lineTo(0,.72);pediment.closePath();
-    shape(new T.ShapeGeometry(pediment),'#e0dbd1',0,4.76,.11,1,1,1);
+    shape(new T.ShapeGeometry(pediment),'#c4a284',0,4.76,.11,1,1,1);
     for(const side of [-1,1]){
      box(side*.637,5.13,-.52,1.48,.073,1.43,'#a6a99b',0,0,-side*.523);
      beam(V(side*1.28,4.76,.19),V(0,5.50,.19),.059,'#755449');
@@ -8429,24 +8631,117 @@ function drawBogdanShops(outline){
  }
 }
 const bogdanFrontages=[{route:bogdanStreetLine,name:'улица Богдана Хмельницкого',expose:true}];
+for(const [address,number,side] of [['16/2','2',-1],['18/1','1',1]]){
+ const lot=leninSurvey.addresses[address],shift=side<0?-1.35:2.33,p=bogdanAxis.sample(7);
+ const outline=lot.outline.map(([x,z])=>[x+p.nx*shift,z+p.nz*shift]);
+ drawBogdanHome({...lot,number,outline,streetEdge:side<0?4:0,leninEdge:5,
+  wallColor:side<0?'#d1a183':'#a7b183',roofColor:side<0?'#99534a':'#81827b'});
+}
 for(const lot of bogdanHomes){
- const model={...lot,street:bogdanFrontages[0].name,kind:'apartments',roof:'hipped',sheetCover:true};
  if(lot.wings){
-  // Three adjoining volumes form the elbow facing the square. Use one collision perimeter.
-  for(const wing of lot.wings){
-   mappedHomes.draw({...model,outline:wing.map(i=>lot.outline[i]),number:null},()=>.150,bogdanFrontages,'lenin');
+  for(const wing of lot.wings)mappedHomes.draw({...lot,kind:'apartments',roof:'hipped',sheetCover:true,
+   outline:wing.map(i=>lot.outline[i]),number:null},()=>.150,bogdanFrontages,'lenin');
+  drawBogdanShops(lot.outline);museumBuildingCollision(lot,lot.levels*1.5+.5);
+ }else if(['10','13'].includes(lot.number)){
+  mappedHomes.draw({...lot,kind:'apartments',roof:'hipped',sheetCover:true},()=>.15,bogdanFrontages,'lenin');
+  museumBuildingCollision(lot,lot.levels*1.5+.5);
+ }else drawBogdanHome(lot);
+}
+function drawBogdanRoadside(){
+ // Small leaf sprays on forked twigs leave sky visible between the October crowns.
+ const spray=tex(128,128,g=>{
+  let seed=1049;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const tones=['#706b40','#847a46','#886944','#8f7849','#9f8654','#aa8d57','#77794b'];
+  for(let i=0;i<270;i++){
+   const angle=rand()*Math.PI*2,r=Math.sqrt(rand()),x=64+50*r*Math.cos(angle),y=64+54*r*Math.sin(angle);
+   g.fillStyle=tones[i%tones.length];g.beginPath();g.ellipse(x,y,1+rand()*2.2,.9+rand()*1.5,angle,0,Math.PI*2);g.fill();
   }
-  drawBogdanShops(lot.outline);
- }else mappedHomes.draw(model,()=>.150,bogdanFrontages,'lenin');
- museumBuildingCollision(lot,lot.levels*1.5+.5);
+ });
+ const autumnLeaves=new T.MeshBasicMaterial({map:spray,alphaTest:.32,side:T.DoubleSide});
+ const point=(m,n,y=.19)=>{const p=bogdanAxis.sample(m,n);return {...p,y,angle:Math.atan2(-p.dx,-p.dz)}};
+ const broadleaf=(m,n,h,seed)=>{
+  const p=point(m,n);
+  rotatePlot({...p,angle:seed},()=>{
+   const tilt=.06*Math.sin(seed);
+   beam(V(0,0,0),V(tilt,h*.80,0),.09,'#716957');cyl(0,.35,0,.096,.70,'#e5e1d3');
+   for(let j=0;j<9;j++){
+    const a=seed+j*2.399,from=h*(.41+j*.032),span=h*(.24-.013*j),x=Math.cos(a)*span,z=Math.sin(a)*span;
+    const end=V(x,from+h*.20,z),tip=V(x*1.28,end.y+.28,z*1.28);
+    beam(V(tilt,from,0),end,.032,'#625f50');beam(end,tip,.019,'#514f45');
+    const fork=V(end.x*.83+.20*Math.sin(a),tip.y+.24,end.z*.88-.20*Math.cos(a));
+    beam(end,fork,.015,'#615a49');
+    for(let k=0;k<2;k++){
+     const twig=k?fork:tip;shape(sheet,autumnLeaves,twig.x,twig.y+.10,twig.z,h*.45,h*.41,1,0,a+k*1.4);
+    }
+   }
+   solid(0,0,.18,.18,h,false);
+  });
+ };
+ for(const [side,stations] of [[1,[5.7,8.8,12.4,15.3,18.3,23.5,26.8,30.4,35,37.5]],[-1,[6.0,9.2,15.9,19.5,23.6,27.7,30.8]]]){
+  for(const [i,m] of stations.entries())broadleaf(m,side*(bogdanRoadHalf+.47+.09*Math.sin(m)),3.65+.65*Math.sin(i+side),i*1.7);
+ }
+ for(const [m,n,h,seed] of [[38.7,2.57,3.8,4],[42.9,-2.80,4.4,8],[45.2,-4.1,3.9,2]]){
+  const p=point(m,n),rx=.52,rz=.43;
+  shape(stem,'#c9c4b5',p.x,.20,p.z,rx,.082,rz);shape(stem,'#849265',p.x,.243,p.z,rx*.94,.027,rz*.94);
+  broadleaf(m,n,h,seed);
+ }
+ for(const m of [14.9,17.2,18.2,21,24.7,26.2,29.3]){
+  const p=point(m,-2.14);
+  for(let i=0;i<4;i++)shape(sheet,foliage,p.x,.55,p.z,.8,.68,1,0,i*1.55);
+ }
+ let prev;
+ for(const m of [4.1,14.4,23.1,31.8,40.5]){
+  const p=point(m,-(bogdanRoadHalf+.24));
+  rotatePlot(p,()=>{
+   cyl(0,1.82,0,.058,3.64,'#77776d');cyl(0,.33,0,.065,.66,'#e0dfd1');
+   beam(V(0,3.43,0),V(.42,3.66,0),.024,'#545755');box(.45,3.65,0,.24,.046,.09,'#6d7170');
+  });
+  const a=V(p.x,3.73,p.z);
+  if(prev){const mid=a.clone().lerp(prev,.5);mid.y-=.20;beam(prev,mid,.012,'#65635a');beam(mid,a,.012,'#65635a')}
+  prev=a;
+ }
+ const entry=point(3.0,2.38);
+ rotatePlot(entry,()=>{
+  for(const x of [-.50,.50])cyl(x,.75,0,.024,1.50,'#92938a');
+  box(0,1.46,0,1.46,.33,.06,'#797c73');faceSign(0,1.46,.038,1.40,.285,'Б. ХМЕЛЬНИЦКОГО','#e8e7dd','#353936');
+ });
+ function roadSigns(m,n,signs){
+  const p=point(m,n);
+  rotatePlot(p,()=>{
+   cyl(0,.87,0,.025,1.74,'#96968e');
+   signs.forEach(([kind,y])=>{
+    const texture=tex(96,96,g=>{
+     const polygon=pts=>{g.beginPath();for(const [i,[x,y]] of pts.entries())i?g.lineTo(x,y):g.moveTo(x,y);g.closePath();g.fill();g.stroke()};
+     g.lineJoin='round';g.lineWidth=7;g.fillStyle='#eeeae1';g.strokeStyle='#a73832';
+     if(kind==='40'){g.beginPath();g.arc(48,48,41,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#303638';g.font='bold 45px Arial';g.textAlign='center';g.fillText('40',48,64)}
+     else if(kind==='priority'){g.strokeStyle='#f0eee3';g.fillStyle='#dbb54c';polygon([[48,4],[91,48],[48,92],[5,48]])}
+     else{
+      if(kind==='cross'){g.fillStyle='#3b6795';g.fillRect(2,2,92,92);g.fillStyle='#edeae3';g.strokeStyle='#edeae3'}
+      polygon([[48,8],[91,85],[5,85]]);g.lineWidth=5;g.strokeStyle=g.fillStyle='#363a37';
+      if(kind==='bump'){g.beginPath();g.ellipse(48,75,19,10,0,Math.PI,0);g.fill()}
+      else{for(const x of kind==='children'?[40,57]:[47]){g.beginPath();g.arc(x+2,43,4,0,Math.PI*2);g.fill();
+       g.beginPath();g.moveTo(x,49);g.lineTo(x-3,60);g.lineTo(x-13,70);g.moveTo(x-3,60);g.lineTo(x+7,68);g.moveTo(x+7,52);g.lineTo(x,50);g.lineTo(x-9,56);g.stroke()}}
+     }
+    });
+    pane(0,y,.026,.39,.39,new T.MeshBasicMaterial({map:texture,alphaTest:.40,side:T.DoubleSide}));
+   });
+  });
+ }
+ roadSigns(5.3,1.90,[['bump',1.80],['40',1.40],['children',1.0]]);
+ roadSigns(2.6,3.55,[['cross',1.73]]);roadSigns(37.8,2.26,[['priority',1.62]]);
+ for(const [m,n,h,seed] of [[47.6,-3.0,4.0,7],[49.8,-2.35,4.5,2],[52.7,-2.3,4.2,1]]){
+  broadleaf(m,n,h,seed);
+ }
+ // Cars in the square are set back against the shop walls, clear of the lane to the park.
+ for(const [m,n,turn,paint] of [[41.0,-4.65,.18,'#8e887e'],[44.7,1.74,-.45,'#a4a8a0']]){
+  const p=point(m,n);
+  rotatePlot({...p,angle:Math.atan2(-p.dz,p.dx)+turn,scaleX:.51,scaleY:.52,scaleZ:.48},()=>car(0,0,paint));
+ }
+ const parked=point(12.0,-1.98);
+ rotatePlot({...parked,angle:Math.atan2(-parked.dz,parked.dx)-.09,scaleX:.57,scaleY:.60,scaleZ:.54},()=>car(0,0,'#803f43'));
 }
-
-// Whitewashed trunks stand on the opposite edge of the square in the March 2019 overview.
-for(const [x,z,height] of [[-135,-75.36,3.8],[-138.52,-72.88,4.2]]){
- cyl(x,.176,z,.31,.06,'#7f796a');
- tree(x,z,height);
- cyl(x,.50,z,.094,.65,'#d7d4be');
-}
+drawBogdanRoadside();
 const groceryShop=leninSurvey.addresses['Айсберг'];
 const grocerySidewalk=leninSidewalk(groceryShop.m,-1);
 const groceryForecourt=doorView(groceryPlot,5.35,3.05);
@@ -18925,8 +19220,14 @@ function parkGround(x,z){
  const stationGround=stationSurface(x,z);if(stationGround!==null)return stationGround;
  const marketSideGround=marketSideFloor(x,z);
  if(marketSideGround!==null)return marketSideGround;
- if(bogdanRoadGap(x,z,bogdanRoadHalf)<=bogdanRoadHalf)return .149;
- if(x>-143&&x<-132&&z>-75&&z<-62&&inTownPolygon(x,z,bogdanSquare))return .146;
+ const bogdanGap=bogdanRoadGap(x,z,3.7);
+ if(bogdanGap<=3.7){
+  const {station,dist}=routeStation(x,z,{route:bogdanStreetLine,axis:bogdanAxis});
+  const p=bogdanAxis.sample(station),side=Math.sign((x-p.x)*p.nx+(z-p.z)*p.nz);
+  if(dist<bogdanRoadEdge(station,side))return .198;
+  if(station>=3.2&&station<=(side<0?32.8:38.5)&&dist<=3.48)return .224;
+ }
+ if(x>-149&&x<-130&&z>-75&&z<-60&&inTownPolygon(x,z,bogdanSquare))return .195;
  const overpassGround=railUpperHeight(x,z,hero.position.y);
  if(overpassGround!==null)return overpassGround;
  const museumGround=museumDistrictSurface(x,z);
