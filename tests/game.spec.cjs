@@ -145,8 +145,9 @@ test('сайт: найти школу и пройти с тротуара к е�
   const start = await player(page);
   const entrance = await page.evaluate(() => {
     const { front } = moscowHousesById.get('60236643');
-    if (walkable(front.x, front.z - .3)) throw new Error('Можно пройти сквозь фасад школы');
-    return { x: front.x - .2, z: front.z + .49 };
+    const behind = doorView(front, 0, -.3);
+    if (walkable(behind.x, behind.z)) throw new Error('Можно пройти сквозь фасад школы');
+    return doorView(front, -.2, .49);
   });
   await walkTo(page, entrance);
   const atSteps = await player(page);
