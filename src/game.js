@@ -6922,19 +6922,32 @@ const duffMap=tex(256,256,(g,w,h)=>{
  }
 });
 const duffMaterial=mapped(duffMap,.27,.27);
-// Paving on the main park alley, based on the August 2018 visitor photograph.
-const parkAlleyMap=tex(256,128,(g,w,h)=>{
- g.fillStyle='#ada99a';g.fillRect(0,0,w,h);
- for(let row=0;row<12;row++){
-  const edge=Math.min(row,11-row),colour=edge===0?'#c3ae79':edge<3?'#a56e5b':'#929c89';
-  for(let col=-1;col<12;col++){
-   g.fillStyle=colour;const x=(col+(row%2)*.5)*w/12,y=row*h/12;
-   g.fillRect(x+.55,y+.6,w/12-1.1,h/12-1.2);
-   g.fillStyle=(col+row)%3?'#ffffff08':'#474c4420';g.fillRect(x+1.4,y+1.2,w/12-3,h/12-3);
+// Flat main avenue from the park-side bridge landing to the far end of the recorded path.
+const entranceAlley=(()=>{
+ const [x,z,y]=parkWaterLink.walk.at(-1),[ex,ez]=kirovQuarter.roads.find(r=>r.id==='270221510').route[0];
+ const length=Math.hypot(ex-x,ez-z),dx=(ex-x)/length,dz=(ez-z)/length;
+ return {x,z,y,length,angle:Math.atan2(dx,dz),
+  point:(at,side=0)=>({x:x+dx*at+dz*side,z:z+dz*at-dx*side}),
+  station:(px,pz)=>(px-x)*dx+(pz-z)*dz,
+  distance(px,pz){
+   const projection=(px-x)*dx+(pz-z)*dz;
+   if(projection<-.4 || projection>length+1)return Infinity;
+   const along=clamp(projection,0,length);
+   return Math.hypot(px-x-dx*along,pz-z-dz*along);
   }
+ };
+})();
+const parkAlleyMap=tex(256,256,(g,w,h)=>{
+ g.fillStyle='#998a79';g.fillRect(0,0,w,h);
+ const tones=['#ce9775','#deb679','#b78873','#d7ad84','#ae887e','#d39e75','#dec58e'];
+ let seed=38127;
+ for(let row=-1;row<=8;row++)for(let col=0;col<16;col++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const x=col*16,y=(row+(col%2)*.5)*h/8;
+  g.fillStyle=tones[seed%tones.length];g.fillRect(x+.55,y+.55,15,31);
+  g.fillStyle='#ffffff24';g.fillRect(x+1,y+1,14,.8);
  }
 });
-const mainAlleyTile=mapped(parkAlleyMap);mainAlleyTile.side=T.DoubleSide;
 function forestPath(path,material=forestTile,height=.065){
  const verts=[],uv=[],ix=[];let m=0;
  for(let i=0;i<path.length;i++){const p=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;
@@ -6946,7 +6959,9 @@ function forestPath(path,material=forestTile,height=.065){
 }
 const forestTile=new T.MeshStandardMaterial({map:paveTex,roughness:1,side:T.DoubleSide,color:'#d7cbb2'});paveTex.wrapS=paveTex.wrapT=T.RepeatWrapping;
 const parkTrails=cityForest.paths.slice();
-const gateToFork=[forestGate,[-11,-143],[-25,-102]];
+const avenueTurn=entranceAlley.point(23),localTurn=cityToForest(avenueTurn.x,avenueTurn.z);
+const localLanding=cityToForest(entranceAlley.x,entranceAlley.z);
+const gateToFork=[[localLanding.x,localLanding.z],[localTurn.x,localTurn.z],[-25,-102]];
 const stadiumTrail=[[-25,-102],[-16,-92],[-11,-72],[-7,-54],[0,-38],[4,-27]];
 const fieldWalk=[...gateToFork,...stadiumTrail.slice(1)];
 parkTrails.push(stadiumTrail);
@@ -6970,12 +6985,12 @@ rotateParkPlot(forestPlot,()=>{
  floor(-45,-40,620,620,-.18,grassTex,5.6);
  surfacePolygon(cityForest.boundary,.016,duffMaterial);
  for(const p of parkTrails)forestPath(p);
- forestPath(gateToFork,mainAlleyTile,.072);
+ forestPath(gateToFork.slice(1),forestTile,.092);
  const stage=cityForest.stadium;surfacePolygon(stage,.075,'#739260');surfacePolygon(cityForest.oval,.106,'#a46653');
  let seed=328951;const rng=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
  for(let i=0;i<3800;i++){const x=-222+300*rng(),z=-207+344*rng();if(!pointInPark(x,z)||Math.abs(x)<33&&Math.abs(z)<43||Math.hypot(x+38,z+53)<12||Math.hypot(x+41,z+83)<5||Math.hypot(x+55,z+30)<6||pathGap(x,z,parkTrails)<2.15)continue;
   const h=6+rng()*7,r=1.4+rng()*1.8,a=rng()*6.28;
-  const position=forestToCity(x,z);if(easternPathSurface(position.x,position.z)||drawShebekinoFlame.covers(flameSite,position.x,position.z))continue;
+  const position=forestToCity(x,z);if(entranceAlley.distance(position.x,position.z)<8 || easternPathSurface(position.x,position.z)||drawShebekinoFlame.covers(flameSite,position.x,position.z))continue;
   // Keep the new gate, both wickets and the bridge-side forecourt clear of pine trunks.
   const gateDX=position.x-parkGatePlot.x,gateDZ=position.z-parkGatePlot.z;
   const gateCos=Math.cos(parkGatePlot.angle),gateSin=Math.sin(parkGatePlot.angle);
@@ -6988,6 +7003,73 @@ rotateParkPlot(forestPlot,()=>{
  }
  for(const [x,z,s] of [[-13,-152,'К СТАДИОНУ'],[-32,-72,'СОСНОВАЯ АЛЛЕЯ'],[-17,-26,'ХИМИК']]){trailSign(x,z,s,'ГОРОДСКОЙ ПАРК');forestBench(x+(z===-152?-2.4:2.1),z+1.4)}
 });
+// Model the paving, pine litter and trunks seen immediately inside the park.
+rotatePlot(entranceAlley,()=>{
+ const length=entranceAlley.length;
+ const needles=tex(256,256,(g,w,h)=>{
+  g.fillStyle='#aa987e';g.fillRect(0,0,w,h);
+  let seed=83167;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(let i=0;i<8700;i++){
+   const x=rand()*w,y=rand()*h;
+   g.strokeStyle=i%3?'#73625261':'#daccab78';g.beginPath();g.moveTo(x,y);
+   g.lineTo(x+(rand()-.5)*8,y+rand()*4);g.stroke();
+  }
+ });
+ floor(0,length/2,20,length,.006,needles,3.8);
+ floor(0,length/2,2.52,length,.026,parkAlleyMap,1.56);
+ for(const side of [-1,1])box(side*1.29,.020,length/2,.06,.044,length,'#978c7e');
+ const bark=tex(96,256,(g,w,h)=>{
+  g.fillStyle='#786657';g.fillRect(0,0,w,h);
+  for(let i=0;i<820;i++){
+   const x=(i*67.1)%w,y=(i*i*3.13)%h;
+   g.fillStyle=['#534b43','#938071','#685c50','#a18b78'][i%4];
+   g.fillRect(x,y,1+i%3,4+i%22);
+  }
+ });
+ const trunk=mapped(bark,2,3);
+ let seed=12345;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(const side of [-1,1])for(let row=0;row<7;row++){
+  for(let d=1.2+random()*3.8;d<length;d+=2+random()*2.9){
+   const off=side*(2.20+row*1.69+random()*1.75),h=8+random()*5,r=.085+random()*.095;
+   const q=entranceAlley.point(d,off),local=cityToForest(q.x,q.z);
+   if(pathGap(local.x,local.z,parkTrails)<1.9 || (d>10 && d<15 && off>0 && off<4))continue;
+   const lean=(random()-.5)*.11;
+   cyl(off+Math.sin(lean)*h*.5,h*.5,d,r,h,trunk,0,-lean);
+   const top=off+Math.sin(lean)*h;
+   const limb=side*(.35+random()*.65);
+   beam(V(off+(top-off)*.61,h*.61,d),V(top+limb,h*.81,d+.39),r*.28,'#726557');
+   for(let k=0;k<2;k++)shape(sheet,forestCrownMats[row%3],top,h-.85,d,4.35,4.20,1,0,row+k*Math.PI/2);
+   solid(off,d,r*2,r*2,h,false);
+  }
+ }
+ // Distant pines are rendered as layered stands, behind the individually modelled trees.
+ const standMap=tex(384,384,(g,w,h)=>{
+  for(let i=0;i<34;i++){
+   const x=random()*w,tilt=(random()-.5)*47,bottom=h-random()*13;
+   g.strokeStyle=['#766c59','#675f50','#837963','#6c6455'][i%4];
+   const top=h*(.08+random()*.31);
+   g.lineWidth=2+random()*4;g.beginPath();g.moveTo(x,bottom);g.lineTo(x+tilt,top);g.stroke();
+   for(let tuft=0;tuft<5;tuft++){
+    g.fillStyle=['#536652','#62735b','#596951'][tuft%3];g.beginPath();
+    g.ellipse(x+tilt+(random()-.5)*18,top+random()*12,6+random()*8,4+random()*5,0,0,Math.PI*2);g.fill();
+   }
+   g.lineWidth=1;g.beginPath();g.moveTo(x+tilt*.65,h*.35);g.lineTo(x+tilt*.65+10,top);g.stroke();
+  }
+ });
+ const standMat=new T.MeshStandardMaterial({map:standMap,side:T.DoubleSide,alphaTest:.32,roughness:1});
+ for(const side of [-1,1])for(let row=0;row<2;row++){
+  const offset=side*(9.6+row*2.7);
+  for(let d=3+row*2.8;d<length-2;d+=5.75){
+   const q=entranceAlley.point(d,offset),local=cityToForest(q.x,q.z);
+   if(pathGap(local.x,local.z,parkTrails)<3.7)continue;
+   shape(sheet,standMat,offset,4.35,d,5.8,8.7,1,0,Math.PI/2+(random()-.5)*.24);
+  }
+ }
+ // The blue notice is on the right verge.
+ cyl(-2.20,1.26,14,.042,2.52,'#747a73');
+ box(-2.20,2.17,14,.46,.54,.055,'#3c9caa');
+});
+rotatePlot({...entranceAlley.point(12,2.38),angle:entranceAlley.angle-Math.PI/2,y:entranceAlley.y},()=>bench(0,0));
 // Forest-only atmosphere. Coordinates used to fit banks and undergrowth are forest-local.
 const parkAtmosphere = (() => {
  const root=new T.Group();
@@ -7040,7 +7122,7 @@ const parkAtmosphere = (() => {
   const map=new T.DataTexture(bytes,w,h);map.magFilter=map.minFilter=T.LinearFilter;
   map.needsUpdate=true;return map;
  }
- const gateRoute=parkTrails.find(path=>path[0]===forestGate&&path.some(([x,z])=>x===-38&&z===-53));
+ const gateRoute=parkTrails.find(path=>path[0]===gateToFork[0]&&path.some(([x,z])=>x===-38&&z===-53));
  const banks=[],herbs=[],leaves=[];
  function instance(list,x,z,y,w,h){
   const world=forestToCity(x,z);
@@ -15751,7 +15833,8 @@ function civicPavementHeight(road){
 }
 function civicRoadGrade(road,x,z){
  if(road.bridge)return civicBridgeGrade(x,z);
- const base=civicGrade(x,z);
+ const alleyGap=entranceAlley.distance(x,z);
+ const grade=civicGrade(x,z),base=T.MathUtils.lerp(Math.min(grade,.035),grade,T.MathUtils.smoothstep(alleyGap,10,15));
  if(road.id==='270221510'){
   const [gateX,gateZ,gateY]=parkWaterLink.walk.at(-1);
   const gap=Math.hypot(x-gateX,z-gateZ);
@@ -15809,7 +15892,7 @@ function civicPlanting(){
   const wood=a.kind==='wood',step=wood?5.8:5.0;
   for(let i=a.minX+.8;i<a.maxX;i+=step)for(let j=a.minZ+1;j<a.maxZ;j+=step){
    const x=i+(random(i,j)-.5)*step*.74,z=j+(random(j,i)-.5)*step*.87;
-   if(!inTownPolygon(x,z,a.outline)||civicCoversSquare(x,z)||kirovSquareContains(x,z)||drawShebekinoFlame.covers(flameSite,x,z)||civicStreetAt(x,z,1.30)||
+   if(entranceAlley.distance(x,z)<10 || !inTownPolygon(x,z,a.outline)||civicCoversSquare(x,z)||kirovSquareContains(x,z)||drawShebekinoFlame.covers(flameSite,x,z)||civicStreetAt(x,z,1.30)||
       inMeasuredWater(x,z)||onRiversidePath(x,z)||promenadeLayout.groundAt(x,z)!==null||
       nearAvenue(x,z,leninOuterEdge+2)||
       civicOccupied(x,z,1.18))continue;
@@ -15865,6 +15948,8 @@ function drawCivicQuarter(){
   const grade=leninJunctionGrade(x,z,civicGrade(x,z),.115);
   const gap=bogdanRoadGap(x,z,9);
   const streetGrade=T.MathUtils.lerp(Math.min(grade,.115),grade,T.MathUtils.smoothstep(gap,5.2,9));
+  const alleyGap=entranceAlley.distance(x,z);
+  if(alleyGap<15)return T.MathUtils.lerp(Math.min(streetGrade,.035),streetGrade,T.MathUtils.smoothstep(alleyGap,10,15));
   if(x<-162||x>-133||z<-94||z>-60)return streetGrade;
   const footpathGap=townLineGap(x,z,parkWaterLink.walk);
   return T.MathUtils.lerp(Math.min(streetGrade,.035),streetGrade,T.MathUtils.smoothstep(footpathGap,4.6,8));
@@ -15875,12 +15960,7 @@ function drawCivicQuarter(){
  asphalt.side=paving.side=dirt.side=stone.side=T.DoubleSide;
  for(const r of civicRoads){
   if(['270221496','874912243','941015163'].includes(r.id))continue;
-  if(r.id==='270221510'){
-   // The creek model owns the deck and its landing. Join its last point once.
-   const route=r.route.slice(0,-2),parkAlley={...r,route,axis:surveyedLine(route)};
-   drawMuseumDistrictRibbon(parkAlley,-r.width,r.width,civicPavementHeight(r),mainAlleyTile,false,false,civicRoadGrade,civicRoads);
-   continue;
-  }
+  if(r.id==='270221510')continue; // Drawn with the park entrance avenue.
   if(r.bridge){drawCivicBridge(stone);continue}
   const {width,walk,surface}=r,foot=surface==='pavers',trail=surface==='trail';
   drawMuseumDistrictRibbon(r,-width,width,civicPavementHeight(r),foot?paving:trail?dirt:asphalt,false,false,civicRoadGrade,civicRoads);
@@ -19310,6 +19390,9 @@ function animateSeats(dt){
  }
 }
 function parkGround(x,z){
+ const alleyGap=entranceAlley.distance(x,z);
+ if(alleyGap<=1.33 && entranceAlley.station(x,z)>=0)return entranceAlley.y+.026;
+ if(alleyGap<9.5 && parkWaterLink.heightAt(x,z)===null)return entranceAlley.y+.006;
  const highway=belgorodRoad.groundAt(x,z);if(highway!==null)return highway;
  const schoolWalk=artsSchoolWalkSurface?.(x,z);if(schoolWalk!=null)return schoolWalk;
  const precinctGround=museumPrecinctGround(x,z);

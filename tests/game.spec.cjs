@@ -194,6 +194,18 @@ test('пройти от Ленина до дома № 13 и вернуться 
     return { closedCentre: canCross(0), bridgeWicket: canCross(parkGateWicketX) };
   });
   expect(gates).toEqual({ closedCentre: false, bridgeWicket: true });
+  const alley = await page.evaluate(() => {
+    const start = entranceAlley.point(.1);
+    const level = parkGround(start.x, start.z);
+    for (let d = .1; d < entranceAlley.length; d += .25) {
+      const p = entranceAlley.point(d);
+      if (Math.abs(parkGround(p.x, p.z) - level) > .005 || !walkable(p.x, p.z)) return { blockedAt: d };
+    }
+    return { bench: entranceAlley.point(12) };
+  });
+  expect(alley.blockedAt).toBeUndefined();
+  await walkTo(page, alley.bench);
+  await walkTo(page, toPark.at(-1));
   for (const point of toPark.slice(-3, -1).reverse()) await walkTo(page, point);
   const blocked = await page.evaluate(() => {
     for (let m = avenueLength - 18; m < avenueLength; m += .2) {
