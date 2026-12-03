@@ -4250,7 +4250,9 @@ function leninRibbon(axis,left,right,height,surface,start=0,end=axis.length){
 }
 function drawSurveyedLenin(){
  const asphalt=mapped(roadTex),paving=mapped(leninPavers);
- leninRibbon(leninPavementAxis,-leninRoadHalf,leninRoadHalf,.148,asphalt,34);
+ // The first blocks pass above the ends of the old side-street footways.
+ leninRibbon(leninPavementAxis,-leninRoadHalf,leninRoadHalf,.237,asphalt,34,92);
+ leninRibbon(leninPavementAxis,-leninRoadHalf,leninRoadHalf,.148,asphalt,92);
  for(const side of [-1,1]){
   const draw=(a,b)=>{
    leninRibbon(leninPavementAxis,side*leninRoadHalf,side*leninOuterEdge,.156,paving,a,b);
@@ -4290,12 +4292,12 @@ function drawSurveyedLenin(){
  const span=leninRoadHalf*leninProfileFactor(crossing)-.13;
  for(let i=-5;i<=5;i++){
   const p=leninAt(crossing,span*i/5);
-  box(p.x,.164,p.z,.85,.009,.29,'#ebe5d2',0,Math.atan2(-p.dz,p.dx));
+  box(p.x,.249,p.z,.85,.009,.29,'#ebe5d2',0,Math.atan2(-p.dz,p.dx));
  }
  for(let m=9;m<avenueLength-4;m+=5.8){
-  if(Math.abs(m-crossing)<1.9||leninBranches.some(arm=>Math.abs(arm.m-m)<2.5))continue;
+  if([crossing,56.4,78].some(at=>Math.abs(m-at)<1.9)||leninBranches.some(arm=>Math.abs(arm.m-m)<2.5))continue;
   const p=leninAt(m),wide=leninProfileFactor(m);
-  box(p.x,.155,p.z,1.65+.65*wide,.011,.054+.025*wide,'#dedace',0,Math.atan2(-p.dz,p.dx));
+  box(p.x,m>=34&&m<92?.248:.155,p.z,1.65+.65*wide,.011,.054+.025*wide,'#dedace',0,Math.atan2(-p.dz,p.dx));
  }
 }
 // Leave the surveyed streets above the terrain rather than floating off the old town plane.
@@ -9194,16 +9196,9 @@ function drawOpeningVerges(){
    }
   }
  }
- // Carry the asphalt through the side-street mouths. Intersecting sidewalks end at the kerb.
- leninRibbon(leninPavementAxis,-leninRoadHalf,leninRoadHalf,.237,mapped(roadTex),71,92);
- for(let m=72.8;m<92;m+=4.65){
-  if(Math.abs(m-78)<1.9)continue;
-  const p=leninAt(m);
-  box(p.x,.248,p.z,1.76,.009,.071,'#e1ddcd',0,Math.atan2(-p.dz,p.dx));
- }
  for(const m of [56.4,78]){
   const p=leninAt(m),angle=Math.atan2(-p.dz,p.dx);
-  rotatePlot({x:p.x,z:p.z,angle,y:m>71?.073:0},()=>stripeSet(0,0,0,1.02,2*leninRoadHalf-.13,12));
+  rotatePlot({x:p.x,z:p.z,angle,y:.073},()=>stripeSet(0,0,0,1.02,2*leninRoadHalf-.13,12));
  }
  const poles=[13,32.8,52.7,71,88].map(m=>leninAt(m,3.43)),wire='#595956';
  for(const [i,p] of poles.entries()){
@@ -19751,6 +19746,10 @@ function parkGround(x,z){
  if(alleyGap<9.5 && parkWaterLink.heightAt(x,z)===null)return entranceAlley.y+.006;
  const highway=belgorodRoad.groundAt(x,z);if(highway!==null)return highway;
  const schoolWalk=artsSchoolWalkSurface?.(x,z);if(schoolWalk!=null)return schoolWalk;
+ if(x>-111&&x<-91&&z< -32&&z> -90){
+  const {station,dist}=routeStation(x,z,leninPavedRoute);
+  if(station>=34&&station<92&&dist<leninRoadHalf)return .245;
+ }
  const precinctGround=museumPrecinctGround(x,z);
  if(precinctGround!==null)return precinctGround;
  const linkHeight=parkWaterLink.heightAt(x,z);
