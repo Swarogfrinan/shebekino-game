@@ -146,6 +146,28 @@ function surveyedLine(points){
  return {length:stations.at(-1),stations,sample};
 }
 const leninSurveyAxis=surveyedLine(leninSurvey.axis);
+// Keep the first block straight from the junction and blend into the measured avenue.
+function leninJunctionX(x,z){
+ return T.MathUtils.lerp(leninMouthX,x,T.MathUtils.smoothstep(-z,26,44));
+}
+function alignJunctionVertex(x,z){
+ if(z>1 || z< -35.5 || Math.abs(x-leninMouthX)>22)return x;
+ const line=leninSurvey.axis;
+ const i=line.findIndex(p=>p[1]<=z);
+ if(i<=0)return x;
+ const [ax,az]=line[i-1],[bx,bz]=line[i],surveyX=ax+(bx-ax)*(z-az)/(bz-az);
+ // The baked v34 mesh contains a six-metre offset near the school.
+ const oldX=surveyX+6*T.MathUtils.smoothstep(-z,14,26)*(1-T.MathUtils.smoothstep(-z,35.4,46));
+ const weight=1-T.MathUtils.smoothstep(Math.abs(x-oldX),4,14);
+ return x+(leninJunctionX(surveyX,z)-oldX)*weight;
+}
+// Level the Moscow centreline through the flared western approach to the T.
+function moscowJunctionZ(x,z){
+ if(x>=leninMouthX || x<=leninMouthX-18 || Math.abs(z-1)>10)return z;
+ const centre=westMoscowSection(x).z;
+ const blend=(1-T.MathUtils.smoothstep(leninMouthX-x,10,18))*(1-T.MathUtils.smoothstep(Math.abs(z-1),5,10));
+ return z+(1-centre)*blend;
+}
 const leninAxis=(()=>{
  const stations=[...leninSurveyAxis.stations];
  // Add samples through the two bends while retaining the existing street mileage.
@@ -154,10 +176,8 @@ const leninAxis=(()=>{
  }
  stations.sort((a,b)=>a-b);
  const points=stations.map(m=>{
-  const {x,z}=leninSurveyAxis.sample(m),depth=-z;
-  // Match the fixed v34 pavement at the school, then rejoin the surveyed axis before Svobody.
-  const shift=6*T.MathUtils.smoothstep(depth,14,26)*(1-T.MathUtils.smoothstep(depth,35.4,46));
-  return [x+shift,z];
+  const {x,z}=leninSurveyAxis.sample(m);
+  return [leninJunctionX(x,z),z];
  });
  const playable=surveyedLine(points);
  function sample(m,offset=0){
@@ -657,7 +677,7 @@ const v34Streets = (() => {
   for(const [outline,...holes] of patches){
    const contours=[outline,...holes].map(coords=>{
     const v=[];
-    for(let i=0;i<coords.length;i+=3)v.push(new T.Vector2(coords[i],coords[i+1]));
+    for(let i=0;i<coords.length;i+=3)v.push(new T.Vector2(alignJunctionVertex(coords[i],coords[i+1]),moscowJunctionZ(coords[i],coords[i+1])));
     return v;
    });
    const vertices=contours.flat(), heights=[outline,...holes].flat().filter((_,i)=>i%3===2);
@@ -691,7 +711,8 @@ const v34Streets = (() => {
   for(const wall of data.walls){
    let previous=-1;
    let distance=0;
-   for(const [i,[x,z,a,b]] of wall.entries()){
+   for(const [i,[oldX,oldZ,a,b]] of wall.entries()){
+    const x=alignJunctionVertex(oldX,oldZ),z=moscowJunctionZ(oldX,oldZ);
     const n=pos.length/3;
     if(i)distance+=Math.hypot(x-wall[i-1][0],z-wall[i-1][1]);
     pos.push(x,a,z,x,b,z);uv.push(distance/4.7,a/4.7,distance/4.7,b/4.7);
@@ -4303,7 +4324,7 @@ for(const line of shoreRoadData.walks){
 }
 
 function drawShoreCrossings() {
- const x=-103.4,z=westMoscowSection(x).z;
+ const x=-103.4,z=moscowJunctionZ(x,westMoscowSection(x).z);
  stripeSet(x,z,0,1.58,8.5,13);
  const q=quayAt(6.7);
  stripeSet(q.x,q.z,Math.atan2(-q.dz,q.dx),1.42,2.18,7);
@@ -6478,12 +6499,12 @@ const parishSite=leninAddressPlot('60А',10.7,12.5,-4.05);
 const parishWalkLength=23;
 function parishCoordinates(x,z){return leninLocal(parishSite,x,z)}
 function inParish(x,z){
- const [a,b]=parishCoordinates(x,z);return Math.abs(a)<22&&b>=-20&&b<=parishWalkLength+1;
+ const [a,b]=parishCoordinates(x,z);return Math.abs(a)<22&&b>=-38&&b<=parishWalkLength+1;
 }
 function churchSteps(x,z){
  const [a,b]=parishCoordinates(x,z);
  if(Math.abs(a)<2.85&&b>=-3.8&&b<5.14)return Math.min(.99,.06+.106*Math.ceil((5.14-b)/.56));
- if(Math.abs(a)<7.08&&b>=-17.6&&b<-.58)return .99;
+ if(Math.abs(a)<17.05&&b>=-37.9&&b<-.80)return .99;
  return .152;
 }
 const churchShapes=(()=>{
@@ -6505,7 +6526,11 @@ const churchShapes=(()=>{
 })();
 // Human-scale entrances at 60А and 62 on Lenin Street.
 (()=>{
- const z0=-10.3, facadeScale=.44, terraceTop=.998;
+ const z0=-10.3, size=3, facadeScale=.44*size, terraceTop=.998;
+ const front=z0+5.25;
+ const churchSite={...parishSite,...doorView(parishSite,0,front*(1-size)),
+  scaleX:parishSite.scaleX*size,scaleZ:parishSite.scaleZ*size,
+  scaleY:facadeScale,y:terraceTop*(1-facadeScale)};
  const red='#ab583f',darkRed='#864635',apricot='#c67a55',stone='#e4cdb0',navy='#214e79',blue='#2c6397',gold='#d2a44c',ochre='#bc8435';
  const bond=tex(512,256,g=>{
   g.fillStyle='#a8765d';g.fillRect(0,0,512,256);
@@ -6551,7 +6576,7 @@ const churchShapes=(()=>{
   }
  }
  // Slightly raised brick terrace and real approach from the public sidewalk.
- box(0,.48,z0,14.15,.94,18.9,'#a75d48');box(0,.963,z0,14.28,.07,19.0,'#c2ab95');
+ box(0,.48,-19.35,34,.94,37,'#a75d48');box(0,.963,-19.35,34.1,.07,37.1,'#c2ab95');
  for(let i=0;i<9;i++){
   const z=4.86-i*.56,h=.106*(i+1);
   box(0,h/2+.045,z,5.75,h,.58,'#b4a392');
@@ -6562,9 +6587,8 @@ const churchShapes=(()=>{
  for(const side of [-1,1])solid(side*3.03,2.62,.39,5.05,.86);
  box(0,.52,-.18,5.75,1.0,2.07,'#b4a392');
  });
- // The terrace and steps keep their world height. The structure is compressed
- // above the terrace, with the portal proportioned separately around the dwarf.
- rotatePlot({...parishSite,scaleY:facadeScale,y:terraceTop*(1-facadeScale)},()=>{
+ // Scale every architectural detail about the entrance, keeping the stairs connected.
+ rotatePlot(churchSite,()=>{
  box(0,4.48,z0,9.35,6.98,10.08,brick);solid(0,z0,9.35,10.08,8);
  box(0,1.31,z0,9.54,.58,10.23,darkRed);
  for(const y of [2.8,5.9,7.87])box(0,y,z0,9.63,.14,10.35,y===5.9?stone:apricot);
@@ -8587,7 +8611,7 @@ const mappedHomes = (() => {
 })();
 
 const leninHomeRoads=[
- {route:leninSurvey.axis,expose:true,name:'улица Ленина'},
+ {route:leninAxis.points,expose:true,name:'улица Ленина'},
  ...leninBranches.map(r=>({route:r.line,expose:true,name:r.name}))
 ];
 function drawLeninAddress(number,lot){
@@ -10467,7 +10491,14 @@ const promenadeLayout = (() => {
     seat(q.x,q.z,Math.atan2(-q.nx,-q.nz));
    }
   }
+ }
+ function plantVerges(){
+  const roads=[...civicRoads,...museumDistrictRoads];
   for(const [i,p] of data.plantings.entries()){
+   const [x,z]=p,clearance=i%4===0?.35:.72;
+   if(leninPavementGap(x,z)<clearance ||
+      roads.some(r=>inRailBounds(r,x,z) &&
+       townLineGap(x,z,r.route)<r.width+(r.walk||0)+clearance))continue;
    if(i%4===0){
     tree(p[0],p[1],3.05+i%3*.45);
    }else{
@@ -10503,7 +10534,7 @@ const promenadeLayout = (() => {
   {id:'promenadeStage',name:'Летняя сцена ЦКР',address:'Фестивальная площадка за Центром культурного развития',x:stage.audience[0],z:stage.audience[1],yaw:stage.angle,pitch:.12,zoom:4.1},
   {id:'promenadeCkr',name:'Центр культурного развития',address:'Улица Лихачёва, 6А',x:ckr.forecourt[0],z:ckr.forecourt[1],yaw:ckr.angle,pitch:.07,zoom:4.5}
  ];
- return Object.freeze({...data,stops,groundAt,deckAt,draw});
+ return Object.freeze({...data,stops,groundAt,deckAt,draw,plantVerges});
 })();
 window.promenadeLayout = promenadeLayout;
 promenadeLayout.draw();
@@ -16015,6 +16046,7 @@ function drawCivicQuarter(){
 
 moscowFlameSurface=drawShebekinoFlame(flameSite,(x,z)=>civicGrade(x,z)+.186);
 drawCivicQuarter();
+promenadeLayout.plantVerges();
 moscowV33.draw();
 connectRestoredRail();
 drawKirovSquare();
@@ -16730,7 +16762,7 @@ const stops=[
  {id:'cartridges',name:'Заправка картриджей',address:'Карла Маркса, 7 · белая Nissan Serena у входа в кабинет',...serviceLanding,yaw:serviceFacade.angle,pitch:-.075,zoom:4.7},
  {id:'grill',name:'Куры гриль',address:'Киоск у музея · курица с вертела',...grillArrival,pitch:.10,zoom:4.4},
  {id:'schoolFour',name:'МБОУ СОШ № 4',address:'Ленина, 19 · серая школа с синей крышей',...riverSurvey.views.school},
- {id:'parish',name:'Храм «Всех скорбящих Радость»',address:'Ленина, 60А · храм и церковная лестница',...doorView(parishSite,0,parishWalkLength),yaw:parishSite.angle,pitch:-.205,zoom:4.85},
+ {id:'parish',name:'Храм «Всех скорбящих Радость»',address:'Ленина, 60А · храм и церковная лестница',...doorView(parishSite,0,parishWalkLength),yaw:parishSite.angle,pitch:-.38,zoom:13.8},
  {id:'likeFlor',name:'LikeFlor',address:'Цветочный магазин · Московская, 21',x:-161.5,z:-8.65,yaw:.05,pitch:-.09,zoom:4.85},
  {id:'flowers13',name:'Цветы на Московской',address:'Букеты в доме № 13',...moscowQuarter.floral},
  {id:'fasol',name:'Фасоль',address:'Продукты · Московская, 2А',x:72,z:14.5,yaw:3.09,pitch:-.07,zoom:5.35},

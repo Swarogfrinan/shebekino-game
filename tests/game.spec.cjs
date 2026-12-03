@@ -133,6 +133,15 @@ test('сайт: найти школу и пройти с тротуара к е�
   });
   await game.screenshot('school-street');
 
+  const junction = await page.evaluate(() => {
+    const stations = [6, 12, 18, 24];
+    return stations.every(m => {
+      const p = leninAt(m);
+      return Math.abs(p.x - leninMouthX) < .02 && Math.abs(p.dx) < .005 &&
+        [-.65, 0, .65].every(offset => v34Streets.driveAt(p.x + offset, p.z));
+    }) && !v34Streets.driveAt(leninMouthX, 7.3);
+  });
+  expect(junction, 'Ленина прямо примыкает к Московской и заканчивается на перекрёстке').toBe(true);
   const start = await player(page);
   const entrance = await page.evaluate(() => {
     const { front } = moscowHousesById.get('60236643');
