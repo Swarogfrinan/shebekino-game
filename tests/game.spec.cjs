@@ -186,6 +186,15 @@ test('пройти от Ленина до дома № 13 и вернуться 
   for (const point of toPark) await walkTo(page, point);
   const park = await player(page);
   expect(Math.hypot(park.x - toPark.at(-1).x, park.z - toPark.at(-1).z)).toBeLessThan(.42);
+  const gates = await page.evaluate(() => {
+    const canCross = x => [-.4, 0, .4].every(z => {
+      const p = doorView(parkGatePlot, x, z);
+      return walkable(p.x, p.z);
+    });
+    return { closedCentre: canCross(0), bridgeWicket: canCross(parkGateWicketX) };
+  });
+  expect(gates).toEqual({ closedCentre: false, bridgeWicket: true });
+  for (const point of toPark.slice(-3, -1).reverse()) await walkTo(page, point);
   const blocked = await page.evaluate(() => {
     for (let m = avenueLength - 18; m < avenueLength; m += .2) {
       const { x, z } = leninSidewalk(m, 1);

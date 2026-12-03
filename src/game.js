@@ -6957,6 +6957,15 @@ function trailSign(x,z,text,arrow){
  box(x,1.25,z,.14,2.5,.14,'#77664c');box(x,2.15,z,2.95,.59,.16,'#456054');
  faceSign(x,2.15,z+.093,2.85,.51,text,'#456054','#fff1cb',arrow)
 }
+// The last bend of the bridge approach meets the open right-hand wicket.
+const parkGateWicketX=2.62;
+const parkGatePlot=(()=>{
+ const [a,b]=parkWaterLink.walk.slice(-2);
+ const angle=Math.atan2(a[0]-b[0],a[1]-b[1]);
+ const passage={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,angle};
+ return {...doorView(passage,-parkGateWicketX,0),angle,y:(a[2]+b[2])/2};
+})();
+
 rotateParkPlot(forestPlot,()=>{
  floor(-45,-40,620,620,-.18,grassTex,5.6);
  surfacePolygon(cityForest.boundary,.016,duffMaterial);
@@ -6967,24 +6976,17 @@ rotateParkPlot(forestPlot,()=>{
  for(let i=0;i<3800;i++){const x=-222+300*rng(),z=-207+344*rng();if(!pointInPark(x,z)||Math.abs(x)<33&&Math.abs(z)<43||Math.hypot(x+38,z+53)<12||Math.hypot(x+41,z+83)<5||Math.hypot(x+55,z+30)<6||pathGap(x,z,parkTrails)<2.15)continue;
   const h=6+rng()*7,r=1.4+rng()*1.8,a=rng()*6.28;
   const position=forestToCity(x,z);if(easternPathSurface(position.x,position.z)||drawShebekinoFlame.covers(flameSite,position.x,position.z))continue;
+  // Keep the new gate, both wickets and the bridge-side forecourt clear of pine trunks.
+  const gateDX=position.x-parkGatePlot.x,gateDZ=position.z-parkGatePlot.z;
+  const gateCos=Math.cos(parkGatePlot.angle),gateSin=Math.sin(parkGatePlot.angle);
+  const gateSide=gateDX*gateCos-gateDZ*gateSin,gateFront=gateDX*gateSin+gateDZ*gateCos;
+  if(Math.abs(gateSide)<5.96 && gateFront> -1.60 && gateFront<5.4)continue;
   cyl(x,h*.45,z,.095+h*.008,h*.9,'#84664d');cyl(x,h*.14,z,.11+h*.008,h*.28,'#625246');
   for(let k=0;k<2;k++)shape(sheet,forestCrownMats[(i+k)%3],x,h*.80,z,r*2.75,h*.52,1,0,a+k*Math.PI/2);
   if(i%5===0){beam(V(x,h*.48,z),V(x+.75,h*.64,z-.21),.066,'#74614a');ball(x+.72,.32,z-.56,.55,.36,.65,'#637748')}
   solid(x,z,2*(.11+h*.008),2*(.11+h*.008),h,false)
  }
  for(const [x,z,s] of [[-13,-152,'К СТАДИОНУ'],[-32,-72,'СОСНОВАЯ АЛЛЕЯ'],[-17,-26,'ХИМИК']]){trailSign(x,z,s,'ГОРОДСКОЙ ПАРК');forestBench(x+(z===-152?-2.4:2.1),z+1.4)}
- // White fluted entrance stele in the local photo archive.
- const steleX=forestGate[0]+3,steleZ=forestGate[1];
- solid(steleX,steleZ,1.10,.64,4.35);
- box(steleX,.16,steleZ,1.46,.31,.98,'#a8a397');
- box(steleX,2.25,steleZ,1.05,4.18,.60,'#d7d6ca');
- for(let i=-3;i<=3;i++)box(steleX+i*.143,2.24,steleZ-.314,.065,4.12,.06,'#efede2');
- box(steleX,4.36,steleZ,1.10,.1,.65,'#deddd3');
- for(const side of [-1,1]){
-  const face=steleZ+side*.366;
-  ball(steleX,3.42,face,.33,.41,.042,'#555850');
-  for(const tilt of [-1,1])beam(V(steleX+tilt*.23,3.54,face+side*.055),V(steleX,3.28,face+side*.055),.047,'#a6a69a');
- }
 });
 // Forest-only atmosphere. Coordinates used to fit banks and undergrowth are forest-local.
 const parkAtmosphere = (() => {
@@ -7441,13 +7443,125 @@ function markArenaPath(i){
   'К ГОРОДСКОМУ ПАРКУ','К ЛЕДОВОЙ АРЕНЕ')
 }
 [5,16,30].forEach(markArenaPath);
-const gateFacing={...parkDoor,angle:parkDoor.angle+Math.PI};
-rotateParkPlot(gateFacing,()=>{
- // The park's game-wayfinding plaque stands on the verge, opposite the historic stele.
- box(3.18,.91,0,.12,1.82,.12,'#706954');
- box(3.18,1.60,0,1.87,.50,.13,'#3e6354');
- faceSign(3.18,1.72,.078,1.80,.21,'ГОРОДСКОЙ ПАРК','#3e6354','#fff1cb');
-});
+function drawCityParkGate(){
+ const paint='#a84740',trim='#933d38',gold='#c8ad68',wrought='#343d3d';
+ const middle=1.86,outer=3.38,tip=4.75,fenceEnd=5.65,depth=.16;
+ floor(0,0,outer*2+.24,1.60,.022,leninPavers,2.4);
+ // Two sloping wings and a shallow crown, cut from continuous bands of painted steel.
+ const crown=new T.Shape();
+ crown.moveTo(-middle,2.52);crown.quadraticCurveTo(0,2.88,middle,2.52);
+ crown.lineTo(middle,2.74);crown.quadraticCurveTo(0,3.10,-middle,2.74);crown.closePath();
+ const wing=new T.Shape();
+ wing.moveTo(middle,2.48);wing.bezierCurveTo(3.13,2.15,4.01,1.52,tip-.22,.02);
+ wing.lineTo(tip+.065,.02);wing.bezierCurveTo(4.17,1.57,3.11,2.42,middle,2.69);wing.closePath();
+ const extrude=profile=>new T.ExtrudeGeometry(profile,{depth,bevelEnabled:false,curveSegments:18});
+ shape(extrude(crown),paint,0,0,-depth/2,1,1,1);
+ const arm=extrude(wing);
+ for(const side of [-1,1]){
+  // Turn the identical wing about Y so both meshes retain outward-facing normals.
+  shape(arm,paint,0,0,-side*depth/2,1,1,1,0,side<0?Math.PI:0);
+  for(const [x,h,w] of [[middle,2.88,.21],[outer,1.96,.17]]){
+   box(side*x,h/2-.055,0,w,h+.11,.23,paint);
+   box(side*x,h+.014,0,w+.022,.045,.244,trim);
+   shape(unitCone,trim,side*x,h+.115,0,.068,.17,.068);
+   solid(side*x,0,w,.23,h,false);
+  }
+  const span=fenceEnd-outer;
+  for(const h of [.11,.89,1.30])box(side*(outer+span/2),h,0,span,.031,.044,paint);
+  for(let i=1;i<=12;i++){
+   const x=side*(outer+span*i/12);
+   box(x,.66,0,.025,1.32,.036,trim);
+   if(i%3===0)shape(unitCone,trim,x,1.365,0,.034,.085,.034);
+  }
+  // Shallow scallops in the top rail of the red fence continue the wrought pattern.
+  for(let panel=0;panel<3;panel++){
+   const h=.93,centre=outer+span*(panel+.5)/3,rx=span/6;
+   let from=V(side*(centre-rx),1.27,.030);
+   for(let arc=1;arc<=6;arc++){
+    const t=Math.PI*arc/6;
+    const to=V(side*(centre-rx*Math.cos(t)),1.27-(1.27-h)*Math.sin(t),.030);
+    beam(from,to,.012,paint);from=to;
+   }
+   for(const dx of [-rx*.62,rx*.62])
+    beam(V(side*centre,h,.030),V(side*(centre+dx),1.29,.030),.011,paint);
+  }
+  solid(side*(outer+span/2),0,span,.12,1.35,false);
+ }
+ // Place individual letters along the curve without introducing a rectangular signboard.
+ const inscription=tex(1024,176,(g,w,h)=>{
+  g.font='bold 81px Arial';g.fillStyle='#f0ecdd';g.textAlign='center';g.textBaseline='middle';
+  const letters=Array.from('ГОРОДСКОЙ ПАРК'),spacing=7;
+  const widths=letters.map(ch=>g.measureText(ch).width+spacing);
+  let x=(w-widths.reduce((sum,n)=>sum+n,0))/2;
+  for(const [i,ch] of letters.entries()){
+   const mid=x+widths[i]/2,u=mid/w*2-1;
+   g.save();g.translate(mid,54+66*u*u);g.rotate(Math.atan(264*u/w));
+   g.fillText(ch,0,0);g.restore();x+=widths[i];
+  }
+ });
+ pane(0,2.73,.086,2.88,.39,new T.MeshBasicMaterial({map:inscription,alphaTest:.32}));
+
+ // The central gates have two fan-shaped panels per leaf and rows of small iron scrolls.
+ // Draw the silhouette on a transparent sheet behind the three-dimensional rails.
+ const lattice=tex(456,310,(g,w,h)=>{
+  g.strokeStyle=gold;g.lineWidth=4;g.lineJoin=g.lineCap='round';
+  for(let j=0;j<2;j++){
+   const left=j*w/2,c=left+w/4,half=w/4-5,base=h*.54;
+   g.beginPath();g.ellipse(c,base,half,base-10,0,Math.PI,2*Math.PI);g.stroke();
+   for(let i=1;i<6;i++){
+    const a=Math.PI+i*Math.PI/6;
+    g.beginPath();g.moveTo(c,base);g.lineTo(c+half*Math.cos(a),base+(base-10)*Math.sin(a));g.stroke();
+   }
+   for(let i=0;i<2;i++){
+    const x=left+(i+.5)*w/4,scale=w/8-5;
+    for(const dir of [-1,1]){
+     g.save();g.translate(x,h*.78);g.scale(dir*scale,scale);
+     g.lineWidth=3.5/scale;g.beginPath();g.moveTo(0,.61);
+     g.bezierCurveTo(.12,.22,.85,-.06,.81,-.40);g.bezierCurveTo(.8,-.81,.28,-.85,.30,-.46);
+     g.bezierCurveTo(.34,-.25,.48,-.30,.53,-.42);g.stroke();g.restore();
+    }
+   }
+  }
+ });
+ const filigree=new T.MeshStandardMaterial({map:lattice,side:T.DoubleSide,alphaTest:.30,roughness:.80});
+ const leafWidth=middle-.13,lo=.08,hi=1.29;
+ for(const side of [-1,1]){
+  const cx=side*(leafWidth/2+.012);
+  pane(cx,(hi+lo)/2,.010,leafWidth,hi-lo,filigree);
+  for(const h of [lo,.24,.64,hi])box(cx,h,.020,leafWidth,.035,.055,gold);
+  for(let i=0;i<=4;i++)box(cx+(i/4-.5)*leafWidth,(hi+lo)/2,.020,.028,hi-lo,.055,gold);
+ }
+ const crest=tex(440,72,(g,w,h)=>{
+  g.strokeStyle=gold;g.lineWidth=3.5;g.lineCap='round';
+  for(const side of [-1,1]){
+   g.save();g.translate(w/2,h-2);g.scale(side,1);g.beginPath();g.moveTo(0,0);
+   g.bezierCurveTo(0,-39,8,-51,22,-47);g.bezierCurveTo(44,-40,72,-8,108,-5);
+   g.bezierCurveTo(131,-2,134,-24,119,-26);g.bezierCurveTo(103,-27,101,-11,110,-12);
+   g.moveTo(12,-44);g.bezierCurveTo(41,-61,64,-6,39,-6);g.bezierCurveTo(30,-6,29,-17,35,-19);
+   g.moveTo(123,-17);g.bezierCurveTo(148,-44,170,7,190,-5);g.bezierCurveTo(200,-14,188,-25,183,-15);
+   g.stroke();g.restore();
+  }
+ });
+ pane(0,hi+.119,.027,2.40,.25,new T.MeshStandardMaterial({map:crest,alphaTest:.3,side:T.DoubleSide}));
+ solid(0,0,2*leafWidth+.06,.13,hi,false);
+ // A blue notice is visible on the right leaf. Its wording cannot be read in the photograph.
+ box(1.48,1.10,.066,.47,.29,.035,'#304d6b');
+ for(const y of [1.18,1.13,1.09])box(1.48,y,.087,.33,.009,.009,'#b4beb8');
+ const wicketWidth=outer-middle-.22;
+ for(const side of [-1,1]){
+  const hinge=side*(outer-.105);
+  // A wicket folded into the park along -Z leaves the full pedestrian opening clear.
+  for(const h of [.10,.65,1.30])box(hinge,h,-wicketWidth/2,.045,.035,wicketWidth,wrought);
+  for(let i=0;i<=5;i++)box(hinge,.70,-wicketWidth*i/5,.045,1.22,.029,wrought);
+  for(let i=0;i<2;i++){
+   beam(V(hinge,1.26,-wicketWidth*i/2),V(hinge,.69,-wicketWidth*(i+.48)/2),.016,wrought);
+   beam(V(hinge,.69,-wicketWidth*(i+.48)/2),V(hinge,1.26,-wicketWidth*(i+1)/2),.016,wrought);
+  }
+  solid(hinge,-wicketWidth/2,.07,wicketWidth,1.30,false);
+ }
+}
+rotatePlot(parkGatePlot,drawCityParkGate);
+
 // Map API: existing walking alleys, in forest-local [x,z], entrance to first meeting.
 const gladeWaymarksPath=[...gateToFork,[-35,-74],[-38,-53]];
 
@@ -7525,8 +7639,7 @@ function drawGladeFork(back){
   // Lower left, lower right, upper right, upper left, as seen looking along forest +z.
   quad([[x+w/2,y-h/2,z],[x-w/2,y-h/2,z],[x-w/2,y+h/2,z],[x+w/2,y+h/2,z]],1,row+1,510,108);
  }
- // The entrance plaque uses the freestanding sign opposite the stele.
- face(path[0][0]-3.18,path[0][1]-.08,1.47,1.80,.23,rows.gate);
+ // The first quest waymark uses the existing trail board inside the park.
  face(-13,-152-.085,2.15,2.91,.56,rows.gate);
  face(-24-gladeForkMount.offset,-97-.099,gladeForkMount.height,3.23,.65,rows.fork);
  face(-38,-60-.099,1.96,3.23,.65,rows.meeting);
@@ -7549,7 +7662,7 @@ for(const [x,z,there,back] of [
  [3,-34,'СТАДИОН «ХИМИК»','К ВОРОТАМ · АЙСБЕРГ'],
  [-38,-60,'ПОЛЯНА С ЭНТАМИ','К ВОРОТАМ · АЙСБЕРГ']
 ]){
- const p=forestToCity(x,z);parkFingerpost(p.x,p.z,gateFacing.angle,there,back,true)
+ const p=forestToCity(x,z);parkFingerpost(p.x,p.z,parkDoor.angle+Math.PI,there,back,true)
 }
 
 floor(-182.2,-66.9,17.6,4.75,.181,roadTex,4.1);floor(-182.2,-70.12,17.6,1.65,.184,paveTex,3.6);
