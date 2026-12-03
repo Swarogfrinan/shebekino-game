@@ -6800,7 +6800,10 @@ const parkWaterLink = (() => {
   mesh(walk.slice(0,3),2,crossSection,paved,'Вердунок · подход с улицы');
   mesh(walk.slice(2,4),2,crossSection,paved,'Вердунок · мост OSM 941015163');
   mesh(walk.slice(3),2,crossSection,paved,'Вердунок · парковый подход');
-  mesh(data.branch.map((p,i)=>[...p,[.385,.145,.093][i],.63]),2,crossSection,paved,'Вердунок · парковая развилка');
+  const [landing,bend,end]=data.branch;
+  const branchRamp=[landing[0]+(bend[0]-landing[0])*.34,landing[1]+(bend[1]-landing[1])*.34];
+  mesh([[...landing,.385,.56],[...branchRamp,.105,.56],[...bend,.093,.63],[...end,.093,.63]],
+   2,crossSection,paved,'Вердунок · парковая развилка');
   const mx=(bridge[0][0]+bridge[1][0])/2,mz=(bridge[0][1]+bridge[1][1])/2;
   rotatePlot({x:mx,z:mz,angle:Math.atan2(dx,dz)},()=>{
    box(0,.307,0,1.55,.147,length,'#928c7a');
@@ -6829,7 +6832,13 @@ const parkWaterLink = (() => {
    }
   }
   const [x,z]=data.cityJunction;
-  parkFingerpost(x+1.18,z-1.42,Math.atan2(x-px,z-pz),'ПАРК · ЧЕРЕЗ ВЕРДУНОК','ЛЕДОВАЯ АРЕНА')
+  const angle=Math.atan2(x-px,z-pz);
+  // A small wayfinding panel on the verge leaves the bridge visible from the street.
+  rotatePlot({x:x+1.7*Math.cos(angle),z:z-1.7*Math.sin(angle),angle},()=>{
+   box(0,.68,0,.06,1.36,.06,'#606761');
+   box(0,1.18,0,.81,.27,.059,'#506157');
+   faceSign(0,1.18,.036,.77,.24,'ПАРК','#506157','#f5eedb');
+  })
  }
  const [x,z]=data.cityJunction;
  const arrival={x,z,yaw:Math.atan2(x-px,z-pz)};
@@ -6840,16 +6849,22 @@ const parkWaterLink = (() => {
 const arenaWalk=[...parkGridV14.arenaRoute,parkWaterLink.walk.at(-1).slice(0,2)];
 const arenaLane=parkGridV14.arenaCourt;
 const parkLeninApproach=parkGridV14.leninApproach;
-const bogdanAxis=surveyedLine(parkLeninApproach);
+// The last residential block bends around the existing Karl Marx workshop in v34.
+const bogdanToThirteen=[parkLeninApproach.at(-1),[-143.1,-68.3],[-145.3,-67.35],[-148.9,-67.1],
+ [-153.8,-66.2],[-158.1,-65.7],[-163.7,-65.6],[-167,-64.7]];
+const bogdanStreetLine=[...parkLeninApproach,...bogdanToThirteen.slice(1)];
+const bogdanSquare=[[-133.63,-72.636],[-136.519,-70.299],[-138.511,-66.337],[-138.598,-62.86],
+ [-140.1,-62.9],[-142.05,-67.25],[-142,-68.95],[-137.4,-72.73],[-134.5,-73.8]];
+const bogdanAxis=surveyedLine(bogdanStreetLine);
 const bogdanJunction=bogdanAxis.sample(5);
-const bogdanBounds=parkLeninApproach.reduce((b,[x,z])=>({
+const bogdanBounds=bogdanStreetLine.reduce((b,[x,z])=>({
  west:Math.min(b.west,x),east:Math.max(b.east,x),north:Math.min(b.north,z),south:Math.max(b.south,z)
 }),{west:Infinity,east:-Infinity,north:Infinity,south:-Infinity});
 function bogdanRoadGap(x,z,margin){
  if(x<bogdanBounds.west-margin||x>bogdanBounds.east+margin||z<bogdanBounds.north-margin||z>bogdanBounds.south+margin)return Infinity;
- return townLineGap(x,z,parkLeninApproach);
+ return townLineGap(x,z,bogdanStreetLine);
 }
-const parkAccessPaths=[arenaWalk,arenaLane,parkLeninApproach,parkGridV14.branch];
+const parkAccessPaths=[arenaWalk,arenaLane,bogdanStreetLine,parkGridV14.branch];
 const parkAccessBounds={
  minX:Math.min(...parkAccessPaths.flat().map(p=>p[0]))-2.8,
  maxX:Math.max(...parkAccessPaths.flat().map(p=>p[0]))+2.8,
@@ -6861,7 +6876,7 @@ function onArenaApproach(x,z){
  const {minX,maxX,minZ,maxZ}=parkAccessBounds;
  if(x<minX||x>maxX||z<minZ||z>maxZ)return false;
  return townLineGap(x,z,arenaWalk)<1.9||townLineGap(x,z,arenaLane)<1.85||
-  townLineGap(x,z,parkLeninApproach)<2.65||townLineGap(x,z,parkGridV14.branch)<.95;
+  townLineGap(x,z,bogdanStreetLine)<2.65||inTownPolygon(x,z,bogdanSquare)||townLineGap(x,z,parkGridV14.branch)<.95;
 }
 
 function pointInPark(x,z){
@@ -6904,14 +6919,27 @@ const duffMap=tex(256,256,(g,w,h)=>{
  }
 });
 const duffMaterial=mapped(duffMap,.27,.27);
-function forestPath(path){
+// Paving on the main park alley, based on the August 2018 visitor photograph.
+const parkAlleyMap=tex(256,128,(g,w,h)=>{
+ g.fillStyle='#ada99a';g.fillRect(0,0,w,h);
+ for(let row=0;row<12;row++){
+  const edge=Math.min(row,11-row),colour=edge===0?'#c3ae79':edge<3?'#a56e5b':'#929c89';
+  for(let col=-1;col<12;col++){
+   g.fillStyle=colour;const x=(col+(row%2)*.5)*w/12,y=row*h/12;
+   g.fillRect(x+.55,y+.6,w/12-1.1,h/12-1.2);
+   g.fillStyle=(col+row)%3?'#ffffff08':'#474c4420';g.fillRect(x+1.4,y+1.2,w/12-3,h/12-3);
+  }
+ }
+});
+const mainAlleyTile=mapped(parkAlleyMap);mainAlleyTile.side=T.DoubleSide;
+function forestPath(path,material=forestTile,height=.065){
  const verts=[],uv=[],ix=[];let m=0;
  for(let i=0;i<path.length;i++){const p=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;
   if(i)m+=Math.hypot(p[0]-path[i-1][0],p[1]-path[i-1][1]);
-  for(const s of [-1,1]){verts.push(p[0]-s*dz/l*1.18,.065,p[1]+s*dx/l*1.18);uv.push(m/4,s===1?1:0)}
+  for(const s of [-1,1]){verts.push(p[0]-s*dz/l*1.18,height,p[1]+s*dx/l*1.18);uv.push(m/4,s===1?1:0)}
   if(i){const j=i*2;ix.push(j-2,j-1,j,j,j-1,j+1)}
  }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();shape(geo,forestTile,0,0,0,1,1,1)
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();shape(geo,material,0,0,0,1,1,1)
 }
 const forestTile=new T.MeshStandardMaterial({map:paveTex,roughness:1,side:T.DoubleSide,color:'#d7cbb2'});paveTex.wrapS=paveTex.wrapT=T.RepeatWrapping;
 const parkTrails=cityForest.paths.slice();
@@ -6930,6 +6958,7 @@ rotateParkPlot(forestPlot,()=>{
  floor(-45,-40,620,620,-.18,grassTex,5.6);
  surfacePolygon(cityForest.boundary,.016,duffMaterial);
  for(const p of parkTrails)forestPath(p);
+ forestPath(gateToFork,mainAlleyTile,.072);
  const stage=cityForest.stadium;surfacePolygon(stage,.075,'#739260');surfacePolygon(cityForest.oval,.106,'#a46653');
  let seed=328951;const rng=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
  for(let i=0;i<3800;i++){const x=-222+300*rng(),z=-207+344*rng();if(!pointInPark(x,z)||Math.abs(x)<33&&Math.abs(z)<43||Math.hypot(x+38,z+53)<12||Math.hypot(x+41,z+83)<5||Math.hypot(x+55,z+30)<6||pathGap(x,z,parkTrails)<2.15)continue;
@@ -6941,7 +6970,18 @@ rotateParkPlot(forestPlot,()=>{
   solid(x,z,2*(.11+h*.008),2*(.11+h*.008),h,false)
  }
  for(const [x,z,s] of [[-13,-152,'К СТАДИОНУ'],[-32,-72,'СОСНОВАЯ АЛЛЕЯ'],[-17,-26,'ХИМИК']]){trailSign(x,z,s,'ГОРОДСКОЙ ПАРК');forestBench(x+(z===-152?-2.4:2.1),z+1.4)}
- for(const x of [-1,1]){const xx=forestGate[0]+x*3.0;solid(xx,forestGate[1],.68,.68,3.64);box(xx,1.82,forestGate[1],.68,3.64,.68,'#ba9170');ball(xx,3.76,forestGate[1],.30,.30,.30,'#e7dcc1')}
+ // White fluted entrance stele in the local photo archive.
+ const steleX=forestGate[0]+3,steleZ=forestGate[1];
+ solid(steleX,steleZ,1.10,.64,4.35);
+ box(steleX,.16,steleZ,1.46,.31,.98,'#a8a397');
+ box(steleX,2.25,steleZ,1.05,4.18,.60,'#d7d6ca');
+ for(let i=-3;i<=3;i++)box(steleX+i*.143,2.24,steleZ-.314,.065,4.12,.06,'#efede2');
+ box(steleX,4.36,steleZ,1.10,.1,.65,'#deddd3');
+ for(const side of [-1,1]){
+  const face=steleZ+side*.366;
+  ball(steleX,3.42,face,.33,.41,.042,'#555850');
+  for(const tilt of [-1,1])beam(V(steleX+tilt*.23,3.54,face+side*.055),V(steleX,3.28,face+side*.055),.047,'#a6a69a');
+ }
 });
 // Forest-only atmosphere. Coordinates used to fit banks and undergrowth are forest-local.
 const parkAtmosphere = (() => {
@@ -7322,7 +7362,8 @@ approachRibbon(arenaMainWalk.slice(0,14),-.83,.83,.146,paveTex);
 approachRibbon(arenaMainWalk.slice(21,arenaBypassStart+1),-.83,.83,.146,paveTex);
 approachRibbon(arenaMainWalk.slice(arenaBypassStart,arenaBypassEnd+1),-1.10,1.10,.145,roadTex);
 approachRibbon(arenaMainWalk.slice(arenaBypassEnd),-.83,.83,.146,paveTex);
-approachRibbon(parkLeninApproach,-bogdanRoadHalf,bogdanRoadHalf,.144,roadTex);
+townGradedSurface(bogdanSquare,.141,mapped(roadTex,.45,.45));
+approachRibbon(bogdanStreetLine,-bogdanRoadHalf,bogdanRoadHalf,.144,roadTex);
 parkWaterLink.draw();
 function parkFingerpost(x,z,angle,there,back,inPark=false){
  rotateParkPlot({x,z,angle,scaleX:inPark?forestScaleX:1,scaleZ:inPark?forestScaleZ:1},()=>{
@@ -7347,8 +7388,10 @@ function markArenaPath(i){
 [5,16,30].forEach(markArenaPath);
 const gateFacing={...parkDoor,angle:parkDoor.angle+Math.PI};
 rotateParkPlot(gateFacing,()=>{
- box(0,3.73,0,6.64,.59,.28,'#3e6354');
- faceSign(0,3.73,.152,6.35,.51,'ГОРОДСКОЙ ПАРК','#3e6354','#fff1cb');
+ // The park's game-wayfinding plaque stands on the verge, opposite the historic stele.
+ box(3.18,.91,0,.12,1.82,.12,'#706954');
+ box(3.18,1.60,0,1.87,.50,.13,'#3e6354');
+ faceSign(3.18,1.72,.078,1.80,.21,'ГОРОДСКОЙ ПАРК','#3e6354','#fff1cb');
 });
 // Map API: existing walking alleys, in forest-local [x,z], entrance to first meeting.
 const gladeWaymarksPath=[...gateToFork,[-35,-74],[-38,-53]];
@@ -7427,8 +7470,8 @@ function drawGladeFork(back){
   // Lower left, lower right, upper right, upper left, as seen looking along forest +z.
   quad([[x+w/2,y-h/2,z],[x-w/2,y-h/2,z],[x-w/2,y+h/2,z],[x+w/2,y+h/2,z]],1,row+1,510,108);
  }
- // The gate plaque hangs from the crossbar, the three others use existing boards.
- face(path[0][0],path[0][1]-.156,3.08,3.74,.79,rows.gate);
+ // The entrance plaque uses the freestanding sign opposite the stele.
+ face(path[0][0]-3.18,path[0][1]-.08,1.47,1.80,.23,rows.gate);
  face(-13,-152-.085,2.15,2.91,.56,rows.gate);
  face(-24-gladeForkMount.offset,-97-.099,gladeForkMount.height,3.23,.65,rows.fork);
  face(-38,-60-.099,1.96,3.23,.65,rows.meeting);
@@ -8196,7 +8239,7 @@ const mappedHomes = (() => {
   const block=levels>=3;
   const style=shed?2:store?(seed%3===0?2:3):block?(seed%3===0?3:seed%2):seed%4;
   const [wallType,...tints]=walls[style];
-  const wallColor=building.wallColor||tints[(seed>>>7)%tints.length],wallSlot=slots[wallType];
+  const wallColor=building.wallColor||tints[(seed>>>7)%tints.length],wallSlot=slots[building.wallMaterial||wallType];
   const roofColor=building.roofColor||roofs[(seed>>>9)%roofs.length];
   const y=districtHouseGround(building,gradeAt),base=Math.min(y,...points.map(p=>gradeAt(...p)))-.097;
   const storey=block?1.38+seed%4*.065:levels===2?1.53:shed?1.0:1.55+seed%5*.10;
@@ -8310,12 +8353,100 @@ for(const [number,lot] of Object.entries(leninSurvey.addresses)){
  drawLeninAddress(number,lot);
 }
 
-const bogdanFrontages=[{route:parkLeninApproach,name:'улица Богдана Хмельницкого',expose:true}];
+function drawBogdanShops(outline){
+ // Looking out from the shop windows, the three frontages turn around the small square.
+ for(const [index,[from,to]] of [[7,6],[6,5],[5,4]].entries()){
+  const a=outline[from],b=outline[to],dx=b[0]-a[0],dz=b[1]-a[1],width=Math.hypot(dx,dz);
+  // Positive local z points out of the building and into the square.
+  const site={x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,angle:Math.atan2(-dz,dx)};
+  rotatePlot(site,()=>{
+   const trim='#dad6c7',metal='#444746',glass='#535e59';
+   box(0,.91,.032,width,1.52,.092,'#c7bca2');
+   // Pale plaster above the beige shops, tall paired sashes at the two upper levels.
+   box(0,3.21,.04,width,3.09,.075,'#ebe9e3');
+   for(const y of [2.44,3.92]){
+    for(const slot of (index===1?[-.385,-.15,.15,.385]:[-.34,0,.34])){
+     const x=width*slot;
+     box(x,y,.094,.36,.78,.045,'#f1efe6');box(x,y,.123,.285,.69,.025,'#67787a');
+     box(x,y,.142,.019,.69,.018,'#e0e2d9');box(x,y-.391,.134,.391,.036,.105,'#b3b0a5');
+    }
+   }
+   box(0,.19,.32,width,.065,.63,'#aea897');
+   floor(0,.32,width,.62,.225,paveTex,.56);
+   const mainShop=index===1,doorX=mainShop?-.66:0;
+   for(const centre of (mainShop?[-.385,.145,.385]:[-.315,.315])){
+    const x=centre*width,w=width*(mainShop?.17:.21);
+    box(x,.87,.104,w+.065,1.04,.055,trim);
+    box(x,.87,.139,w,1.0,.03,glass);
+    for(let i=0;i<5;i++)box(x+(i/4-.5)*w,.87,.164,.021,1.0,.021,metal);
+    for(const y of [.42,.87,1.33])box(x,y,.165,w,.021,.022,metal);
+   }
+   box(doorX,.82,.123,.61,1.27,.065,'#765848');
+   box(doorX,.82,.162,.49,1.17,.029,'#343c39');
+   if(mainShop){
+    // June 2017 photos show the white cornice, red serif letters and a green mat.
+    box(doorX-.39,.82,.23,.22,1.2,.09,'#737372');box(doorX+.37,.82,.22,.21,1.2,.08,'#777777');
+    box(doorX,.234,.39,.61,.013,.32,'#427458');
+    box(doorX,1.53,.39,1.58,.22,.70,'#e7e5d8');
+    const sign=tex(512,80,(g,w,h)=>{
+     g.fillStyle='#eeeade';g.fillRect(0,0,w,h);g.fillStyle='#a63532';g.textAlign='center';
+     g.textBaseline='middle';g.font='bold 64px Georgia';g.fillText('ДОМОСТРОЙ',w/2,h/2,w-14);
+    });
+    pane(doorX,1.54,.747,1.54,.21,new T.MeshBasicMaterial({map:sign}));
+    for(const [x,y,closed] of [[-.66,2.1,true],[.66,2.1,false],[-.66,3.55,false],[.66,3.55,true]]){
+     box(x,y,.27,.87,.1,.51,'#c8c4b8');
+     if(closed){
+      box(x,y+.36,.49,.82,.63,.066,'#e6e5dc');
+      for(const sash of [-1,0,1])box(x+sash*.26,y+.49,.534,.223,.32,.022,'#829299');
+     }else{
+      // The outdoor balcony door in the photo sits in a round-headed recess.
+      const recess=new T.Shape();
+      recess.moveTo(-.36,0);recess.lineTo(.36,0);recess.lineTo(.36,.44);
+      recess.absarc(0,.44,.36,0,Math.PI,false);recess.closePath();
+      shape(new T.ShapeGeometry(recess),'#766e5c',x,y+.05,.17,1,1,1);
+      box(x,y+.34,.186,.33,.51,.024,'#615f54');
+      for(let j=0;j<7;j++)box(x+(j-3)*.125,y+.22,.50,.021,.39,.024,metal);
+      box(x,y+.42,.50,.80,.034,.034,metal);
+     }
+    }
+    const pediment=new T.Shape();pediment.moveTo(-1.25,0);pediment.lineTo(1.25,0);pediment.lineTo(0,.72);pediment.closePath();
+    shape(new T.ShapeGeometry(pediment),'#e0dbd1',0,4.76,.11,1,1,1);
+    for(const side of [-1,1]){
+     box(side*.637,5.13,-.52,1.48,.073,1.43,'#a6a99b',0,0,-side*.523);
+     beam(V(side*1.28,4.76,.19),V(0,5.50,.19),.059,'#755449');
+    }
+   }else if(index===2){
+    // Separate grocery entrance visible in March 2019. Its earlier trade name is unverified.
+    box(0,.82,.181,.48,1.15,.036,'#e1e2d9');
+    box(0,.95,.207,.36,.71,.021,'#748282');
+    box(.32,.82,.23,.17,1.17,.085,'#656867');
+    box(0,1.56,.36,1.53,.20,.63,'#b5b5b0');
+   }else{
+    box(0,1.51,.25,1.01,.095,.46,'#9b9686');
+   }
+   if(index===0)faceSign(width*.44,1.37,.102,.25,.18,'8','#485c64','#f4e9d8');
+  });
+ }
+}
+const bogdanFrontages=[{route:bogdanStreetLine,name:'улица Богдана Хмельницкого',expose:true}];
 for(const lot of bogdanHomes){
- mappedHomes.draw({...lot,street:bogdanFrontages[0].name,kind:'apartments',roof:'hipped',sheetCover:true},()=>.150,bogdanFrontages,'lenin');
+ const model={...lot,street:bogdanFrontages[0].name,kind:'apartments',roof:'hipped',sheetCover:true};
+ if(lot.wings){
+  // Three adjoining volumes form the elbow facing the square. Use one collision perimeter.
+  for(const wing of lot.wings){
+   mappedHomes.draw({...model,outline:wing.map(i=>lot.outline[i]),number:null},()=>.150,bogdanFrontages,'lenin');
+  }
+  drawBogdanShops(lot.outline);
+ }else mappedHomes.draw(model,()=>.150,bogdanFrontages,'lenin');
  museumBuildingCollision(lot,lot.levels*1.5+.5);
 }
 
+// Whitewashed trunks stand on the opposite edge of the square in the March 2019 overview.
+for(const [x,z,height] of [[-135,-75.36,3.8],[-138.52,-72.88,4.2]]){
+ cyl(x,.176,z,.31,.06,'#7f796a');
+ tree(x,z,height);
+ cyl(x,.50,z,.094,.65,'#d7d4be');
+}
 const groceryShop=leninSurvey.addresses['Айсберг'];
 const grocerySidewalk=leninSidewalk(groceryShop.m,-1);
 const groceryForecourt=doorView(groceryPlot,5.35,3.05);
@@ -10316,7 +10447,9 @@ function drawMuseumDistrictRibbon(road,left,right,y,material,isSidewalk=false,ab
   const i=positions.length/3;
   for(const off of [left,right]){
    const p=lanePoint(m,off);
-   positions.push(p.x,absolute?y:y+gradeAt(road,p.x,p.z),p.z);uv.push(off/3.5,m/3.5)
+   positions.push(p.x,absolute?y:y+gradeAt(road,p.x,p.z),p.z);
+   if(road.id==='270221510')uv.push(m/2.25,(off-left)/(right-left));
+   else uv.push(off/3.5,m/3.5)
   }
   if(previous>=0)indices.push(previous,previous+1,i,i,previous+1,i+1);
   previous=i
@@ -15211,6 +15344,11 @@ function civicPavementHeight(road){
 function civicRoadGrade(road,x,z){
  if(road.bridge)return civicBridgeGrade(x,z);
  const base=civicGrade(x,z);
+ if(road.id==='270221510'){
+  const [gateX,gateZ,gateY]=parkWaterLink.walk.at(-1);
+  const gap=Math.hypot(x-gateX,z-gateZ);
+  return T.MathUtils.lerp(gateY-civicPavementHeight(road),base,T.MathUtils.smoothstep(gap,.5,10));
+ }
  return road.id==='154319935'||leninApproachEnds[road.id]?leninJunctionGrade(x,z,base,-.023):base;
 }
 function civicBurgerSurface(x,z){
@@ -15318,14 +15456,23 @@ function drawCivicQuarter(){
  drawMeasuredTerrain(civicQuarter.grid,(x,z)=>{
   const grade=leninJunctionGrade(x,z,civicGrade(x,z),.115);
   const gap=bogdanRoadGap(x,z,9);
-  return T.MathUtils.lerp(Math.min(grade,.115),grade,T.MathUtils.smoothstep(gap,5.2,9));
+  const streetGrade=T.MathUtils.lerp(Math.min(grade,.115),grade,T.MathUtils.smoothstep(gap,5.2,9));
+  if(x<-162||x>-133||z<-94||z>-60)return streetGrade;
+  const footpathGap=townLineGap(x,z,parkWaterLink.walk);
+  return T.MathUtils.lerp(Math.min(streetGrade,.035),streetGrade,T.MathUtils.smoothstep(footpathGap,4.6,8));
  },
   civicWood,(x,z)=>!inMeasuredWater(x,z));
  const asphalt=mapped(roadTex).clone(),paving=mapped(leninPavers).clone(),stone=mapped(leninPavers).clone(),dirt=mapped(gravelTex).clone();
  dirt.color.set('#aa9b80');stone.color.set('#aaa18e');
  asphalt.side=paving.side=dirt.side=stone.side=T.DoubleSide;
  for(const r of civicRoads){
-  if(['270221496','874912243'].includes(r.id))continue;
+  if(['270221496','874912243','941015163'].includes(r.id))continue;
+  if(r.id==='270221510'){
+   // The creek model owns the deck and its landing. Join its last point once.
+   const route=r.route.slice(0,-2),parkAlley={...r,route,axis:surveyedLine(route)};
+   drawMuseumDistrictRibbon(parkAlley,-r.width,r.width,civicPavementHeight(r),mainAlleyTile,false,false,civicRoadGrade,civicRoads);
+   continue;
+  }
   if(r.bridge){drawCivicBridge(stone);continue}
   const {width,walk,surface}=r,foot=surface==='pavers',trail=surface==='trail';
   drawMuseumDistrictRibbon(r,-width,width,civicPavementHeight(r),foot?paving:trail?dirt:asphalt,false,false,civicRoadGrade,civicRoads);
@@ -16144,8 +16291,12 @@ stops.push({id:'belgorodRide',name:'Шебекино — Белгород на �
 stops.push(maslovaChurch.stop);
 stops.push(belgorodRoad.hamletStop);
 stops.push({id:'rzhavetsRide',name:'Шебекино — Ржавец на «Урале»',address:'От городского выезда до садов одной поездкой',...belgorodRoad.hamletDeparture});
-stops.push({id:'bogdanStreet',name:'Улица Богдана Хмельницкого',address:'От Ленина до развилки у городского парка',
+stops.push({id:'bogdanStreet',name:'Улица Богдана Хмельницкого',address:'От Ленина через площадь «на Богдана» до дома № 13',
  x:bogdanJunction.x,z:bogdanJunction.z,yaw:Math.atan2(-bogdanJunction.dx,-bogdanJunction.dz),pitch:.08,zoom:4.7});
+stops.push({id:'bogdanSquare',name:'Площадь «на Богдана»',address:'Богдана Хмельницкого, 8 · магазин «Домострой»',
+ x:-140.7,z:-69.6,yaw:Math.atan2(-3.2,-1.4),pitch:.13,zoom:3.3});
+stops.push({id:'bogdan13',name:'Богдана Хмельницкого, 13',address:'Четырёхэтажный кирпичный дом',
+ x:-167,z:-64.7,yaw:Math.atan2(.4,2.4),pitch:.11,zoom:3.3});
 const streetLocations=stops.filter(s=>!marksRoutes[s.id]&&s.id!=='leninToMuseum'&&s.id!=='leninFromIceberg');
 const loc=document.querySelector('#loc'),stopsList=document.querySelector('#stops');
 let yaw=.15,pitch=.25,zoom=5.2,dirty=true,phase=0,last=0;
@@ -18775,6 +18926,7 @@ function parkGround(x,z){
  const marketSideGround=marketSideFloor(x,z);
  if(marketSideGround!==null)return marketSideGround;
  if(bogdanRoadGap(x,z,bogdanRoadHalf)<=bogdanRoadHalf)return .149;
+ if(x>-143&&x<-132&&z>-75&&z<-62&&inTownPolygon(x,z,bogdanSquare))return .146;
  const overpassGround=railUpperHeight(x,z,hero.position.y);
  if(overpassGround!==null)return overpassGround;
  const museumGround=museumDistrictSurface(x,z);
@@ -20043,7 +20195,8 @@ function paintForestMap(g,W,H){
  path(linkMap(parkWaterLink.drain),null,'#48858d',2.4);
  path(approach,null,'#95664a',2);
  path(linkMap(arenaLane),null,'#b2a08a',1.2);
- path(linkMap(parkLeninApproach),null,'#b2a08a',1.2);
+ path(linkMap(bogdanSquare),'#c6b89f',null,0);
+ path(linkMap(bogdanStreetLine),null,'#b2a08a',1.2);
  path(linkMap(parkGridV14.arenaContour),'#7594af','#48697e',1);
  path(linkMap(parkWaterLink.bridge),null,'#fdf1cf',4);
  g.font='11px system-ui';g.fillStyle='#386d74';
@@ -21876,7 +22029,7 @@ function drawStreetPlan(){
  }
  if(!squareDetail){
   line(arenaLane,'#bfb7a4',2);line(arenaWalk,'#875f49',2.4);
-  line(parkLeninApproach,'#bfb7a4',1.8);
+  line(bogdanStreetLine,'#bfb7a4',1.8);
   line(parkGridV14.drain,'#7ca8af',1.8);
   line(parkGridV14.bridge,'#765840',2.7);
   line(fieldWalk.map(p=>{const q=forestToCity(...p);return [q.x,q.z]}),'#56836a',1.7)

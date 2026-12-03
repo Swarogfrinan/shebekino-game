@@ -151,19 +151,30 @@ test('сайт: найти школу и пройти с тротуара к е�
   await game.screenshot('school-steps');
 });
 
-test('пройти Богдана Хмельницкого до развилки и проверить подход к музею', async ({ game, page }) => {
+test('пройти от Ленина до дома № 13 и вернуться через мостик в парк', async ({ game, page }) => {
   await game.open();
   await game.place('bogdanStreet');
   const interiors = await page.evaluate(() => bogdanHomes.map(home => {
-    const corners = home.outline.slice(0, -1);
+    const corners = home.wings ? home.wings[0].map(i => home.outline[i]) : home.outline.slice(0, -1);
     const x = corners.reduce((sum, p) => sum + p[0], 0) / corners.length;
     const z = corners.reduce((sum, p) => sum + p[1], 0) / corners.length;
     return { number: home.number, open: walkable(x, z) };
   }));
   expect(interiors.filter(home => home.open)).toEqual([]);
-  expect(interiors.map(home => home.number)).toEqual(['3', '4', '5', '6', '7', '9']);
-  const fork = await page.evaluate(() => parkLeninApproach.slice(2).map(([x, z]) => ({ x, z })));
-  for (const point of fork) await walkTo(page, point);
+  expect(interiors.map(home => home.number)).toEqual(['3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
+  const street = await page.evaluate(() => parkLeninApproach.map(([x, z]) => ({ x, z })));
+  await walkTo(page, street[1]);
+  await walkTo(page, street[0]); // Start this walk at the actual Lenin Street intersection.
+  for (const point of street.slice(1)) await walkTo(page, point);
+  const extension = await page.evaluate(() => bogdanToThirteen.map(([x, z]) => ({ x, z })));
+  for (const point of extension.slice(1)) await walkTo(page, point);
+  const end = await player(page);
+  expect(Math.hypot(end.x - extension.at(-1).x, end.z - extension.at(-1).z)).toBeLessThan(.42);
+  for (const point of extension.slice(0, -1).reverse()) await walkTo(page, point);
+  const toPark = await page.evaluate(() => parkWaterLink.walk.slice(1).map(([x, z]) => ({ x, z })));
+  for (const point of toPark) await walkTo(page, point);
+  const park = await player(page);
+  expect(Math.hypot(park.x - toPark.at(-1).x, park.z - toPark.at(-1).z)).toBeLessThan(.42);
   const blocked = await page.evaluate(() => {
     for (let m = avenueLength - 18; m < avenueLength; m += .2) {
       const { x, z } = leninSidewalk(m, 1);
@@ -172,6 +183,16 @@ test('пройти Богдана Хмельницкого до развилки
     return null;
   });
   expect(blocked, 'Тротуар на подходе к музейному кольцу свободен').toBeNull();
+
+  for (const id of ['bogdanSquare', 'bogdan13']) {
+    await game.place(id);
+    const arrived = await page.evaluate(id => {
+      const stop = stops.find(place => place.id === id);
+      return Math.hypot(hero.position.x - stop.x, hero.position.z - stop.z) < .3
+        && walkable(hero.position.x, hero.position.z);
+    }, id);
+    expect(arrived, id).toBe(true);
+  }
 });
 
 test('панорамы загружаются при открытии из атласа', async ({ game, page }) => {
@@ -189,7 +210,7 @@ test('панорамы загружаются при открытии из ат�
   await page.locator('#streetArchive summary').click();
   await expect.poll(() => requests.length).toBe(1);
   const place = page.locator('#archivePlace');
-  for (const label of ['Богдана Хмельницкого, 5', 'У музея на Ленина, 93']) {
+  for (const label of ['Богдана Хмельницкого, 5', 'У площади «на Богдана», дом № 9', 'У музея на Ленина, 93']) {
     await place.selectOption({ label });
     const id = await place.locator('option:checked').getAttribute('data-pano');
     await expect.poll(() => requests.at(-1)).toContain(id);
