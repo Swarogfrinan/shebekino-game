@@ -258,10 +258,11 @@ test('пройти от остановки у «Космоса» до кинот
   await game.open();
   await game.place('leninKosmos');
   const route = await page.evaluate(() => [
-    leninAt(93.7, .1), leninAt(96.9, 3.8), doorView(kosmosFront, 0, 1.20),
-    doorView(kosmosFront, 0, .56), doorView(kosmosFront, 0, 3.17),
-    doorView(kosmosFront, -3.39, 3.17), doorView(kosmosFront, -3.39, 2.17),
-    doorView(kosmosFront, -3.83, 2.99), leninAt(103, 3.30), leninAt(bogdanCrossingM, 3.10),
+    leninAt(91.4, .1), doorView(kosmosPlazaSite, 5.50, 5.29), doorView(kosmosFront, -.65, 3.60),
+    doorView(kosmosFront, -.65, .56), doorView(kosmosFront, -.65, 3.17),
+    doorView(kosmosPlazaSite, 4.50, 5.29), doorView(kosmosPlazaSite, -3.39, 5.29),
+    doorView(kosmosPlazaSite, -3.39, 3.17), doorView(kosmosPlazaSite, -3.39, 2.17),
+    doorView(kosmosPlazaSite, -3.83, 2.99), leninAt(103, 3.30), leninAt(bogdanCrossingM, 3.10),
     leninAt(bogdanCrossingM, -3.84 * leninProfileFactor(bogdanCrossingM)),
     leninAt(112, -3.84 * leninProfileFactor(112)),
   ]);
@@ -273,6 +274,18 @@ test('пройти от остановки у «Космоса» до кинот
 test('с Богдана через зебру к серому фасаду и дальше по Ленина', async ({ game, page }) => {
   await game.open();
   await game.place('leninBogdan');
+  const view = await page.evaluate(() => {
+    const p = bogdanAxis.sample(7);
+    hero.position.set(p.x,parkGround(p.x,p.z),p.z);
+    yaw = Math.atan2(p.dx,p.dz);
+    hero.rotation.y = yaw+Math.PI;
+    pitch=.06; zoom=3; dirty=true;
+    updateCamera(); camera.updateMatrixWorld();
+    return [schoolFourFront,kosmosFront].map(site=>V(site.x,1.9,site.z).project(camera).x);
+  });
+  expect(Math.abs(view[0])).toBeLessThan(.10);
+  expect(view[1]).toBeGreaterThan(view[0]+.3);
+  await game.screenshot('school-ahead-cinema-right');
   const route = await page.evaluate(() => {
     const m = bogdanCrossingM, b = bogdanAxis.sample(7, 0), mouth = bogdanAxis.sample(1.0, 0);
     return [b, mouth, leninAt(m, -.9), leninAt(m, 2.45), leninAt(m, 6.53),

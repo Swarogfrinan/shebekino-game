@@ -4006,21 +4006,32 @@ placeSideFacade(serenaSite,()=>{
 });
 
 
-// Lenina 19: the school's surveyed blue-roofed U-shaped building.
+// Keep the forecourt fixed. Both entrances face it, with the school on the Bogdan street axis.
+const kosmosPlazaSite=plot(97.9,8.35),kosmosLevel=.53;
+const schoolFourWidth=8.12;
+function forecourtSite(u,v){return {...doorView(kosmosPlazaSite,u,v),angle:kosmosPlazaSite.angle}}
+const schoolFourFront=forecourtSite(1,-.22),kosmosFront=forecourtSite(7.7,0);
 function drawSurveyedSchool(){
- const outline=riverSurvey.school;
+ // Fit the existing wing plan to the street facade. Its first edge is the frontage.
+ const [a,b]=riverSurvey.school,span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ const ux=(b[0]-a[0])/span,uz=(b[1]-a[1])/span;
+ const outline=riverSurvey.school.map(([x,z])=>{
+  const dx=x-a[0],dz=z-a[1];
+  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.34*(-dx*uz+dz*ux));
+  return [p.x,p.z]
+ });
  const outlineShape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
  const wall=texturedWall('#c6c8cf','stucco',2.75);
  const roof=mat('#577c99');
- const body=new T.ExtrudeGeometry(outlineShape,{depth:3.47,bevelEnabled:false});
+ const body=new T.ExtrudeGeometry(outlineShape,{depth:2.90,bevelEnabled:false});
  body.clearGroups();
  shape(body,wall,0,.037,0,1,1,1,-Math.PI/2);
- shape(new T.ShapeGeometry(outlineShape),roof,0,3.54,0,1,1,1,-Math.PI/2);
+ shape(new T.ShapeGeometry(outlineShape),roof,0,2.944,0,1,1,1,-Math.PI/2);
  const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
  const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;
- solid(x,z,Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),3.57);
+ solid(x,z,Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),2.95);
  solids.at(-1).outline=outline;
- for(let i=1;i<outline.length;i++){
+ for(let i=2;i<outline.length;i++){
   const [a,b]=outline[i-1],[u,v]=outline[i],len=Math.hypot(u-a,v-b);
   if(len<2)continue;
   const dx=(u-a)/len,dz=(v-b)/len;
@@ -4031,24 +4042,16 @@ function drawSurveyedSchool(){
    const courses=Math.max(2,Math.floor(len/1.26));
    for(let j=0;j<courses;j++){
     const xx=(j+.5)*len/courses-len/2;
-    for(const y of [1.01,2.52]){
-     if(i===1&&j===Math.floor(courses/2)&&y===1.01)continue;
+    for(const y of [.96,2.12]){
      box(xx,y,.014,.67,1.05,.08,'#e1e3e3');
      pane(xx,y,.064,.53,.87,windowMats[3]);
      box(xx,y-.54,.069,.71,.043,.115,'#a8a9ab')
     }
    }
    box(0,.27,.008,len,.28,.09,'#868789');
-   box(0,3.45,.065,len+.06,.17,.14,'#68849c');
-   if(i===1){
-    const j=Math.floor(courses/2),xx=(j+.5)*len/courses-len/2;
-    insetDoor(xx,.08,1.18,1.53,'#646b6b');
-    box(xx,1.72,.23,1.47,.10,.53,'#5d819b');
-    faceSign(xx,2.00,.065,1.58,.27,'ШКОЛА № 4','#c0c4c9','#273b46');
-   }
+   box(0,2.86,.065,len+.06,.17,.14,'#68849c');
   });
  }
- leninRibbon(surveyedLine(riverSurvey.schoolPath),-.76,.76,.158,mapped(paveTex));
 }
 drawSurveyedSchool();
 
@@ -9842,14 +9845,13 @@ drawFreedomStreet();
 
 
 // October 2013, from the Lugovaya driveway past the cinema to the next crossing.
-const kosmosFront=plot(97.9,8.35),kosmosLevel=.53;
-const kosmosPlaza={left:-4.25,right:4.08,front:5.54,back:-.20};
+const kosmosPlaza={left:-4.25,right:10.04,front:5.54,back:-.20};
 function kosmosPavingHeight(v){
  return kosmosLevel-.27*T.MathUtils.smoothstep(v,0,kosmosPlaza.front);
 }
 function kosmosWalkHeight(x,z){
- if(Math.abs(x-kosmosFront.x)>11||Math.abs(z-kosmosFront.z)>11)return null;
- const [u,v]=leninLocal(kosmosFront,x,z),p=kosmosPlaza;
+ if(Math.abs(x-kosmosPlazaSite.x)>13||Math.abs(z-kosmosPlazaSite.z)>13)return null;
+ const [u,v]=leninLocal(kosmosPlazaSite,x,z),p=kosmosPlaza;
  if(u<p.left||u>p.right||v<p.back||v>p.front)return null;
  return kosmosPavingHeight(v);
 }
@@ -9985,10 +9987,8 @@ function kosmosKiosk(){
  box(0,1.34,0,1.28,.13,.91,'#dedfd1');streetPlaque(0,1.43,.45,1.26,.20,'РОСПЕЧАТЬ','#36567e','#f5eedb');
  solid(0,0,1.16,.78,1.54);
 }
-function drawKosmosNeighbor(){
- const w=8.12,d=2.88,h=2.60,site=plot(bogdanCrossingM+1.62,8.52);
- // The ground-level path meets the raised central section of the painted façade.
- const axis=leninAt(bogdanCrossingM,8.52),portal=leninLocal(site,axis.x,axis.z)[0];
+function drawSchoolFourFront(){
+ const w=schoolFourWidth,d=1.05,h=2.60;
  function elevation(bays){
   const W=bays*72,H=252;
   const skin=tex(W,H,(g)=>{
@@ -10014,9 +10014,9 @@ function drawKosmosNeighbor(){
   return new T.MeshLambertMaterial({map:skin});
  }
  const front=elevation(12),end=elevation(4);
- rotatePlot({...site,y:.31},()=>{
-  box(0,h/2,-d/2,w,h,d,'#b9bdb6');
-  pane(0,h/2,.017,w,h,front);pane(0,h/2,-d-.017,w,h,front,Math.PI);
+ rotatePlot({...schoolFourFront,y:.31},()=>{
+  // The school wing already supplies the wall and its collision outline.
+  pane(0,h/2,.017,w,h,front);
   for(const s of [-1,1])pane(s*(w/2+.011),h/2,-d/2,d,h,end,s*Math.PI/2);
   hippedRoof(w,d,h,.56,'#91958b');box(0,h-.01,-d/2,w+.15,.085,d+.16,'#c4c6bb');
   // Narrow seams follow the front roof pitch, disappearing below the raised attic.
@@ -10024,10 +10024,12 @@ function drawKosmosNeighbor(){
    const x=(i/46-.5)*w,reach=Math.min(1,(w/2+.15-Math.abs(x))/(d*.41));
    beam(V(x,h+.018,.196),V(x,h+.56*reach,-d*.5*reach),.009,'#878b83');
   }
-  box(portal,h+.15,-.065,2.82,.31,.16,'#b9b7a9');box(portal,h+.31,-.064,2.90,.050,.19,'#9b9d92');
-  for(let j=0;j<21;j++)box(portal+Math.sin(j*19.7)*1.31,h+.07+(j%4)*.044,.019,.04+(j%3)*.035,.035,.01,'#a7a696');
-  for(const x of [-2.57,2.22]){box(x,h+.50,-1.23,.25,.49,.25,'#a1a094');box(x,h+.76,-1.23,.31,.049,.29,'#7c8079')}
-  solid(0,-d/2,w,d,h+.56);
+  box(0,h+.15,-.065,2.82,.31,.16,'#b9b7a9');box(0,h+.31,-.064,2.90,.050,.19,'#9b9d92');
+  for(let j=0;j<21;j++)box(Math.sin(j*19.7)*1.31,h+.07+(j%4)*.044,.019,.04+(j%3)*.035,.035,.01,'#a7a696');
+  for(const x of [-2.57,2.22]){box(x,h+.50,-d/2,.25,.49,.25,'#a1a094');box(x,h+.76,-d/2,.31,.049,.29,'#7c8079')}
+  insetDoor(0,.085,.80,1.30,'#626965');
+  box(0,1.64,.18,1.20,.09,.43,'#697f89');
+  streetPlaque(0,1.94,.075,1.46,.27,'ШКОЛА № 4','#e4e6df','#354655');
  });
 }
 function bogdanGarden(pavers,lawn){
@@ -10153,11 +10155,11 @@ function kosmosSquare(){
  }
  const slab=new T.BufferGeometry();slab.setIndex(indices);slab.setAttribute('position',new T.Float32BufferAttribute(points,3));
  slab.setAttribute('uv',new T.Float32BufferAttribute(uv,2));slab.computeVertexNormals();
- rotatePlot(kosmosFront,()=>shape(slab,material,0,0,0,1,1,1));
+ rotatePlot(kosmosPlazaSite,()=>shape(slab,material,0,0,0,1,1,1));
  // Each furnishing sits at the local paving height. Keep the centre aisle open to the doors.
  function at(u,v,angle,draw){
-  const pt=doorView(kosmosFront,u,v);
-  rotatePlot({...pt,y:kosmosPavingHeight(v),angle:kosmosFront.angle+angle},draw);
+  const pt=doorView(kosmosPlazaSite,u,v);
+  rotatePlot({...pt,y:kosmosPavingHeight(v),angle:kosmosPlazaSite.angle+angle},draw);
  }
  at(-1.83,1.93,-.30,kosmosPlayground);
  at(-3.52,1.29,.08,kosmosKiosk);
@@ -10297,7 +10299,7 @@ function kosmosRoadDetails(){
  rotatePlot({...plot(86.82,-3.13),y:.24},()=>kosmosPedestrian('#6a7074'));
 }
 function drawKosmosQuarter(){
- drawKosmosCinema();kosmosSquare();drawKosmosNeighbor();kosmosRoadDetails();
+ drawKosmosCinema();kosmosSquare();drawSchoolFourFront();kosmosRoadDetails();
 }
 drawKosmosQuarter();
 
@@ -18206,11 +18208,11 @@ const stops=[
  {id:'arenaGate',name:'Ледовая арена «Айсберг»',address:'Московская, 2Б · вход с площади перед фасадом. Через Вердунок — к городскому парку',...parkGridV14.arenaArrival,pitch:-.12,zoom:5.85},
  {name:'Московская и Ленина',address:'Дом Золотарёва на углу, поворот к музею',x:leninMouthX+1.6,z:7.45,yaw:-.12,pitch:.10,zoom:5.1},
  {id:'leninBogdan',name:'Поворот на Богдана Хмельницкого',address:'Улица Ленина · угловые магазины, октябрь 2013',...(()=>{const p=leninAt(97.65,1.4),q=bogdanAxis.sample(7);return {x:p.x,z:p.z,yaw:Math.atan2(p.x-q.x,p.z-q.z),pitch:.03,zoom:2.9}})()},
- {id:'leninKosmos',name:'Кинотеатр «Космос»',address:'Улица Ленина · остановка и площадь, 2013 год',...(()=>{const p=leninAt(90.8,-1.30),q=leninAt(98,6.6);return {x:p.x,z:p.z,yaw:Math.atan2(p.x-q.x,p.z-q.z),pitch:.04,zoom:2.9}})()},
+ {id:'leninKosmos',name:'Кинотеатр «Космос»',address:'Улица Ленина · остановка и площадь, 2013 год',...(()=>{const p=leninAt(90.8,-1.30),q=kosmosFront;return {x:p.x,z:p.z,yaw:Math.atan2(p.x-q.x,p.z-q.z),pitch:.04,zoom:2.9}})()},
  {id:'leninFreedom',name:'Ленина у Свободы',address:'Прогулка к супермаркету «Айсберг» на Луговой',...(()=>{const p=leninAt(68.9,-1.80),q=leninAt(77);return {x:p.x,z:p.z,yaw:Math.atan2(p.x-q.x,p.z-q.z),pitch:.035,zoom:3.2}})()},
  {id:'cartridges',name:'Заправка картриджей',address:'Карла Маркса, 7 · белая Nissan Serena у входа в кабинет',...serviceLanding,yaw:serviceFacade.angle,pitch:-.075,zoom:4.7},
  {id:'grill',name:'Куры гриль',address:'Киоск у музея · курица с вертела',...grillArrival,pitch:.10,zoom:4.4},
- {id:'schoolFour',name:'МБОУ СОШ № 4',address:'Ленина, 19 · серая школа с синей крышей',...riverSurvey.views.school},
+ {id:'schoolFour',name:'МБОУ СОШ № 4',address:'Ленина, 19 · серая школа с синей крышей',...doorView(schoolFourFront,0,3.3),pitch:.04,zoom:3.4},
  {id:'parish',name:'Храм «Всех скорбящих Радость»',address:'Ленина, 60А · храм и церковная лестница',...doorView(parishSite,0,parishWalkLength),yaw:parishSite.angle,pitch:-.38,zoom:13.8},
  {id:'likeFlor',name:'LikeFlor',address:'Цветочный магазин · Московская, 21',x:-161.5,z:-8.65,yaw:.05,pitch:-.09,zoom:4.85},
  {id:'flowers13',name:'Цветы на Московской',address:'Букеты в доме № 13',...moscowQuarter.floral},
@@ -21056,7 +21058,6 @@ function parkGround(x,z){
  if(onRiversidePath(x,z))return .176;
  const shoreGround=shoreSurfaceAt(x,z);
  if(shoreGround!==null)return shoreGround+.008;
- if(x>-112&&x< -94&&z>-126&&z< -99&&townLineGap(x,z,riverSurvey.schoolPath)<.84)return .161;
  const marketYard=marketPrimarySurface(x,z);if(marketYard!==null)return marketYard;
  const stationApron=stationApronGround(x,z);if(stationApron!==null)return stationApron;
  const civicRailGround=railwayStreetFloor(x,z);if(civicRailGround!==null)return civicRailGround;
