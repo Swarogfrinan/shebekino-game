@@ -176,13 +176,18 @@ test('пройти от Ленина до дома № 13 и вернуться 
     const blocked = [];
     for (const [side, end] of [[-1, 32], [1, 38]]) {
       for (let station = 4; station <= end; station += .25) {
-        const p = bogdanAxis.sample(station, side * 2.99);
+        const p = bogdanAxis.sample(station, side * (bogdanWalkEdge(station, side) + .39));
         if (!walkable(p.x, p.z)) blocked.push({ side, station });
       }
     }
     return blocked;
   });
   expect(blockedPavements, 'Оба тротуара от Ленина до площади свободны').toEqual([]);
+  const bay = await page.evaluate(() => [0, -1.94, -3.36].map(offset => {
+    const p = bogdanAxis.sample(12.36, offset);
+    return walkable(p.x, p.z);
+  }));
+  expect(bay, 'У дома № 4 дорога и тротуар за припаркованной машиной проходимы').toEqual([true, false, true]);
   const street = await page.evaluate(() => parkLeninApproach.map(([x, z]) => ({ x, z })));
   await walkTo(page, street[1]);
   await walkTo(page, street[0]); // Start this walk at the actual Lenin Street intersection.

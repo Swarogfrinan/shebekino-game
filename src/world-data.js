@@ -113,8 +113,8 @@ const leninSurvey = {
 
 // Historical building outlines. The final block is fitted around the playable workshop.
 const bogdanHomes=[
- {id:'554568497',number:'3',levels:3,streetEdge:1,wallColor:'#c28d73',wallMaterial:'brick',roofColor:'#86847e',outline:[[-122.76,-92.747],[-120.349,-90.005],[-127.329,-83.869],[-129.74,-86.611],[-122.76,-92.747]]},
- {id:'554568477',number:'4',levels:2,streetEdge:2,wallColor:'#c58c70',wallMaterial:'brick',roofColor:'#86847e',outline:[[-114.968,-81.219],[-121.28,-76.559],[-122.531,-78.253],[-116.217,-82.912],[-114.968,-81.219]]},
+ {id:'554568497',number:'3',levels:3,streetEdge:1,wallColor:'#c89d82',wallMaterial:'brick',roofColor:'#86847e',outline:[[-122.76,-92.747],[-120.349,-90.005],[-127.329,-83.869],[-129.74,-86.611],[-122.76,-92.747]]},
+ {id:'554568477',number:'4',levels:2,streetEdge:2,wallColor:'#ca967c',wallMaterial:'brick',roofColor:'#86847e',outline:[[-114.968,-81.219],[-121.28,-76.559],[-122.531,-78.253],[-116.217,-82.912],[-114.968,-81.219]]},
  {id:'554568496',number:'5',levels:3,streetEdge:0,wallColor:'#e1cf9f',wallMaterial:'brick',roofColor:'#86847e',outline:[[-129.412,-82.802],[-136.646,-77.355],[-138.334,-79.599],[-131.101,-85.046],[-129.412,-82.802]]},
  {id:'554568479',number:'6',levels:2,streetEdge:2,wallColor:'#c18a6c',wallMaterial:'brick',roofColor:'#86847e',outline:[[-122.864,-75.539],[-129.331,-70.615],[-130.614,-72.299],[-124.146,-77.223],[-122.864,-75.539]]},
  {id:'554568495',number:'7',levels:3,streetEdge:0,wallColor:'#b67e64',wallMaterial:'brick',roofColor:'#86847e',outline:[[-139.49,-75.201],[-141.419,-73.724],[-147.901,-82.184],[-145.972,-83.663],[-139.49,-75.201]]},
