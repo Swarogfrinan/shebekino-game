@@ -21,7 +21,7 @@
 <footer><span class="desktop">Стрелки / WASD — идти · Shift — бег · Мышь / Q / X — обзор · E — действие · Пробел — меч · V — дворф</span><span class="mobile">Джойстик — ходьба · свайп справа — обзор</span></footer>
 <aside id="fightbar" hidden><label><span id="hearts"></span><progress id="life" max="5" value="5"></progress></label><label><span id="foename"></span><progress id="foelife" max="2" value="2"></progress></label><span id="skillState"></span><span id="combatPower"><span>Сила</span><meter id="combatPowerMeter" min="0" max="100" value="100" aria-label="Запас силы"></meter><b id="combatPowerValue" aria-hidden="true">100/100</b></span><span id="combatTip"></span></aside>
 <div id="actions"><button hidden id="rune">Руна · 1</button><button hidden id="changeFoe">Цель · T</button><button hidden id="guard">Щит · R</button><button hidden id="dodge">Перекат · F</button><button hidden id="strike">Удар · ␣</button></div><div id="toast" role="status" hidden></div>
-<audio id="bikeSong" preload="none" loop playsinline src="assets/ride.wav"></audio><audio id="bardSong" preload="none" loop playsinline src="assets/bard.wav"></audio><audio id="tune" playsinline preload="metadata"></audio>
+<audio id="bikeSong" preload="none" loop playsinline src="assets/ride.wav"></audio><audio id="bardSong" preload="none" loop playsinline data-day-src="assets/bard.wav" data-evening-src="assets/lirika.m4a"></audio><audio id="tune" playsinline preload="metadata"></audio>
 
 <div class="touch" id="mobileControls" role="group" aria-label="Управление движением">
   <div id="moveStick" role="group" aria-label="Джойстик движения. Отклони в сторону движения">
@@ -55,6 +55,17 @@
 <div class="filterRow"><div id="placeFilters" role="group" aria-label="Тип места"></div><output id="placeCount" aria-live="polite"></output></div></div>
 
 <section id="atlasPanel" hidden aria-label="План игрового города">
+ <details id="streetArchive">
+  <summary>Ленина и Богдана Хмельницкого · Street View, октябрь 2013</summary>
+  <label>Место <select id="archivePlace">
+   <option data-pano="x3eY7p0nEqtZXc214bTAjw" data-heading="248" value="!4v1796252368733!6m8!1m7!1sx3eY7p0nEqtZXc214bTAjw!2m2!1d50.4135836258238!2d36.8931786093037!3f248!4f0!5f0.4000000000000002">Начало Ленина у Московской</option>
+   <option data-pano="hsE9maeqUZoXfz-PFw-rcw" data-heading="128" value="!4v1796252454066!6m8!1m7!1shsE9maeqUZoXfz-PFw-rcw!2m2!1d50.41083469479324!2d36.88925799705072!3f128!4f0!5f0.4000000000000002">Богдана Хмельницкого, 5</option>
+   <option data-pano="dok5lOo4Pr11lgWnS3au8Q" data-heading="128" value="!4v1796255143910!6m8!1m7!1sdok5lOo4Pr11lgWnS3au8Q!2m2!1d50.41065890904826!2d36.88980027063987!3f128!4f0!5f0.4000000000000002">У площади «на Богдана», дом № 9</option>
+   <option data-pano="RTarf9t5pckG7Wr83eQAPw" data-heading="270" value="!4v1796252469259!6m8!1m7!1sRTarf9t5pckG7Wr83eQAPw!2m2!1d50.38807120553751!2d36.87599922019462!3f270!4f0!5f0.4000000000000002">У музея на Ленина, 93</option>
+  </select></label>
+  <iframe title="Панорама выбранной улицы Шебекино в Google Street View" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <small>Для просмотра нужен интернет. Двигайтесь по улице стрелками в панораме. <a id="archiveLink" target="_blank" rel="noopener noreferrer">Открыть в Google Картах</a></small>
+ </details>
  <div class="mapAreas" role="group" aria-label="Область карты"><button id="allCity" type="button" aria-pressed="true">Весь город</button><button id="oldSquare" type="button" aria-pressed="false">У площади</button><button id="parkArea" type="button" aria-pressed="false">Набережная</button><button id="forestArea" type="button" aria-pressed="false">Парк и стадион</button><button type="button" id="museumDistrictArea" aria-pressed="false">У музея</button><button type="button" id="museumWestArea" aria-pressed="false">Докучаева</button><button type="button" id="railCorridorArea" aria-pressed="false">У железной дороги</button><button type="button" id="kirovArea" aria-pressed="false">Кирова</button><button type="button" id="civicArea" aria-pressed="false">Площадь Ленина</button><button type="button" id="marketSideArea" aria-pressed="false">Рынок и Речная</button><button type="button" id="stationArea" aria-pressed="false">Автовокзал и Пугачёва</button><button type="button" id="marketRowsArea" aria-pressed="false">Ряды рынка</button><button type="button" id="easternTownArea" aria-pressed="false">Рынок и вокзал</button></div>
  <canvas id="streetPlan" role="img" aria-label="План Московской, Ленина и Карла Маркса. Стрелка показывает положение дворфа."></canvas>
  <p id="mapLocation"></p><p id="easternTownLegend" hidden>Пунктир — пешеходные дорожки.</p><p id="mapCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL</a> · Высоты <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm" target="_blank" rel="noopener noreferrer">Mapzen / SRTM</a></p><div id="forestMapKey" hidden><span>Тропа от ворот к поляне</span><span id="forestMapTarget"></span></div>

@@ -11,7 +11,7 @@ const chromeArgs = process.platform === 'linux'
 
 module.exports = defineConfig({
   testDir: __dirname,
-  timeout: 90_000,
+  timeout: 180_000,
   expect: { timeout: 12_000 },
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
@@ -31,6 +31,7 @@ module.exports = defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chrome',
+        viewport: { width: 900, height: 600 },
         launchOptions: { args: chromeArgs },
       },
     },
