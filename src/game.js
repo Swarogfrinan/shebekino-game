@@ -18227,7 +18227,8 @@ const stops=[
  {id:'forestGate',name:'Шебекинский городской парк',address:'Богдана Хмельницкого, 9 · пешком от ледовой арены. За воротами — стадион и поляна',...parkWaterLink.arrival,pitch:.26,zoom:4.9},
  {id:'khimik',name:'Стадион «Химик»',address:'Футбольное поле и крытая трибуна в городском парке',...forestToCity(10.15,8.8),yaw:forestPlot.angle+1.18,pitch:.045,zoom:4.7},
  {id:'duelGlade',name:'Поляна Димончика',address:'Димончик зовёт на помощь · три энта на лесной тропе',x:grove.x+.8,z:grove.z+14.2,yaw:.03,pitch:.06,zoom:4.2},
- {id:'bard',name:'Бард у ДК',address:'Послушать лютню на площади',x:bardSpot.x+1.48,z:bardSpot.z+2.45,yaw:1.12,pitch:.175,zoom:5.4},
+ {id:'hoy',name:'Юрий Хой у ДК',address:'Площадь Химиков · вечером звучит «Лирика»',x:bardSpot.x+.60,z:bardSpot.z+5.85,yaw:.10,pitch:.055,zoom:3.7,portrait:{x:bardSpot.x+.12,z:bardSpot.z+7.25}},
+ {id:'bard',name:'Бард у ДК',address:'Днём · послушать лютню на площади',x:bardSpot.x+1.48,z:bardSpot.z+2.45,yaw:1.12,pitch:.175,zoom:5.4},
  {id:'pugaStreet',name:'Улица Пугачёва',address:'Жилые кварталы в стороне от площади',...doorView(streetPlot(pugaAt,72,-10),1.6,7,.26),pitch:.12},
  {id:'endurance',name:'Башня «Эндюранс»',address:'Вымышленный деловой двор за концом Московской',...doorView(towerPlot,0,45),pitch:-.54,zoom:7.5},
  {id:'artPark',name:'Артиллерийский парк',address:'Открытая экспозиция рядом с музеем',...museumExhibitArrival,pitch:.16,zoom:5.4},
@@ -18274,7 +18275,11 @@ function setTowerLens(open){
 }
 function arrive(i,trailView=null){if(busJourney.aboard)exitBus(true);leaveBike(true);leaveSeat();
  const pin=stops[i],stop=pin.portrait&&innerWidth<innerHeight?{...pin,...pin.portrait}:pin;
- chooseMarksRoute(stop.id);if(didBoot())setDistrict(stop.zone||null);const s=stop.id==='duelGlade'?{...stop,...(trailView||scoutHunter())}:stop.id==='motorbike'?{...stop,...parkedView()}:stop;readingGuide=s.id==='parkTrail';watchingDog=s.id==='parkDog';if(didBoot()){groveView=s.id==='duelGlade'&&!trailView;sofaView=s.id==='sofa'}watchingStop=busStops.find(p=>p.id===s.id)||null;watchingDomino=s.id==='dominoCourt';viewingBike=s.id==='motorbike';architectureView=s.id==='artsSchool'?'artsSchool':['parish','leninShop62','stationSputnik','stationSport','rzhevHotel'].includes(s.id)||marketAtlasAt(s.x,s.z)||s.name==='Заправка картриджей';document.querySelector('#toast').hidden=true;listeningView=s.id==='bard';setTowerLens(s.id==='endurance');hero.position.set(s.x,belgorodRoad.groundAt(s.x,s.z)??((coveredMarketYard(s.x,s.z)||stationWalkArea(s.x,s.z)||s.id==='cityBusStation'||s.id==='cityBusPlatform'||inCafe(s.x,s.z)||inStationHall(s.x,s.z)||inMuseumDistrict(s.x,s.z)||nearMarketSideRoad(s.x,s.z,3.8)||inCivicBounds(s.x,s.z))?parkGround(s.x,s.z):.045),s.z);if(didBoot()){questUiTimer=0;if(!walkingInForest()){clearForestSpeech();questCaption.hidden=true}}loc.textContent=s.name;hero.rotation.y=yaw=s.yaw;hero.rotation.y+=Math.PI;pitch=s.pitch??(i===0?.024:.23);zoom=watchingDomino&&innerWidth/innerHeight<.9?6.4:listeningView&&innerWidth/innerHeight<.9?5.9:s.zoom??(i===0?6.4:5.2);dirty=true}
+ if(stop.id==='hoy'||stop.id==='bard'){
+  const evening=stop.id==='hoy';
+  if(isEvening!==evening){setEvening(evening);weatherCycle.restartDaylight()}
+ }
+ chooseMarksRoute(stop.id);if(didBoot())setDistrict(stop.zone||null);const s=stop.id==='duelGlade'?{...stop,...(trailView||scoutHunter())}:stop.id==='motorbike'?{...stop,...parkedView()}:stop;readingGuide=s.id==='parkTrail';watchingDog=s.id==='parkDog';if(didBoot()){groveView=s.id==='duelGlade'&&!trailView;sofaView=s.id==='sofa'}watchingStop=busStops.find(p=>p.id===s.id)||null;watchingDomino=s.id==='dominoCourt';viewingBike=s.id==='motorbike';architectureView=s.id==='artsSchool'?'artsSchool':['parish','leninShop62','stationSputnik','stationSport','rzhevHotel'].includes(s.id)||marketAtlasAt(s.x,s.z)||s.name==='Заправка картриджей';document.querySelector('#toast').hidden=true;listeningView=s.id==='bard'||s.id==='hoy';setTowerLens(s.id==='endurance');hero.position.set(s.x,belgorodRoad.groundAt(s.x,s.z)??((coveredMarketYard(s.x,s.z)||stationWalkArea(s.x,s.z)||s.id==='cityBusStation'||s.id==='cityBusPlatform'||inCafe(s.x,s.z)||inStationHall(s.x,s.z)||inMuseumDistrict(s.x,s.z)||nearMarketSideRoad(s.x,s.z,3.8)||inCivicBounds(s.x,s.z))?parkGround(s.x,s.z):.045),s.z);if(didBoot()){questUiTimer=0;if(!walkingInForest()){clearForestSpeech();questCaption.hidden=true}}loc.textContent=s.name;hero.rotation.y=yaw=s.yaw;hero.rotation.y+=Math.PI;pitch=s.pitch??(i===0?.024:.23);zoom=watchingDomino&&innerWidth/innerHeight<.9?6.4:listeningView&&innerWidth/innerHeight<.9?5.9:s.zoom??(i===0?6.4:5.2);dirty=true}
 // Each result stays connected to the original destination or walking route.
 const placeSearch=document.getElementById('placeSearch'),placeFilters=document.getElementById('placeFilters');
 const guidePostcards=document.getElementById('guidePostcards'),placeCount=document.getElementById('placeCount');
@@ -18323,6 +18328,7 @@ function searchHints(s){
  if(s.id==='parish')return 'церковь православный храм иконы божией матери всех скорбящих радость';
  if(s.id==='moscowFlats')return 'московская улица дома квартиры';
  if(s.id==='motorbike')return 'байк мото урал люлька';
+ if(s.id==='hoy')return 'юрий клинских сектор газа лирика гитара музыкант концерт дворец культуры';
  if(s.id==='bard')return 'лютня музыка мелодия выступление';
  if(s.id==='parkDog')return 'пес собака щенок рыжик мяч';
  if(s.id==='merchantHouse')return 'золотарев золотарева купец';
@@ -19632,6 +19638,7 @@ const nowPlaying=document.querySelector('#nowPlaying'),nextTrack=document.queryS
 let trackIndex=0,muted=false,playRequest=0,waitingForSound=true,playbackGranted=false;
 tune.volume=.37;tune.loop=false;
 const bardSong=document.querySelector('#bardSong');
+let squareEvening=null,bardSession=0,squareFileFallback='',squareLoadSince=0;
 let bardSilenced=false,heardGesture=false,bardPending=false,bardBlocked=false,bardPrimed=false;
 let bardNear=false,bardMix=0,lastBardLevel=-1,lastStreetLevel=-1,bardGraph=null;
 const ambientIndex=trackList.length;
@@ -19674,14 +19681,16 @@ function setupMix(){
 }
 function playBard(prime=false){
  if(!bardAllowed()||bardPending||bardBlocked||(!prime&&!bardNear))return;
+ const session=bardSession;
  bardPending=true;
  bardSong.play().then(()=>{
+  if(session!==bardSession)return;
   bardPrimed=true;
   if(!bardAllowed()||!bardNear)bardSong.pause();
   musicStatus()
  }).catch(error=>{
-  if(error.name!=='AbortError'){bardBlocked=true;musicStatus()}
- }).finally(()=>{bardPending=false})
+  if(session===bardSession&&error.name!=='AbortError'){bardBlocked=true;musicStatus()}
+ }).finally(()=>{if(session===bardSession)bardPending=false})
 }
 function unlockBard(event){
  if(!event.isTrusted||event.type==='keydown'&&(event.repeat||event.metaKey||event.ctrlKey||event.altKey))return;
@@ -19698,6 +19707,13 @@ document.addEventListener('click',unlockBard,true);
 function tickBardAudio(dt){
  const d=distanceToBard(),inside=d<(bardNear?13.4:13);
  if(inside!==bardNear){bardNear=inside;musicStatus()}
+ if(squareFileFallback&&bardNear&&bardAllowed()&&bardSong.readyState===0){
+  if(!squareLoadSince)squareLoadSince=performance.now();
+  if(bardSong.error||performance.now()-squareLoadSince>3000){
+   ++bardSession;bardPending=false;bardBlocked=false;bardPrimed=false;
+   bardSong.src=squareFileFallback;squareFileFallback='';
+  }
+ }else squareLoadSince=0;
  if(bardNear&&bardAllowed()&&bardSong.paused&&!bardPending&&!bardBlocked)playBard();
  if(bardGraph?.pan&&bardNear){
   const dx=bardSpot.x-hero.position.x,dz=bardSpot.z-hero.position.z;
@@ -19723,9 +19739,9 @@ function musicStatus(){
  const singing=bardIsSinging(),waiting=!muted&&waitingForSound,on=singing||!muted&&!waiting,name=trackList[trackIndex].name;
  music.textContent=on?'Звук вкл.':waiting||bardNear?'Включить звук':'Музыка';
  music.setAttribute('aria-pressed',String(on));music.setAttribute('aria-label',on?'Выключить звук':'Включить звук');
- music.title=on?'Выключить звук':bardNear?'Послушать барда':'Включить музыку прогулки';
+ music.title=on?'Выключить звук':bardNear?(squareEvening?'Послушать Юрия Хоя':'Послушать барда'):'Включить музыку прогулки';
  const state=muted?'Выбрана тема':waiting?'После первого нажатия заиграет':'Играет';
- nowPlaying.textContent=singing?'Бард играет «Полуденный напев»':state+' «'+name+'»'
+ nowPlaying.textContent=singing?(squareEvening?'Юрий Хой · «Лирика»':'Бард играет «Полуденный напев»'):state+' «'+name+'»'
 }
 bardSong.volume=0;
 
@@ -19856,7 +19872,13 @@ function updateCamera(){
   camera.lookAt(narrow?-152.22:-154.1,narrow?2.20:2.64,-58.6)
 
  }
- if(listeningView)camera.lookAt((p.x+bardSpot.x)*.5,1.27,(p.z+bardSpot.z)*.5);
+ if(listeningView){
+  if(squareEvening){
+   hero.visible=false;
+   camera.position.set(p.x,p.y+1.60,p.z);
+   camera.lookAt(bardSpot.x,1.43,bardSpot.z);
+  }else camera.lookAt((p.x+bardSpot.x)*.5,1.27,(p.z+bardSpot.z)*.5);
+ }
  if(readingGuide){
   const narrow=camera.aspect<.9;camera.position.set(narrow?6.5:6.9,narrow?2.12:1.94,narrow?39.4:41.7);camera.lookAt(6.46,1.60,46)
  }
@@ -19868,6 +19890,7 @@ function updateCamera(){
  }if(watchingDomino)camera.lookAt(dominoCourt.x,1.07,dominoCourt.z-.08);if(viewingBike)camera.lookAt(bike.root.position.x,.73,bike.root.position.z);updateStreetLights(p.x,p.z);
  if(!phoneMode&&(Math.hypot(p.x-shadowX,p.z-shadowZ)>.85||(battle.foe||battle.slash>0)&&performance.now()-shadowStamp>150)){
  shadowX=p.x;shadowZ=p.z;shadowStamp=performance.now();sun.position.set(p.x-(isEvening?39:32),isEvening?22:46,p.z+(isEvening?20:33));sun.target.position.set(p.x,0,p.z);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true}
+ if(listeningView){loc.textContent=squareEvening?'Юрий Хой · «Лирика»':'Бард у ДК';return}
  if(inGrocery(p.x,p.z)){loc.textContent='В магазине «Айсберг»';return}
  if(stationRoom){loc.textContent='Зал ожидания автовокзала';return}
  if(indoor){loc.textContent='В гостях у «Доброго дяди»';return}
@@ -19984,6 +20007,8 @@ const audience=[
  const actor=makeWalker({...citizenSpecs[style],route:[[x,z],[bardSpot.x,bardSpot.z]],start:0,scale},i+9);
  actor.group.rotation.y=Math.atan2(-dx,-dz);return actor
 });
+// Leave a gap between the two rows for someone walking up to the microphone.
+const concertAudience=[[-1.28,1.08],[1.33,1.30],[-2.13,2.52],[2.46,2.29],[-1.53,3.98],[1.87,4.35],[-2.84,4.41]];
 const dominoPlayers=[-1,1].map((side,i)=>{
  const {x,z}=dominoCourt,sx=x+side*1.17,sz=z+(i?.19:-.21);
  const actor=makeWalker({...citizenSpecs[i?1:0],route:[[sx,sz],[x,z]],start:0,scale:1.04,bag:false,
@@ -20564,12 +20589,7 @@ function busCamera(){
 busButton.onclick=()=>{rideBus();view.focus({preventScroll:true})};
 busView.onclick=()=>{busJourney.inside=!busJourney.inside;dirty=true;syncBusButtons();view.focus({preventScroll:true})};
 
-function makeMinstrel(){
- const root=pivot(actorRoot,bardSpot.x,.081,bardSpot.z);
- root.rotation.y=-.18;root.scale.setScalar(1.16);
- const torso=pivot(root),head=pivot(torso,0,1.584,-.005),hat=pivot(head,0,.105,0);
- const violet='#674467',wine='#813756',dark='#47344c',velvet='#953e62',gold='#d1a355';
- const linen='#ead5b5',skin='#d5a480',hair='#714d36',leather='#5e4839';
+const squareRigParts=(()=>{
  const egg=(g,c,x,y,z,w,h,d,rz=0,rx=0)=>skinPart(g,unitBall,c,x,y,z,w,h,d,rx,0,rz);
  const tile=(g,c,x,y,z,w,h,d,rz=0)=>skinPart(g,unitBox,c,x,y,z,w,h,d,0,0,rz);
  const bar=(g,a,b,r,c)=>{
@@ -20577,6 +20597,15 @@ function makeMinstrel(){
   const n=skinPart(g,stem,c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,Math.hypot(dx,dy,dz),r);
   n.quaternion.setFromUnitVectors(V(0,1,0),V(dx,dy,dz).normalize());return n
  };
+ return {egg,tile,bar};
+})();
+function makeMinstrel(){
+ const root=pivot(actorRoot,bardSpot.x,.081,bardSpot.z);
+ root.rotation.y=-.18;root.scale.setScalar(1.16);
+ const torso=pivot(root),head=pivot(torso,0,1.584,-.005),hat=pivot(head,0,.105,0);
+ const violet='#674467',wine='#813756',dark='#47344c',velvet='#953e62',gold='#d1a355';
+ const linen='#ead5b5',skin='#d5a480',hair='#714d36',leather='#5e4839';
+ const {egg,tile,bar}=squareRigParts;
  // Tall folded boots and particoloured breeches, one foot a little forward.
  for(const s of [-1,1]){
   const x=s*.115,z=s*.056,col=s<0?violet:wine;
@@ -20693,18 +20722,137 @@ function makeMinstrel(){
  egg(wrist,skin,.191,.004,.188,.081,.045,.039,-.18);
  for(let j=0;j<3;j++)egg(wrist,skin,.239,-.018+j*.018,.190,.035,.011,.012,-.18);
  softShadow(root,.94,.70,.04);
- return {torso,head,wrist,mouth,plume}
+ return {root,torso,head,wrist,mouth,plume}
 }
-const minstrel=makeMinstrel();
+// Evening performance at the palace. The same audience faces both performers.
+function makeYuriHoy(){
+ const {egg,tile,bar}=squareRigParts;
+ const root=pivot(actorRoot,bardSpot.x,.081,bardSpot.z);
+ root.rotation.y=-.12;
+ const torso=pivot(root),head=pivot(torso,0,1.58,.013);
+ const denim='#8295a1',seam='#a2aeb0',shirt='#302f32',skin='#c89476',hair='#342b28';
+ for(const side of [-1,1]){
+  const foot=side*.16,z=side*.05;
+  egg(root,'#393938',foot,.077,z+.048,.092,.063,.151);
+  tile(root,'#615f58',foot,.035,z+.042,.173,.026,.239);
+  bar(root,[side*.102,.84,0],[side*.14,.47,z],.103,denim);
+  bar(root,[side*.14,.49,z],[foot,.124,z],.087,denim);
+  bar(root,[side*.20,.72,.012],[side*.22,.15,z+.019],.006,seam);
+  egg(root,denim,side*.14,.47,z,.098,.103,.096);
+ }
+ skinPart(torso,coatGeo,denim,0,.842,0,.207,.099,.144);
+ skinPart(torso,stem,'#45403b',0,.91,.003,.204,.043,.144);
+ skinPart(torso,coatGeo,shirt,0,1.14,0,.228,.234,.158);
+ egg(torso,skin,0,1.404,.014,.078,.099,.08);
+ egg(torso,'#242527',0,1.364,.002,.112,.036,.103);
+ // Light print on the concert T-shirt, drawn at the scale of the other clothing details.
+ const print=tex(160,118,(g,W,H)=>{
+  g.fillStyle='#ded9cc';g.textAlign='center';g.font='bold italic 33px Arial';
+  g.fillText('СЕКТОР',W/2,36);g.font='bold italic 29px Arial';g.fillText('ГАЗА',W/2,103);
+  g.lineWidth=3;g.strokeStyle='#b8b4aa';g.beginPath();g.moveTo(20,66);g.lineTo(59,63);g.lineTo(71,53);g.lineTo(76,75);g.lineTo(91,44);g.lineTo(97,64);g.lineTo(138,59);g.stroke();
+ });
+ const logo=new T.Mesh(sheet,new T.MeshBasicMaterial({map:print,alphaTest:.3,side:T.DoubleSide}));
+ logo.position.set(0,1.217,.161);logo.scale.set(.234,.158,1);torso.add(logo);
+
+ egg(head,skin,0,-.015,.009,.132,.178,.128);
+ egg(head,skin,0,-.112,.045,.093,.069,.083);
+ egg(head,hair,0,.065,-.035,.140,.127,.123);
+ for(const side of [-1,1]){
+  egg(head,skin,side*.13,-.014,-.002,.027,.046,.026);
+  egg(head,hair,side*.119,.033,-.027,.023,.070,.089);
+  egg(head,'#4e3932',side*.054,.032,.126,.040,.008,.010,-side*.12);
+  egg(head,'#362f30',side*.053,.012,.132,.012,.009,.008);
+  egg(head,skin,side*.068,-.041,.101,.047,.046,.023);
+ }
+ for(let i=0;i<7;i++){
+  const f=(i-3)/3;
+  egg(head,i%3===0?'#42332d':hair,f*.094,.136+.029*(1-Math.abs(f)),.017+i*.006,
+   .043,.116-.029*Math.abs(f),.077,-.37+.20*f,-.30);
+ }
+ egg(head,skin,0,-.026,.129,.026,.045,.032);
+ const mouth=egg(head,'#6a403a',0,-.085,.134,.033,.011,.008);
+
+ // Steel-string acoustic with two bouts, a round sound hole and a shoulder strap.
+ bar(torso,[.144,1.36,-.016],[-.132,1.0,.192],.025,'#53463a');
+ const guitar=pivot(torso,-.087,.982,.237);guitar.rotation.z=-1.04;
+ const outline=new T.Shape();outline.moveTo(0,-.283);
+ outline.bezierCurveTo(-.21,-.292,-.246,-.13,-.146,-.016);
+ outline.bezierCurveTo(-.077,.073,-.189,.109,-.15,.222);
+ outline.bezierCurveTo(-.115,.302,.111,.302,.15,.222);
+ outline.bezierCurveTo(.189,.109,.077,.073,.146,-.016);
+ outline.bezierCurveTo(.246,-.13,.21,-.292,0,-.283);
+ const body=new T.ExtrudeGeometry(outline,{depth:.077,bevelEnabled:false,curveSegments:18});
+ skinPart(guitar,body,'#845338',0,0,0,1,1,1);
+ skinPart(guitar,new T.ShapeGeometry(outline,24),'#ddad68',0,0,.079,1,1,1);
+ egg(guitar,'#895a39',0,.105,.081,.064,.064,.004);
+ egg(guitar,'#ebc488',0,.105,.086,.055,.055,.003);
+ egg(guitar,'#3b312b',0,.105,.089,.047,.047,.003);
+ egg(guitar,'#815236',-.077,.063,.084,.033,.058,.004,-.29);
+ tile(guitar,'#694631',0,.428,.059,.074,.47,.057);
+ tile(guitar,'#493b34',0,.429,.094,.069,.47,.014);
+ tile(guitar,'#8e6545',0,.718,.068,.107,.144,.045,.045);
+ tile(guitar,'#694737',0,-.115,.088,.132,.029,.014);
+ for(let j=0;j<6;j++){
+  const x=(j-2.5)*.009;
+  bar(guitar,[x,-.116,.100],[x,.657,.106],.0016,'#e1d3b3');
+  const side=j%2?1:-1,y=.69+.036*Math.floor(j/2);
+  tile(guitar,'#c7c7bd',side*.064,y,.070,.032,.020,.023);
+ }
+ for(let j=1;j<=12;j++)tile(guitar,'#b9aa96',0,.66-.44*(1-Math.pow(.94,j)),.105,.070,.003,.005);
+ const elbow=[-.315,1.072,.14],leftElbow=[.325,1.105,.124];
+ for(const [side,end] of [[-1,elbow],[1,leftElbow]]){
+  bar(torso,[side*.193,1.32,.004],end,.062,skin);
+  bar(torso,[side*.193,1.32,.004],[side*.260,1.21,.067],.087,shirt);
+ }
+ bar(torso,leftElbow,[.333,1.228,.293],.052,skin);
+ egg(torso,skin,.338,1.224,.306,.047,.055,.036);
+ const wrist=pivot(torso,...elbow);
+ bar(wrist,[0,0,0],[.144,-.055,.166],.055,skin);
+ egg(wrist,skin,.169,-.067,.183,.062,.037,.036,-.34);
+ // Angle the boom in from the side so the microphone does not hide the face.
+ for(let i=0;i<3;i++){
+  const a=i*Math.PI*2/3;
+  bar(root,[-.39,.13,.43],[-.39+.22*Math.cos(a),.024,.43+.22*Math.sin(a)],.014,'#494c4b');
+ }
+ bar(root,[-.39,.065,.43],[-.39,1.43,.43],.017,'#565956');
+ bar(root,[-.43,1.37,.46],[-.045,1.48,.254],.013,'#656865');
+ bar(root,[-.10,1.46,.286],[-.012,1.484,.235],.022,'#3e4242');
+ egg(root,'#817f77',-.003,1.487,.228,.026,.027,.025);
+ softShadow(root,.94,.71,.04);
+ return {root,torso,head,wrist,mouth};
+}
+const minstrel=makeMinstrel(),yuriHoy=makeYuriHoy();
+function setSquarePerformance(evening){
+ if(squareEvening===evening)return;
+ squareEvening=evening;
+ // Instanced limbs use world matrices, whereas the instruments also have ordinary child meshes.
+ for(const [actor,active] of [[minstrel,!evening],[yuriHoy,evening]]){
+  actor.root.visible=active;
+  actor.root.scale.setScalar(active?1.16:0);
+ }
+ for(const [i,listener] of audience.entries()){
+  const [x,z]=evening?concertAudience[i]:[listener.route[0][0]-bardSpot.x,listener.route[0][1]-bardSpot.z];
+  listener.group.position.set(bardSpot.x+x,listener.group.position.y,bardSpot.z+z);
+  listener.group.rotation.y=Math.atan2(-x,-z);
+ }
+ ++bardSession;bardPending=false;bardBlocked=false;bardPrimed=false;
+ bardSong.pause();bardMix=0;voiceEnvelope=0;applyLevels();
+ squareLoadSince=0;
+ squareFileFallback=location.protocol==='file:'&&!window.AudioContext&&!window.webkitAudioContext?
+  (evening?bardSong.dataset.eveningFallback:bardSong.dataset.dayFallback)||'':'';
+ bardSong.src=evening?bardSong.dataset.eveningSrc:bardSong.dataset.daySrc;
+ musicStatus();
+}
 let bardPhase=0,voiceEnvelope=0;
 function animateMinstrel(dt){
  bardPhase+=dt;const t=bardPhase,playing=!bardSong.paused;
+ const musician=squareEvening?yuriHoy:minstrel;
  const strum=t*(playing?9.6:3.0);
- minstrel.wrist.rotation.z=.02+(playing?.22:.07)*Math.sin(strum);
- minstrel.head.rotation.z=.036*Math.sin(t*1.8);minstrel.head.rotation.y=-.13+.115*Math.sin(t*.83);
- minstrel.head.rotation.x=-.065+.048*Math.cos(t*1.62);
- minstrel.torso.rotation.z=.022*Math.sin(t*1.5);
- minstrel.plume.rotation.z=-.105+.036*Math.sin(t*2.33);
+ musician.wrist.rotation.z=.02+(playing?.22:.07)*Math.sin(strum);
+ musician.head.rotation.z=.036*Math.sin(t*1.8);musician.head.rotation.y=-.13+.115*Math.sin(t*.83);
+ musician.head.rotation.x=-.065+.048*Math.cos(t*1.62);
+ musician.torso.rotation.z=.022*Math.sin(t*1.5);
+ if(!squareEvening)minstrel.plume.rotation.z=-.105+.036*Math.sin(t*2.33);
  let energy=0;
  if(playing&&bardGraph){
   const {meter,samples}=bardGraph;meter.getFloatTimeDomainData(samples);
@@ -20712,7 +20860,7 @@ function animateMinstrel(dt){
   energy=clamp((Math.sqrt(power*4/samples.length)-.005)*6.5,0,1)
  }else if(playing)energy=.55*Math.abs(Math.sin(t*4.6));
  voiceEnvelope+=(energy-voiceEnvelope)*(1-Math.exp(-dt*(energy>voiceEnvelope?15:7)));
- minstrel.mouth.scale.y=.007+.025*voiceEnvelope*(.72+.28*Math.abs(Math.sin(t*4.3)));
+ musician.mouth.scale.y=.007+.025*voiceEnvelope*(.72+.28*Math.abs(Math.sin(t*4.3)));
 }
 
 traffic.forEach(vehiclePose);busPose();
@@ -20782,6 +20930,7 @@ const dayButton=document.querySelector('#timeOfDay');
 let isEvening=false;
 function setEvening(enabled){
  for(const room of residentRooms)room.emissiveIntensity=enabled?.68:0;
+ setSquarePerformance(enabled);
  isEvening=enabled;sky.material.uniforms.evening.value=+enabled;waterMaterial.uniforms.evening.value=+enabled;
  hemisphere.color.set(enabled?0xb8c5e6:0xfffcf1);hemisphere.groundColor.set(enabled?0x9a94a7:0xcbd2bc);
  hemisphere.intensity=enabled?.88:1.52;sun.color.set(enabled?0xffceb1:0xfff2d6);sun.intensity=enabled?.62:2.15;
@@ -22591,7 +22740,7 @@ function resolveWorldAction() {
     add('owner-'+pet.index,'Поздороваться',nearAction(pet.humanAt),1.8,()=>{pet.pause=2;note('Прохожий кивнул в ответ');dirty=true},5);
    }
    add('guide','Посмотреть схему парка',nearAction({x:6.35,z:46}),5.2,()=>readParkGuide.click());
-   add('bard',listeningView?'Отойти от барда':'Послушать барда',nearAction(bardSpot),3.8,()=>{listeningView=!listeningView;dirty=true});
+   add('bard',squareEvening?(listeningView?'Отойти от музыканта':'Послушать Юрия Хоя'):(listeningView?'Отойти от барда':'Послушать барда'),nearAction(bardSpot),3.8,()=>{listeningView=!listeningView;dirty=true});
    add('domino',watchingDomino?'Отойти от стола':'Посмотреть партию в домино',nearAction(dominoCourt),3.6,()=>{watchingDomino=!watchingDomino;dirty=true});
    for(const [i,c] of citizens.entries())add('hello-'+i,'Поздороваться с прохожим',nearAction(c.group.position),2,()=>{c.actionGreeting=performance.now()+1600;note('Прохожий поздоровался');dirty=true},5);
   }else{

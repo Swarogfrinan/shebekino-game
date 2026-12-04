@@ -456,6 +456,41 @@ test('проехать на Урале через Ржавец до Белгор
   await expect(page.locator('#bikeStatus')).not.toContainText('от выезда');
 });
 
+test('вечерний концерт Юрия Хоя на площади Химиков', async ({ game, page, isMobile }) => {
+  await game.open();
+  await game.place('hoy', { query: 'Юрий Хой', address: 'Площадь Химиков · вечером звучит «Лирика»' });
+  const click = locator => isMobile ? locator.tap() : locator.click();
+  const playing = () => page.evaluate(() => !bardSong.paused && bardSong.currentTime > .1 && bardMix > .3);
+  const scene = await page.evaluate(() => ({
+    soloist: yuriHoy.root.visible && !minstrel.root.visible,
+    listeners: audience.filter(a => {
+      const towards = new T.Vector3(bardSpot.x-a.group.position.x, 0, bardSpot.z-a.group.position.z).normalize();
+      return a.group.getWorldDirection(new T.Vector3()).dot(towards) > .98;
+    }).length,
+    file: bardSong.getAttribute('src'),
+  }));
+  expect(scene).toEqual({ soloist: true, listeners: 7, file: 'assets/lirika.m4a' });
+  await expect.poll(playing).toBe(true);
+  await expect(page.locator('#nowPlaying')).toContainText('Юрий Хой · «Лирика»');
+  await expect.poll(() => page.evaluate(() => audience.filter(a => {
+    const p = a.group.position.clone();
+    p.y += 1.4;
+    p.project(camera);
+    return Math.abs(p.x) < .96 && Math.abs(p.y) < .9 && p.z > -1 && p.z < 1;
+  }).length)).toBeGreaterThanOrEqual(2);
+  await game.screenshot('yuri-hoy-evening');
+  await click(page.locator('#music'));
+  await expect.poll(() => page.evaluate(() => bardSong.paused && bardMix === 0)).toBe(true);
+  await click(page.locator('#music'));
+  await expect.poll(playing).toBe(true);
+  await click(page.locator('#timeOfDay'));
+  await expect.poll(() => page.evaluate(() => minstrel.root.visible && !yuriHoy.root.visible && bardSong.getAttribute('src') === 'assets/bard.wav')).toBe(true);
+  await click(page.locator('#timeOfDay'));
+  await expect.poll(playing).toBe(true);
+  await game.place('leninBogdan');
+  await expect.poll(() => page.evaluate(() => bardSong.paused && bardMix === 0)).toBe(true);
+});
+
 test('автономный HTML открывается без сети и реагирует на E', async ({ game, page }) => {
   await page.route(/^https?:\/\//, route => route.abort());
   await game.open(standalone);
@@ -465,4 +500,8 @@ test('автономный HTML открывается без сети и реа
   await expectCafe(page, true);
   await page.keyboard.press('KeyE');
   await expectCafe(page, false);
+  await game.place('hoy');
+  expect(await page.evaluate(() => bardSong.dataset.eveningSrc.startsWith('data:audio/mp4;base64,'))).toBe(true);
+  await expect.poll(() => page.evaluate(() => /^(data:audio\/mp4|file:)/.test(bardSong.currentSrc) &&
+    Math.abs(bardSong.duration-260.32) < 1 && bardSong.currentTime > .1 && !bardSong.paused)).toBe(true);
 });

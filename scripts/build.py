@@ -7,8 +7,8 @@ import re
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MEDIA_TYPES = {"jpg": "image/jpeg", "png": "image/png", "wav": "audio/wav"}
-ASSET_REF = re.compile(r'''(?<=["'])(assets/[a-z0-9-]+\.(?:jpg|png|wav))(?=["'])''')
+MEDIA_TYPES = {"jpg": "image/jpeg", "png": "image/png", "wav": "audio/wav", "m4a": "audio/mp4"}
+ASSET_REF = re.compile(r'''(?<=["'])(assets/[a-z0-9-]+\.(?:jpg|png|wav|m4a))(?=["'])''')
 INLINE_MEDIA = re.compile(r"data:[\w.+/-]+;base64,",re.I)
 WEB_URL = re.compile(r'''https?://[^\s"'<>]+''')
 CREDIT_URLS = {
@@ -69,7 +69,12 @@ def build():
     ))
     site = site.replace('<img alt=', '<img loading="lazy" decoding="async" alt=', 5)
 
-    single = inline_media(template)
+    # Native media backends without Web Audio can need a file URL for local playback.
+    # Retain the embedded tracks, with the unpacked site's files as a fallback beside this HTML.
+    concert_tracks = re.compile(r'data-(day|evening)-src="(assets/[^"]+)"')
+    single = concert_tracks.sub(
+        lambda m: f'{m[0]} data-{m[1]}-fallback="site/{m[2]}"', template)
+    single = inline_media(single)
     single = replace_once(single, '<link rel="stylesheet" href="game.css">', "<style>\n" + css + "</style>")
     for name, body in scripts.items():
         if re.search(r"</script\b",body,re.I):

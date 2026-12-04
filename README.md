@@ -13,7 +13,7 @@ python3 scripts/build.py
 python3 -m http.server 8000 --directory build/site
 ```
 
-Открой [игру на своём компьютере](http://localhost:8000). В той же сборке появится автономный файл `build/shebekino.html`. На iPhone удобнее открыть адрес сайта в Safari.
+Открой [игру на своём компьютере](http://localhost:8000). В той же сборке появится автономный файл `build/shebekino.html`. Для автономного запуска в WebKit под Windows оставь рядом папку `site`: этот браузер читает концертную запись с диска. На iPhone удобнее открыть адрес сайта в Safari.
 
 ## Как предложить изменение
 
