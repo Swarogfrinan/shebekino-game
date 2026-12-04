@@ -254,11 +254,33 @@ test('пройти от остановки у «Космоса» до кинот
   await game.place('leninKosmos');
   const route = await page.evaluate(() => [
     leninAt(93.7, .1), leninAt(96.9, 3.8), doorView(kosmosFront, 0, 1.20),
-    doorView(kosmosFront, 0, .56), doorView(kosmosFront, 0, 2.81),
-    doorView(kosmosFront, -3.39, 2.85), doorView(kosmosFront, -3.39, 2.17),
-    doorView(kosmosFront, -3.83, 2.99), leninAt(103, 3.30), leninAt(107.8, 3.10),
-    leninAt(107.8, -2.98), leninAt(112, -3.22),
+    doorView(kosmosFront, 0, .56), doorView(kosmosFront, 0, 3.17),
+    doorView(kosmosFront, -3.39, 3.17), doorView(kosmosFront, -3.39, 2.17),
+    doorView(kosmosFront, -3.83, 2.99), leninAt(103, 3.30), leninAt(bogdanCrossingM, 3.10),
+    leninAt(bogdanCrossingM, -3.84 * leninProfileFactor(bogdanCrossingM)),
+    leninAt(112, -3.84 * leninProfileFactor(112)),
   ]);
+  for (const point of route) await walkTo(page, point);
+  const position = await player(page);
+  expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);
+});
+
+test('с Богдана через зебру к серому фасаду и дальше по Ленина', async ({ game, page }) => {
+  await game.open();
+  await game.place('leninBogdan');
+  const route = await page.evaluate(() => {
+    const m = bogdanCrossingM, b = bogdanAxis.sample(7, 0), mouth = bogdanAxis.sample(1.0, 0);
+    return [b, mouth, leninAt(m, -.9), leninAt(m, 2.45), leninAt(m, 6.53),
+      leninAt(m, 7.84), leninAt(m, 5.91), leninAt(111.15, 5.91),
+      leninAt(112.6, 3.75), leninAt(114.9, 3.5), leninAt(117.1, 2.70),
+      leninAt(120.5, 1.12), leninAt(125.1, 1.12), leninAt(131.5, .82), leninAt(137.0, .82)];
+  });
+  const garden = await page.evaluate(() =>
+    [-1.12, 0, 1.12].map(offset => {
+      const p = leninAt(bogdanCrossingM + offset, 6.51);
+      return walkable(p.x, p.z);
+    }));
+  expect(garden).toEqual([false, true, false]);
   for (const point of route) await walkTo(page, point);
   const position = await player(page);
   expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);
