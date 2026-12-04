@@ -18059,7 +18059,9 @@ for(const {geo,material,transforms,colors} of packs.values()){
 }
 packs.clear();batches.clear();
 
-const hero=new T.Group(),body=new T.Group();scene.add(hero);hero.add(body);parent=body;
+// Bogdan Street's reference sedan uses 0.54 world units per metre vertically.
+const streetMetre=.54,heroScale=1.88*streetMetre/(1.747-.016); // Soles to crown, without the helmet.
+const hero=new T.Group(),body=new T.Group();scene.add(hero);hero.add(body);hero.scale.setScalar(heroScale);parent=body;
 const steel=new T.MeshStandardMaterial({color:0x778b99,metalness:.29,roughness:.48}),bronze=new T.MeshStandardMaterial({color:0xc49b5b,metalness:.27,roughness:.48}),leather='#624630';
 function turned(points,m,x,y,z,width=1,depth=1){const geom=new T.LatheGeometry(points.map(([r,h])=>new T.Vector2(r,h)),20);return shape(geom,m,x,y,z,width,1,depth)}
 function cutPlate(outline,depth,material,x,y,z,bevel=.014){
@@ -19797,11 +19799,12 @@ for(const b of solids)for(let i=Math.floor((b.x-b.w-.44)/8);i<=Math.floor((b.x+b
  for(let j=Math.floor((b.z-b.d-.44)/8);j<=Math.floor((b.z+b.d+.44)/8);j++){
   const k=cellIndex(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(b)}
 function around(x,z){return cells.get(cellIndex(Math.floor(x/8),Math.floor(z/8)))||emptyCell}
-function walkable(x,z){
- if(maslovaChurch.contains(x,z))return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
+function walkable(x,z,surfaceOnly=false){
+ const clear=()=>surfaceOnly||!around(x,z).some(b=>insideFootprint(b,x,z,.29));
+ if(maslovaChurch.contains(x,z))return clear();
  if(belgorodRoad.groundAt(x,z)!==null){
   if(belgorodRoad.inHamlet(belgorodRoad.startX-x)||belgorodRoad.onMedian(x,z)){
-   return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
+   return clear();
   }
   return true;
  }
@@ -19810,7 +19813,7 @@ function walkable(x,z){
  if(riverFloor===null&&inMeasuredWater(x,z))return false;
  if(x>400){
   const permitted=x>1100&&(inCafe(x,z)||inStationHall(x,z)||Math.abs(x-serviceX)<3.20&&Math.abs(z)<4.10||Math.abs(x-officeX)<7.58&&Math.abs(z)<7.28||Math.abs(x-iceX)<15.95&&Math.abs(z)<24.76);
-  return permitted&&!around(x,z).some(b=>insideFootprint(b,x,z,.29))
+  return permitted&&clear()
  }
 
  if(cafeDoorBlocks(x,z,.24)||marketGlassBlocks(x,z))return false;
@@ -19818,16 +19821,16 @@ function walkable(x,z){
  if(atRailDeckEdge(x,z,hero.position))return false;
  if(visitRailTrack(x,z)||marketBlocksRail(x,z))return false;
  if(civicBridgeSide(x,z))return false;
- if(civicCoversSquare(x,z)||kirovSquareContains(x,z)||drawShebekinoFlame.covers(flameSite,x,z)||civicStreetAt(x,z,3.8)||railLarisaGround(x,z)!==null)return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
- if(stationWalkArea(x,z)||nearMarketSideRoad(x,z,3.8)||shoreSurfaceAt(x,z,.14)!==null)return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
- if(promenadeLayout.groundAt(x,z)!==null||inMuseumDistrict(x,z))return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
- if(riverFloor!==null||onRiversidePath(x,z))return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
+ if(civicCoversSquare(x,z)||kirovSquareContains(x,z)||drawShebekinoFlame.covers(flameSite,x,z)||civicStreetAt(x,z,3.8)||railLarisaGround(x,z)!==null)return clear();
+ if(stationWalkArea(x,z)||nearMarketSideRoad(x,z,3.8)||shoreSurfaceAt(x,z,.14)!==null)return clear();
+ if(promenadeLayout.groundAt(x,z)!==null||inMuseumDistrict(x,z))return clear();
+ if(riverFloor!==null||onRiversidePath(x,z))return clear();
  if(z>160)return false;
- if(inEasternTown(x,z)||easternPathSurface(x,z))return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
- if(inCityForest(x,z)||onArenaApproach(x,z))return !around(x,z).some(b=>insideFootprint(b,x,z,.29));
+ if(inEasternTown(x,z)||easternPathSurface(x,z))return clear();
+ if(inCityForest(x,z)||onArenaApproach(x,z))return clear();
  if((x<townBounds.west||x>townBounds.east||z<townBounds.north)&&!(x>=-192&&x<=-182&&z>=-88&&z<=-64)&&!nearAvenue(x,z,25)&&!leninBranches.some(l=>l.line.some(p=>Math.abs(p.x-x)<3&&Math.abs(p.z-z)<3&&Math.hypot(p.x-x,p.z-z)<l.width/2+.92))&&!(x>=-169&&x<=-83&&z>=-96&&z<=-68)&&!inParish(x,z)&&!inMarksYard(x,z)&&!inMuseumBlock(x,z)&&!inTowerCourt(x,z)&&!inSouthernStreets(x,z,19))return false;
 
- return !around(x,z).some(b=>insideFootprint(b,x,z,.29))
+ return clear()
 }
 let shadowX=Infinity,shadowZ=Infinity,shadowStamp=0;const focus=new T.Vector3(),eye=new T.Vector3();
 const readParkGuide=document.querySelector('#readParkGuide');
@@ -19847,7 +19850,7 @@ function updateCamera(){
  if(phoneMode){refreshMobileScenery();refreshMobileSun(hero.position)}
  readParkGuide.hidden=busJourney.aboard||driver.mounted||!!riding||Math.hypot(hero.position.x-6.35,hero.position.z-46)>5.2;
  if(busJourney.aboard){busCamera();return}
- const p=riding?riding.anchor:hero.position;focus.set(p.x,(inspecting?1.05:1.56)+p.y,p.z);const orbitPitch=Math.max(0,pitch),lookUp=Math.max(0,-pitch);
+ const p=riding?riding.anchor:hero.position;focus.set(p.x,(inspecting?1.05:1.56)*heroScale+p.y,p.z);const orbitPitch=Math.max(0,pitch),lookUp=Math.max(0,-pitch);
  const offset=V(Math.sin(yaw)*Math.cos(orbitPitch),Math.sin(orbitPitch),Math.cos(yaw)*Math.cos(orbitPitch));
  const stationRoom=inStationHall(p.x,p.z),indoor=inCafe(p.x,p.z)||stationRoom;
  const interiorView=indoor&&!inspecting;
@@ -19859,7 +19862,7 @@ function updateCamera(){
  if(shoulder&&back>.1&&riding?.kind!=='cafe'){offset.x+=shoulder*sideX/back;offset.z+=shoulder*sideZ/back}
  for(let step=.16;step<=back;step+=.16){let x=focus.x+offset.x*step,z=focus.z+offset.z*step,y=focus.y+offset.y*step;if((y<3.25&&cafeDoorBlocks(x,z,.13))||around(x,z).some(b=>b.blockCamera&&b.h+.19>y&&insideFootprint(b,x,z,.22))){back=Math.max(.12,step-.18);break}}
  hero.visible=!((indoor||district==='service'||district==='office'||district==='ice')&&back<(innerWidth/innerHeight<.9?1.85:1.12));
- eye.copy(focus).addScaledVector(offset,back);camera.position.copy(eye);camera.lookAt(p.x-Math.sin(yaw)*(inspecting?0:3),(inspecting?.99:1.46)+p.y+(back+(inspecting?0:3))*Math.tan(lookUp),p.z-Math.cos(yaw)*(inspecting?0:3));if(riding?.kind==='cafe')camera.lookAt(p.x-.37,1.44,p.z);
+ eye.copy(focus).addScaledVector(offset,back);camera.position.copy(eye);camera.lookAt(p.x-Math.sin(yaw)*(inspecting?0:3),(inspecting?.99:1.46)*heroScale+p.y+(back+(inspecting?0:3))*Math.tan(lookUp),p.z-Math.cos(yaw)*(inspecting?0:3));if(riding?.kind==='cafe')camera.lookAt(p.x-.37,1.44,p.z);
  else if(interiorView){const pan=shoulder*Math.min(1,back/orbitLength);
   camera.lookAt(p.x-2.7*Math.sin(yaw)+pan*sideX,1.52+p.y+lookUp*3,p.z-2.7*Math.cos(yaw)+pan*sideZ)}
  if(district==='service'||stationRoom||inGrocery(p.x,p.z)){
@@ -20195,7 +20198,7 @@ function insideVehicle(x,z){
  if(!driver.mounted&&typeof bike!=='undefined'){
   const p=bike.root.position,a=bike.root.rotation.y,dx=x-p.x,dz=z-p.z;
   const off=-dx*Math.cos(a)+dz*Math.sin(a),along=dx*Math.sin(a)+dz*Math.cos(a);
-  if(Math.abs(along)<1.38&&off>-.31&&off<1.39)return true
+  if(bikeParts.some(([u,v,w,h])=>Math.abs(off-u)<w+.12&&Math.abs(along-v)<h+.12))return true
  }
  return traffic.some(v=>{
  const [along,across]=carLocal(v,x,z);return Math.abs(along)<v.length/2+.27&&Math.abs(across)<(v.halfWidth||1.12)
@@ -20529,7 +20532,7 @@ function waitForPaz(i){
 }
 function updateBusRider(){
  const v=paz.coach.localToWorld(V(-.53,.75,-1.11));
- hero.position.copy(v);hero.rotation.set(0,paz.group.rotation.y-Math.PI/2,0);
+ hero.position.copy(v);hero.position.y+=.49*(1-heroScale);hero.rotation.set(0,paz.group.rotation.y-Math.PI/2,0);
  hero.visible=!busJourney.inside;sword.visible=false;body.rotation.set(.045,0,0);body.position.y=0;
  for(const l of legs)l.rotation.x=-1.10;
  for(const [i,a] of arms.entries())a.rotation.set(-.69,0,i?.12:-.12)
@@ -20988,7 +20991,7 @@ function useSeat(){
  s.returnPoint=hero.position.clone();s.view={pitch,yaw,zoom};riding=s;
  if(s.kind==='cafe'){
   yaw=.29;pitch=.09;zoom=3.65;hero.rotation.set(0,0,0);
-  hero.position.set(s.x,.32,s.z+.10);hero.visible=true;sword.visible=false;dirty=true;updateSeatAction();return
+  hero.position.set(s.x,.32+.49*(1-heroScale),s.z+.10);hero.visible=true;sword.visible=false;dirty=true;updateSeatAction();return
  }
  s.phase=0;s.amplitude=.055;
  // A three-quarter view keeps the chains clear of the rider and leaves the water in sight.
@@ -21009,7 +21012,7 @@ function animateSeats(dt){
   s.phase+=1.92*dt;const a=s.amplitude*Math.sin(s.phase);s.root.rotation.x=a;
   if(occupied){
    const top=swingHeight-suspension*Math.cos(a)+.05;
-   hero.position.set(s.x,top-.51,s.z-suspension*Math.sin(a)-.035);
+   hero.position.set(s.x,top-.51*heroScale,s.z-suspension*Math.sin(a)-.035);
    body.rotation.x=a*.65;body.position.y=0;
    for(const leg of legs)leg.rotation.x=-1.06-.20*Math.cos(s.phase);
    arms[0].rotation.set(-.70,0,-.60);arms[1].rotation.set(-.70,0,.60)
@@ -21216,7 +21219,7 @@ function buildMotorcycle(){
    parts.forEach((m,i)=>{m.updateMatrix();im.setMatrixAt(i,m.matrix);group.remove(m)});im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();group.add(im)
   }
  }
- root.scale.x=-1;root.position.set(-127.2,.075,-4.45);root.rotation.y=Math.PI/2;
+ root.scale.set(-streetMetre,streetMetre,streetMetre);root.position.set(-127.2,.075,-4.45);root.rotation.y=Math.PI/2;
  const lamp=new T.SpotLight(0xffdfa3,0,23,.37,.50,1.36);lamp.position.set(0,1.02,.94);
  lamp.target.position.set(0,.20,11);root.add(lamp,lamp.target);
  const lens=new T.Mesh(new T.CircleGeometry(.120,24),new T.MeshBasicMaterial({color:0xffe3a6}));
@@ -21226,7 +21229,11 @@ function buildMotorcycle(){
 const bike=buildMotorcycle();
 
 const bikeButton=document.querySelector('#bikeAction'),bikeStatus=document.querySelector('#bikeStatus');
-const footprint=[[-.24,-1.18],[.07,-1.18],[-.38,.21],[-.22,1.27],[.19,1.27],[.57,.94],[1.10,.72],[1.31,-.2],[1.13,-1.06],[.50,-1.10],[.72,0],[0,.03]];
+// Local rectangles (centre across / along, half width / length), in mirrored rig space.
+const bikeParts=[
+ [0,.03,.13,1.30], [0,-.43,.34,.84], [0,.17,.47,.19], [0,.52,.50,.10],
+ [.80,-.28,.35,.87], [.80,.68,.28,.25], [.80,.95,.12,.08], [1.21,-.24,.12,.43]
+].map(part=>part.map(n=>n*streetMetre));
 function fitCafeDoors(){
 
  for(const side of [-1,1]){
@@ -21561,15 +21568,67 @@ function animateCafe(dt){
  }
 }
 
-function bikePoint(x,z,a,dx,dz){return {x:x-dx*Math.cos(a)+dz*Math.sin(a),z:z+dx*Math.sin(a)+dz*Math.cos(a)}}
-function bikeFits(x,z,a){
- const people=[...citizens,...audience];
- for(const [dx,dz] of footprint){
-  const p=bikePoint(x,z,a,dx,dz);if(belgorodRoad.onMedian(p.x,p.z)||inCafe(p.x,p.z)||!walkable(p.x,p.z)||insideVehicle(p.x,p.z))return false;
-  if(people.some(v=>Math.abs(v.group.position.x-p.x)<.33&&Math.abs(v.group.position.z-p.z)<.33))return false
+function bikePoint(x,z,a,dx,dz){dx*=streetMetre;dz*=streetMetre;return {x:x-dx*Math.cos(a)+dz*Math.sin(a),z:z+dx*Math.sin(a)+dz*Math.cos(a)}}
+// Minimum separating axis for two oriented rectangles in the ground plane.
+function bikeBoxContact(x,z,c,s,w,h,ox,oz,oc,os,ow,oh){
+ const dx=x-ox,dz=z-oz,cos=Math.abs(c*oc+s*os),sin=Math.abs(c*os-s*oc);
+ let depth=Infinity,normal=null;
+ for(const [nx,nz,reach] of [[c,s,w+ow*cos+oh*sin],[-s,c,h+ow*sin+oh*cos],
+     [oc,os,ow+w*cos+h*sin],[-os,oc,oh+w*sin+h*cos]]){
+  const gap=reach-Math.abs(dx*nx+dz*nz);
+  if(gap<=0)return null;
+  if(gap<depth){depth=gap;normal={nx,nz}}
  }
- return Math.hypot(x-bardSpot.x,z-bardSpot.z)>1.7
+ return normal
 }
+function bikeContact(x,z,a){
+ const c=Math.cos(a),s=Math.sin(a);
+ // Probe terrain limits separately from solid objects, which have their own dimensions.
+ for(const [dx,dz] of [[0,0],[0,1.32],[0,-1.27],[-.50,.52],[1.33,-.24],[.8,1.02],[.8,-1.15]]){
+  const p=bikePoint(x,z,a,dx,dz);
+  if(belgorodRoad.onMedian(p.x,p.z)||inCafe(p.x,p.z)||!walkable(p.x,p.z,true))return {}
+ }
+ const nearby=new Set();
+ const reach=1.8*streetMetre;
+ for(let i=Math.floor((x-reach)/8);i<=Math.floor((x+reach)/8);i++)
+  for(let j=Math.floor((z-reach)/8);j<=Math.floor((z+reach)/8);j++)
+   for(const b of cells.get(cellIndex(i,j))||emptyCell)nearby.add(b);
+ for(const [u,v,w,h] of bikeParts){
+  const px=x-u*c+v*s,pz=z+u*s+v*c;
+  for(const b of nearby){
+   if(Math.abs(px-b.x)>b.w+w+h||Math.abs(pz-b.z)>b.d+w+h)continue;
+   const hit=bikeBoxContact(px,pz,c,-s,w,h,b.x,b.z,b.plotCos??1,-(b.plotSin??0),b.localWidth??b.w,b.localDepth??b.d);
+   if(!hit)continue;
+   if(b.outline){
+    // Check the actual polygon, including edges crossing the rig or enclosed by it.
+    if(inTownPolygon(px,pz,b.outline))return {};
+
+    for(let i=0;i<b.outline.length;i++){
+     const [ax,az]=b.outline[i],[bx,bz]=b.outline[(i+1)%b.outline.length];
+     const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+     if(!len)continue;
+     const edge=bikeBoxContact(px,pz,c,-s,w,h,(ax+bx)/2,(az+bz)/2,dx/len,dz/len,len/2,.001);
+     if(edge)return edge
+    }
+    continue
+   }
+   return hit
+  }
+  for(const car of traffic){
+   const p=car.group.position;
+   if(Math.abs(px-p.x)+Math.abs(pz-p.z)>car.length+3)continue;
+   const hit=bikeBoxContact(px,pz,c,-s,w,h,p.x,p.z,car.dx,car.dz,car.length/2,car===paz?car.halfWidth:.96*car.group.scale.x);
+   if(hit)return hit
+  }
+  function meetsPerson(p,r){
+   const dx=p.x-px,dz=p.z-pz;
+   return Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-w),Math.max(0,Math.abs(dx*s+dz*c)-h))<r
+  }
+  if(meetsPerson(bardSpot,.33)||citizens.some(v=>meetsPerson(v.group.position,.30))||audience.some(v=>meetsPerson(v.group.position,.30)))return {}
+ }
+ return null
+}
+function bikeFits(x,z,a){return !bikeContact(x,z,a)}
 function bikeLanding(){
  const p=bike.root.position,a=bike.root.rotation.y;
  for(const [dx,dz] of [[-1.25,-.25],[-1.7,.22],[1.88,-.20],[0,-1.90],[.5,2.14],[-2.1,-1.47]]){
@@ -21630,7 +21689,7 @@ function leaveBike(travel=false){
 }
 function poseRider(){
  const p=bike.root.position,a=bike.root.rotation.y,seat=bikePoint(p.x,p.z,a,0,-.19);
- hero.position.set(seat.x,p.y+.855-.49,seat.z);hero.rotation.set(0,a,0);
+ hero.position.set(seat.x,p.y+.855*streetMetre-.49*heroScale,seat.z);hero.rotation.set(0,a,0);
  body.position.y=0;body.rotation.set(.115,0,0);
  for(const [i,side] of [-1,1].entries()){
   legs[i].rotation.x=-.82;arms[i].rotation.set(-1.28,side*.14,side*.19)
@@ -21642,15 +21701,27 @@ function driveBike(dt,gas,steer){
  const rate=!gas?4.4:driver.speed*gas<0?13:gas>0?5.8:3.8;
  driver.speed+=clamp(top-driver.speed,-rate*dt,rate*dt);
  driver.steer+=(steer-driver.steer)*(1-Math.exp(-7.4*dt));
- const distance=driver.speed*dt,steps=Math.max(1,Math.ceil(Math.abs(distance)/.18));
+ const distance=driver.speed*dt,steps=Math.max(1,Math.ceil(Math.abs(distance)/.075));
  for(let i=0;i<steps;i++){
   const d=distance/steps;if(Math.abs(d)<.0001)break;
-  const turn=-driver.steer*d*.57/(1+Math.abs(driver.speed)*.085),a=root.rotation.y+turn;
-  const x=root.position.x+d*Math.sin(a-turn/2),z=root.position.z+d*Math.cos(a-turn/2);
-  if(!bikeFits(x,z,a)){driver.speed=0;break}
+  const turn=-driver.steer*d*.57/(1+Math.abs(driver.speed)*.085);
+  let a=root.rotation.y+turn;
+  let x=root.position.x+d*Math.sin(a-turn/2),z=root.position.z+d*Math.cos(a-turn/2);
+  let contact=bikeContact(x,z,a);
+  if(contact&&turn){
+   a=root.rotation.y;x=root.position.x+d*Math.sin(a);z=root.position.z+d*Math.cos(a);
+   contact=bikeContact(x,z,a)
+  }
+  if(contact){
+   const dx=x-root.position.x,dz=z-root.position.z,into=dx*contact.nx+dz*contact.nz;
+   if(contact.nx===undefined||Math.abs(into)>=Math.abs(d)*.60){driver.speed=0;break}
+   x-=into*contact.nx;z-=into*contact.nz;
+   if(!bikeFits(x,z,a)){driver.speed=0;break}
+  }
+  const travelled=Math.hypot(x-root.position.x,z-root.position.z);
   const roadHeight=belgorodRoad.groundAt(x,z);
   root.position.set(x,roadHeight??Math.max(.067,parkGround(x,z)),z);root.rotation.y=a;
-  for(const wheel of bike.wheels)wheel.rotation.x+=d/.395
+  for(const wheel of bike.wheels)wheel.rotation.x+=Math.sign(d)*travelled/(.395*streetMetre)
  }
  bike.steering.rotation.y=driver.steer*.46;poseRider();
  if(Math.abs(driver.speed)>.12&&(!phoneMode||pointer===null)){const target=root.rotation.y+Math.PI;yaw+=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw))*(1-Math.exp(-5*dt))}
@@ -22660,7 +22731,7 @@ function benchSit(b) {
  clearInput();
  riding={kind:'bench',anchor:V(b.x,parkGround(b.x,b.z)+.09,b.z),returnPoint:hero.position.clone(),view:{pitch,yaw,zoom}};
  const angle=(b.benchTurn||0)+Math.atan2(b.plotSin||0,b.plotCos??1);
- hero.position.set(b.x,parkGround(b.x,b.z)+.09,b.z);hero.rotation.y=angle;
+ hero.position.copy(riding.anchor);hero.position.y+=.49*(1-heroScale);hero.rotation.y=angle;
  yaw=angle+2.55;pitch=.12;zoom=3.7;sword.visible=false;dirty=true;
 }
 function actionOpponent() {

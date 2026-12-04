@@ -505,3 +505,58 @@ test('автономный HTML открывается без сети и реа
   await expect.poll(() => page.evaluate(() => /^(data:audio\/mp4|file:)/.test(bardSong.currentSrc) &&
     Math.abs(bardSong.duration-260.32) < 1 && bardSong.currentTime > .1 && !bardSong.paused)).toBe(true);
 });
+
+test('Урал проходит узкий зазор и объезжает припаркованный седан у дома № 4', async ({ game, page }) => {
+  await game.open();
+  await game.place('motorbike');
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  const result = await page.evaluate(() => {
+    const p = bogdanAxis.sample(9, .18);
+    const heading = Math.atan2(p.dx, p.dz);
+    const root = bike.root;
+    root.position.set(p.x, parkGround(p.x,p.z), p.z);
+    root.rotation.y = heading;
+    yaw = heading + Math.PI;
+    for (let i=0; i<85; i++) driveBike(1/60,1,0);
+    const progress = (root.position.x-p.x)*p.dx + (root.position.z-p.z)*p.dz;
+    const sedan = bogdanAxis.sample(12.36,-1.94);
+    const hitsSedan = !bikeFits(sedan.x,sedan.z,heading);
+    const parked = bogdanAxis.sample(12.36,.18);
+    root.position.set(parked.x,parkGround(parked.x,parked.z),parked.z);
+    driver.speed=0; poseRider(); updateCamera(); dirty=true;
+    return { progress, hitsSedan };
+  });
+  expect(result.progress).toBeGreaterThan(5);
+  expect(result.hitsSedan).toBe(true);
+  await game.screenshot('ural-by-bogdan-sedan');
+  const gaps = await page.evaluate(() => {
+    const start=bogdanAxis.sample(8,.20);
+    const heading=Math.atan2(start.dx,start.dz);
+    const results=[];
+    // Parallel barriers along the real street. First allow 2 cm at each side,
+    // then move the sidecar wall 4 cm inside the visible outer mudguard.
+    for(const clearance of [.02,-.04]){
+      const added=[];
+      for(const offset of [-.50-.02,1.33+clearance]){
+        const mid=bikePoint(start.x,start.z,heading,offset+Math.sign(offset)*.05,3);
+        const b={x:mid.x,z:mid.z,w:3,d:3,localWidth:.05*streetMetre,localDepth:1.75,
+          plotCos:Math.cos(heading),plotSin:Math.sin(heading)};
+        for(let i=Math.floor((b.x-3)/8);i<=Math.floor((b.x+3)/8);i++)
+          for(let j=Math.floor((b.z-3)/8);j<=Math.floor((b.z+3)/8);j++){
+            const k=cellIndex(i,j);
+            if(!cells.has(k))cells.set(k,[]);
+            cells.get(k).push(b);added.push([cells.get(k),b]);
+          }
+      }
+      bike.root.position.set(start.x-1.6*start.dx,.15,start.z-1.6*start.dz);
+      bike.root.rotation.y=heading; driver.speed=0;driver.steer=0;
+      for(let i=0;i<100;i++)driveBike(1/60,1,0);
+      results.push((bike.root.position.x-start.x)*start.dx+(bike.root.position.z-start.z)*start.dz);
+      for(const [cell,b] of added)cell.splice(cell.indexOf(b),1);
+    }
+    return results;
+  });
+  expect(gaps[0]).toBeGreaterThan(4);
+  expect(gaps[1]).toBeLessThan(1);
+});
