@@ -4008,7 +4008,7 @@ placeSideFacade(serenaSite,()=>{
 
 // Keep the forecourt fixed. Both entrances face it, with the school on the Bogdan street axis.
 const kosmosPlazaSite=plot(97.9,8.35),kosmosLevel=.53;
-const schoolFourWidth=8.12;
+const schoolFourWidth=6.4;
 function forecourtSite(u,v){return {...doorView(kosmosPlazaSite,u,v),angle:kosmosPlazaSite.angle}}
 const schoolFourFront=forecourtSite(1,-.22),kosmosFront=forecourtSite(7.7,0);
 function drawSurveyedSchool(){
@@ -4017,7 +4017,7 @@ function drawSurveyedSchool(){
  const ux=(b[0]-a[0])/span,uz=(b[1]-a[1])/span;
  const outline=riverSurvey.school.map(([x,z])=>{
   const dx=x-a[0],dz=z-a[1];
-  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.34*(-dx*uz+dz*ux));
+  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.204*(-dx*uz+dz*ux));
   return [p.x,p.z]
  });
  const outlineShape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
@@ -17378,7 +17378,7 @@ function civicPathsLight(){
  }
 }
 const icebergDoor={x:-95.10,z:-98.55,angle:-.70};
-const icebergWalk=[[-104.8,-90.5],[-101.65,-91.5],[-99.2,-93.4],[-97.38,-95.72],[-95.64,-97.82]];
+const icebergWalk=[[-104.8,-90.5],[-96.64,-94.82],[-96.4,-95.06],[-95.64,-97.82]];
 const icebergBase=districtHouseGround(civicQuarter.houses.find(b=>b.id==='201776890'),civicGrade);
 function icebergYardGrade(x,z){
  const [u,v]=leninLocal(icebergDoor,x,z);
@@ -18353,7 +18353,7 @@ for(const [i,s] of stops.entries()){
  const title=document.createElement('span');title.textContent=s.name;
  const address=document.createElement('small');address.textContent=s.address;b.append(title,address);
  b.onclick=()=>{
-  inspecting=false;releaseBattle();battle.faint=0;arrive(i);dialog.close();
+  inspecting=false;releaseBattle();battle.faint=0;arrive(i);dialog.close();syncBardAtDestination();
   if(s.id==='belgorodRide'||s.id==='rzhavetsRide'){
    bike.root.position.set(s.x,parkGround(s.x,s.z),s.z);
    bike.root.rotation.y=s.yaw-Math.PI;
@@ -19708,6 +19708,12 @@ function unlockBard(event){
 document.addEventListener('pointerup',unlockBard,true);
 document.addEventListener('keydown',unlockBard,true);
 document.addEventListener('click',unlockBard,true);
+// Atlas jumps can cross the entire audible area in one input event.
+function syncBardAtDestination(){
+ bardNear=distanceToBard()<13;
+ if(bardNear){playBard();return}
+ silenceBard()
+}
 function tickBardAudio(dt){
  const d=distanceToBard(),inside=d<(bardNear?13.4:13);
  if(inside!==bardNear){bardNear=inside;musicStatus()}
@@ -20953,7 +20959,7 @@ function setEvening(enabled){
 const lightPreference='shebekino.moskovskaya.lighting';
 let savedLight=null;try{savedLight=localStorage.getItem(lightPreference)}catch{}
 setEvening(savedLight!=='day');
-function toggleEvening(){setEvening(!isEvening);weatherCycle.restartDaylight();try{localStorage.setItem(lightPreference,isEvening?'evening':'day')}catch{}}
+function toggleEvening(){setEvening(!isEvening);syncBardAtDestination();weatherCycle.restartDaylight();try{localStorage.setItem(lightPreference,isEvening?'evening':'day')}catch{}}
 dayButton.onclick=()=>{toggleEvening();view.focus({preventScroll:true})};
 addEventListener('keydown',event=>{
  if(!photoActive&&event.code==='KeyL'&&!event.repeat&&!dialog.open&&!event.ctrlKey&&!event.metaKey&&!event.altKey){event.preventDefault();toggleEvening()}
