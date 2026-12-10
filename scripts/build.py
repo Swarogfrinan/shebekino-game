@@ -7,14 +7,18 @@ import re
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MEDIA_TYPES = {"jpg": "image/jpeg", "png": "image/png", "wav": "audio/wav"}
-ASSET_REF = re.compile(r'''(?<=["'])(assets/[a-z0-9-]+\.(?:jpg|png|wav))(?=["'])''')
+MEDIA_TYPES = {"jpg": "image/jpeg", "png": "image/png", "wav": "audio/wav", "m4a": "audio/mp4"}
+ASSET_REF = re.compile(r'''(?<=["'])(assets/[a-z0-9-]+\.(?:jpg|png|wav|m4a))(?=["'])''')
 INLINE_MEDIA = re.compile(r"data:[\w.+/-]+;base64,",re.I)
 WEB_URL = re.compile(r'''https?://[^\s"'<>]+''')
 CREDIT_URLS = {
     "https://www.openstreetmap.org/copyright",
     "https://opendatacommons.org/licenses/odbl/1-0/",
     "https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm",
+}
+PANORAMA_URLS = {
+    "https://www.google.com/maps/embed?pb=",
+    "https://www.google.com/maps/@?api=1&map_action=pano&pano=",
 }
 
 
@@ -41,7 +45,7 @@ def build():
     editable = "\n".join((template, css, scripts["world-data.js"], scripts["game.js"]))
     if INLINE_MEDIA.search(editable):
         raise ValueError("Keep media as local files in src/assets.")
-    external = set(WEB_URL.findall(editable)) - CREDIT_URLS
+    external = set(WEB_URL.findall(editable)) - CREDIT_URLS - PANORAMA_URLS
     if external:
         raise ValueError(f"Unexpected external URLs in game sources: {sorted(external)}")
     refs = set(ASSET_REF.findall(editable))
@@ -65,7 +69,12 @@ def build():
     ))
     site = site.replace('<img alt=', '<img loading="lazy" decoding="async" alt=', 5)
 
-    single = inline_media(template)
+    # Native media backends without Web Audio can need a file URL for local playback.
+    # Retain the embedded tracks, with the unpacked site's files as a fallback beside this HTML.
+    concert_tracks = re.compile(r'data-(day|evening)-src="(assets/[^"]+)"')
+    single = concert_tracks.sub(
+        lambda m: f'{m[0]} data-{m[1]}-fallback="site/{m[2]}"', template)
+    single = inline_media(single)
     single = replace_once(single, '<link rel="stylesheet" href="game.css">', "<style>\n" + css + "</style>")
     for name, body in scripts.items():
         if re.search(r"</script\b",body,re.I):

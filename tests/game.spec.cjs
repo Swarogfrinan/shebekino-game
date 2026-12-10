@@ -62,11 +62,30 @@ async function walkTo(page, target) {
   }, target);
   await page.keyboard.down('w');
   try {
-    await page.waitForFunction(
-      ({ x, z }) => Math.hypot(hero.position.x - x, hero.position.z - z) < .32,
-      target,
-      { timeout: 12_000 },
-    );
+    // Drive the normal frame loop with a fixed clock while the key is held.
+    // The screenshots before and after each walk still use the real renderer.
+    await page.evaluate(({ x, z }) => {
+      const schedule = window.requestAnimationFrame;
+      const render = renderer.render;
+      const start = performance.now();
+      try {
+        window.requestAnimationFrame = () => 0;
+        renderer.render = () => {};
+        for (let tick = 1; tick <= 900; tick++) {
+          if (Math.hypot(hero.position.x - x, hero.position.z - z) < .24) return;
+          yaw = Math.atan2(hero.position.x - x, hero.position.z - z);
+          frame(start + tick * 32);
+        }
+        throw new Error(`Walk blocked at (${hero.position.x}, ${hero.position.z}) en route to (${x}, ${z})`);
+      } finally {
+        window.requestAnimationFrame = schedule;
+        renderer.render = render;
+        last = 0;
+        lastMobileDraw = -Infinity;
+        lastActionScan = -Infinity;
+        dirty = true;
+      }
+    }, target);
   } finally {
     await page.keyboard.up('w');
   }
@@ -114,11 +133,21 @@ test('сайт: найти школу и пройти с тротуара к е�
   });
   await game.screenshot('school-street');
 
+  const junction = await page.evaluate(() => {
+    const stations = [6, 12, 18, 24];
+    return stations.every(m => {
+      const p = leninAt(m);
+      return Math.abs(p.x - leninMouthX) < .02 && Math.abs(p.dx) < .005 &&
+        [-.65, 0, .65].every(offset => v34Streets.driveAt(p.x + offset, p.z));
+    }) && !v34Streets.driveAt(leninMouthX, 7.3);
+  });
+  expect(junction, 'Ленина прямо примыкает к Московской и заканчивается на перекрёстке').toBe(true);
   const start = await player(page);
   const entrance = await page.evaluate(() => {
     const { front } = moscowHousesById.get('60236643');
-    if (walkable(front.x, front.z - .3)) throw new Error('Можно пройти сквозь фасад школы');
-    return { x: front.x - .2, z: front.z + .49 };
+    const behind = doorView(front, 0, -.3);
+    if (walkable(behind.x, behind.z)) throw new Error('Можно пройти сквозь фасад школы');
+    return doorView(front, -.2, .49);
   });
   await walkTo(page, entrance);
   const atSteps = await player(page);
@@ -132,6 +161,349 @@ test('сайт: найти школу и пройти с тротуара к е�
   await game.screenshot('school-steps');
 });
 
+test('пройти от Ленина до дома № 13 и вернуться через мостик в парк', async ({ game, page }) => {
+  await game.open();
+  await game.place('bogdanStreet');
+  const interiors = await page.evaluate(() => bogdanHomes.map(home => {
+    const corners = home.wings ? home.wings[0].map(i => home.outline[i]) : home.outline.slice(0, -1);
+    const x = corners.reduce((sum, p) => sum + p[0], 0) / corners.length;
+    const z = corners.reduce((sum, p) => sum + p[1], 0) / corners.length;
+    return { number: home.number, open: walkable(x, z) };
+  }));
+  expect(interiors.filter(home => home.open)).toEqual([]);
+  expect(interiors.map(home => home.number)).toEqual(['3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
+  const blockedPavements = await page.evaluate(() => {
+    const blocked = [];
+    for (const [side, end] of [[-1, 32], [1, 38]]) {
+      for (let station = 4; station <= end; station += .25) {
+        const p = bogdanAxis.sample(station, side * (bogdanWalkEdge(station, side) + .39));
+        if (!walkable(p.x, p.z)) blocked.push({ side, station });
+      }
+    }
+    return blocked;
+  });
+  expect(blockedPavements, 'Оба тротуара от Ленина до площади свободны').toEqual([]);
+  const bay = await page.evaluate(() => [0, -1.94, -3.36].map(offset => {
+    const p = bogdanAxis.sample(12.36, offset);
+    return walkable(p.x, p.z);
+  }));
+  expect(bay, 'У дома № 4 дорога и тротуар за припаркованной машиной проходимы').toEqual([true, false, true]);
+  const street = await page.evaluate(() => parkLeninApproach.map(([x, z]) => ({ x, z })));
+  await walkTo(page, street[1]);
+  await walkTo(page, street[0]); // Start this walk at the actual Lenin Street intersection.
+  for (const point of street.slice(1)) await walkTo(page, point);
+  const extension = await page.evaluate(() => bogdanToThirteen.map(([x, z]) => ({ x, z })));
+  for (const point of extension.slice(1)) await walkTo(page, point);
+  const end = await player(page);
+  expect(Math.hypot(end.x - extension.at(-1).x, end.z - extension.at(-1).z)).toBeLessThan(.42);
+  for (const point of extension.slice(0, -1).reverse()) await walkTo(page, point);
+  const toPark = await page.evaluate(() => parkWaterLink.walk.slice(1).map(([x, z]) => ({ x, z })));
+  for (const point of toPark) await walkTo(page, point);
+  const park = await player(page);
+  expect(Math.hypot(park.x - toPark.at(-1).x, park.z - toPark.at(-1).z)).toBeLessThan(.42);
+  const gates = await page.evaluate(() => {
+    const canCross = x => [-.4, 0, .4].every(z => {
+      const p = doorView(parkGatePlot, x, z);
+      return walkable(p.x, p.z);
+    });
+    return { closedCentre: canCross(0), bridgeWicket: canCross(parkGateWicketX) };
+  });
+  expect(gates).toEqual({ closedCentre: false, bridgeWicket: true });
+  const alley = await page.evaluate(() => {
+    const start = entranceAlley.point(.1);
+    const level = parkGround(start.x, start.z);
+    for (let d = .1; d < entranceAlley.length; d += .25) {
+      const p = entranceAlley.point(d);
+      if (Math.abs(parkGround(p.x, p.z) - level) > .005 || !walkable(p.x, p.z)) return { blockedAt: d };
+    }
+    return { bench: entranceAlley.point(12) };
+  });
+  expect(alley.blockedAt).toBeUndefined();
+  await walkTo(page, alley.bench);
+  await walkTo(page, toPark.at(-1));
+  for (const point of toPark.slice(-3, -1).reverse()) await walkTo(page, point);
+  const blocked = await page.evaluate(() => {
+    for (let m = avenueLength - 18; m < avenueLength; m += .2) {
+      const { x, z } = leninSidewalk(m, 1);
+      if (!walkable(x, z)) return { x, z, m };
+    }
+    return null;
+  });
+  expect(blocked, 'Тротуар на подходе к музейному кольцу свободен').toBeNull();
+
+  for (const id of ['bogdanSquare', 'bogdan13']) {
+    await game.place(id);
+    const arrived = await page.evaluate(id => {
+      const stop = stops.find(place => place.id === id);
+      return Math.hypot(hero.position.x - stop.x, hero.position.z - stop.z) < .3
+        && walkable(hero.position.x, hero.position.z);
+    }, id);
+    expect(arrived, id).toBe(true);
+  }
+});
+
+test('пройти от Свободы по Ленина к ступеням «Айсберга»', async ({ game, page }) => {
+  await game.open();
+  await game.place('leninFreedom');
+  const route = await page.evaluate(() => {
+    const avenue = [71, 76, 82, 88, 92].map(m => leninAt(m));
+    return [...avenue, ...icebergWalk.map(([x, z]) => ({ x, z })), doorView(icebergDoor, 0, .51)];
+  });
+  for (const point of route) await walkTo(page, point);
+  const position = await player(page);
+  expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);
+});
+
+test('пройти от остановки у «Космоса» до кинотеатра, киоска и следующего перехода', async ({ game, page }) => {
+  await game.open();
+  await game.place('leninKosmos');
+  const route = await page.evaluate(() => [
+    leninAt(91.4, .1), doorView(kosmosPlazaSite, 5.50, 5.29), doorView(kosmosFront, -.65, 3.60),
+    doorView(kosmosFront, -.65, .56), doorView(kosmosFront, -.65, 3.17),
+    doorView(kosmosPlazaSite, 4.50, 5.29), doorView(kosmosPlazaSite, -3.39, 5.29),
+    doorView(kosmosPlazaSite, -3.39, 3.17), doorView(kosmosPlazaSite, -3.39, 2.17),
+    doorView(kosmosPlazaSite, -3.83, 2.99), leninAt(103, 3.30), leninAt(bogdanCrossingM, 3.10),
+    leninAt(bogdanCrossingM, -3.84 * leninProfileFactor(bogdanCrossingM)),
+    leninAt(112, -3.84 * leninProfileFactor(112)),
+  ]);
+  for (const point of route) await walkTo(page, point);
+  const position = await player(page);
+  expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);
+});
+
+test('с Богдана через зебру к серому фасаду и дальше по Ленина', async ({ game, page }) => {
+  await game.open();
+  await game.place('leninBogdan');
+  const view = await page.evaluate(() => {
+    const p = bogdanAxis.sample(7);
+    hero.position.set(p.x,parkGround(p.x,p.z),p.z);
+    yaw = Math.atan2(p.dx,p.dz);
+    hero.rotation.y = yaw+Math.PI;
+    pitch=.06; zoom=3; dirty=true;
+    updateCamera(); camera.updateMatrixWorld();
+    return [schoolFourFront,kosmosFront].map(site=>V(site.x,1.9,site.z).project(camera).x);
+  });
+  expect(Math.abs(view[0])).toBeLessThan(.10);
+  expect(view[1]).toBeGreaterThan(view[0]+.3);
+  await game.screenshot('school-ahead-cinema-right');
+  const route = await page.evaluate(() => {
+    const m = bogdanCrossingM, b = bogdanAxis.sample(7, 0), mouth = bogdanAxis.sample(1.0, 0);
+    return [b, mouth, leninAt(m, -.9), leninAt(m, 2.45), leninAt(m, 6.53),
+      leninAt(m, 7.84), leninAt(m, 5.91), leninAt(111.15, 5.91),
+      leninAt(112.6, 3.75), leninAt(114.9, 3.5), leninAt(117.1, 2.70),
+      leninAt(120.5, 1.12), leninAt(125.1, 1.12), leninAt(131.5, .82), leninAt(137.0, .82)];
+  });
+  const garden = await page.evaluate(() =>
+    [-1.12, 0, 1.12].map(offset => {
+      const p = leninAt(bogdanCrossingM + offset, 6.51);
+      return walkable(p.x, p.z);
+    }));
+  expect(garden).toEqual([false, true, false]);
+  for (const point of route) await walkTo(page, point);
+  const position = await player(page);
+  expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);
+});
+
+test('панорамы загружаются при открытии из атласа', async ({ game, page }) => {
+  const requests = [];
+  await page.route('https://www.google.com/maps/embed?**', route => {
+    requests.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: '<html lang="ru"></html>' });
+  });
+  await game.open();
+  await page.locator('#open').click();
+  await page.locator('#showAtlas').click();
+  const frame = page.locator('#streetArchive iframe');
+  expect(await frame.getAttribute('src')).toBeNull();
+  expect(requests).toHaveLength(0);
+  await page.locator('#streetArchive summary').click();
+  await expect.poll(() => requests.length).toBe(1);
+  const place = page.locator('#archivePlace');
+  for (const label of ['Богдана Хмельницкого, 5', 'У площади «на Богдана», дом № 9', 'У музея на Ленина, 93']) {
+    await place.selectOption({ label });
+    const id = await place.locator('option:checked').getAttribute('data-pano');
+    await expect.poll(() => requests.at(-1)).toContain(id);
+    await expect(page.locator('#archiveLink')).toHaveAttribute('href', new RegExp(id));
+  }
+  await page.locator('#listPlaces').click();
+  await expect(frame).not.toHaveAttribute('src', /.+/);
+});
+
+test('найти храм Масловой Пристани в атласе и подойти ко двору', async ({ game, page }) => {
+  await game.open();
+  await game.place('maslovaChurch', {
+    query: 'Маслова Пристань',
+    address: 'Архивный вид · сентябрь 2017 года',
+  });
+  await expect(page.locator('#loc')).toHaveText('Маслова Пристань · храм Михаила Архангела');
+  await game.screenshot('maslova-church');
+  const start = await player(page);
+  await walkTo(page, { x: start.x, z: start.z - 3 });
+  expect((await player(page)).z).toBeLessThan(start.z - 2);
+  const surfaces = await page.evaluate(() => ({
+    wall: walkable(2096, -450),
+    fence: walkable(2096, -441),
+    gate: walkable(2102, -441),
+  }));
+  expect(surfaces).toEqual({ wall: false, fence: false, gate: true });
+  await game.place('artsSchool');
+  await expect(page.locator('#loc')).toHaveText('Детская школа искусств');
+});
+
+test('войти в Ржавец из атласа и пройти от грунтовой улицы к трассе', async ({ game, page }) => {
+  await game.open();
+  await game.place('rzhavets', {
+    query: 'Ржавец грунтовая',
+    address: 'Грунтовая улица у садов · по панораме 2013 года',
+  });
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  await game.screenshot('rzhavets-lane');
+  const lane = await player(page);
+  const road = await page.evaluate(() => {
+    const pin = belgorodRoad.hamletStop, m = belgorodRoad.startX - pin.x;
+    return { x: pin.x, z: belgorodRoad.center(m) };
+  });
+  // The atlas destination and the drive share the same ground, including the grassy verge.
+  expect(lane.z - road.z).toBeGreaterThan(6);
+  await page.keyboard.down('Shift');
+  try {
+    await walkTo(page, road);
+  } finally {
+    await page.keyboard.up('Shift');
+  }
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+});
+
+// Step the regular driving simulation with its gas, steering and collision checks.
+async function ride(page, to, direction) {
+  return page.evaluate(({ to, direction }) => {
+    const road = belgorodRoad, root = bike.root;
+    const lane = road.hamletStop, laneOffset = lane.z - road.center(road.startX - lane.x);
+    for (let frame = 0; frame < 9000; frame++) {
+      const m = road.startX - root.position.x;
+      if ((m - to) * direction >= 0) return true;
+      const aim = m + direction * 3;
+      // Take the dirt lane on the outbound leg and the asphalt on the return.
+      const detour = direction>0 ? T.MathUtils.smoothstep(aim,520,560)*(1-T.MathUtils.smoothstep(aim,764,800)) : 0;
+      const divided = T.MathUtils.smoothstep(aim,232,272)*(1-T.MathUtils.smoothstep(aim,464,504));
+      const roadZ = road.center(aim) + divided*(direction>0 ? -1.6 : 8.9);
+      const heading = Math.atan2(-direction * 3, roadZ+laneOffset*detour-root.position.z);
+      const delta = Math.atan2(Math.sin(heading-root.rotation.y), Math.cos(heading-root.rotation.y));
+      driveBike(1/30, 1, clamp(-delta*2, -1, 1));
+    }
+    return false;
+  }, { to, direction });
+}
+
+test('одной поездкой от городского выезда до садов Ржавца', async ({ game, page }) => {
+  await game.open();
+  await game.place('rzhavetsRide');
+  const status = page.locator('#bikeStatus');
+  await expect(status).toContainText('Выезд из Шебекино');
+  expect(await ride(page, 118, 1)).toBe(true);
+  await expect(status).toContainText('Ржавец ·');
+  expect(await ride(page, 493, 1)).toBe(true);
+  await expect(status).toContainText('съезд налево');
+  expect(await ride(page, 596, 1)).toBe(true);
+  await expect(status).toContainText('Приехали · сады Ржавца');
+  await page.keyboard.press('KeyE');
+  await expect(status).toBeHidden();
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  await game.screenshot('rzhavets-trip-arrival');
+});
+
+test('проехать на Урале через Ржавец до Белгорода и вернуться через стык с картой v34', async ({ game, page }) => {
+  await game.open();
+  await game.place('belgorodRide', {
+    query: 'железнодорожного вокзала Белгорода',
+    address: 'До железнодорожного вокзала Белгорода · 2,53 км в игре · около 35–37 км по картам',
+  });
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  await expect(page.locator('#bikeStatus')).toContainText('от выезда 0,01 км');
+  await expect(page.locator('#worldAction')).toBeVisible();
+  const gauge = await page.locator('#bikeStatus').boundingBox();
+  const action = await page.locator('#worldAction').boundingBox();
+  expect(gauge.y + gauge.height).toBeLessThanOrEqual(action.y);
+  await game.screenshot('road-departure');
+  const {museumAt,length}=await page.evaluate(()=>({museumAt:belgorodRoad.museumAt,length:belgorodRoad.length}));
+  expect(await ride(page, 116, 1)).toBe(true);
+  await game.screenshot('birch-verge-outbound');
+  expect(await ride(page, 302, 1)).toBe(true);
+  const median = await page.evaluate(() => {
+    const r=belgorodRoad,m=312,x=r.startX-m,z=r.center(m);
+    return {driveAcross:bikeFits(x,z+3.79,-Math.PI/2),farLane:bikeFits(x,z+8.9,Math.PI/2)};
+  });
+  expect(median).toEqual({driveAcross:false,farLane:true});
+  await game.screenshot('divided-road-september');
+  expect(await ride(page, 598, 1)).toBe(true);
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  expect(await page.evaluate(() => {
+    const p = bike.root.position;
+    return p.z - belgorodRoad.center(belgorodRoad.startX-p.x);
+  })).toBeGreaterThan(10);
+  await game.screenshot('rzhavets-outbound');
+  expect(await ride(page, museumAt-18, 1)).toBe(true);
+  await expect(page.locator('#loc')).toContainText('художественный музей');
+  await game.screenshot('art-museum-outbound');
+  expect(await ride(page, length-25, 1)).toBe(true);
+  await expect(page.locator('#bikeStatus')).toContainText(/от выезда 2,5[0-3] км/);
+  await expect(page.locator('#loc')).toHaveText('Белгород · железнодорожный вокзал');
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#bikeStatus')).toBeHidden();
+  await game.screenshot('belgorod-arrival');
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  // Turn in the widened forecourt under power.
+  await page.evaluate(() => {
+    driver.speed=0;
+    const target=bike.root.rotation.y+Math.PI;
+    for(let i=0;i<600 && bike.root.rotation.y<target;i++) driveBike(1/60,1,-1);
+  });
+  expect(await ride(page, museumAt+18, -1)).toBe(true);
+  await expect(page.locator('#bikeStatus')).toContainText(/от выезда 2,[23]\d км/);
+  await expect(page.locator('#loc')).toContainText('художественный музей');
+  await game.screenshot('art-museum-inbound');
+  expect(await ride(page, 740, -1)).toBe(true);
+  await expect(page.locator('#loc')).toHaveText('Хутор Ржавец');
+  expect(await ride(page, -2, -1)).toBe(true);
+  await expect(page.locator('#bikeStatus')).not.toContainText('от выезда');
+});
+
+test('вечерний концерт Юрия Хоя на площади Химиков', async ({ game, page, isMobile }) => {
+  await game.open();
+  await game.place('hoy', { query: 'Юрий Хой', address: 'Площадь Химиков · вечером звучит «Лирика»' });
+  const click = locator => isMobile ? locator.tap() : locator.click();
+  const playing = () => page.evaluate(() => !bardSong.paused && bardSong.currentTime > .1 && bardMix > .3);
+  const scene = await page.evaluate(() => ({
+    soloist: yuriHoy.root.visible && !minstrel.root.visible,
+    listeners: audience.filter(a => {
+      const towards = new T.Vector3(bardSpot.x-a.group.position.x, 0, bardSpot.z-a.group.position.z).normalize();
+      return a.group.getWorldDirection(new T.Vector3()).dot(towards) > .98;
+    }).length,
+    file: bardSong.getAttribute('src'),
+  }));
+  expect(scene).toEqual({ soloist: true, listeners: 7, file: 'assets/lirika.m4a' });
+  await expect.poll(playing).toBe(true);
+  await expect(page.locator('#nowPlaying')).toContainText('Юрий Хой · «Лирика»');
+  await expect.poll(() => page.evaluate(() => audience.filter(a => {
+    const p = a.group.position.clone();
+    p.y += 1.4;
+    p.project(camera);
+    return Math.abs(p.x) < .96 && Math.abs(p.y) < .9 && p.z > -1 && p.z < 1;
+  }).length)).toBeGreaterThanOrEqual(2);
+  await game.screenshot('yuri-hoy-evening');
+  await click(page.locator('#music'));
+  await expect.poll(() => page.evaluate(() => bardSong.paused && bardMix === 0)).toBe(true);
+  await click(page.locator('#music'));
+  await expect.poll(playing).toBe(true);
+  await click(page.locator('#timeOfDay'));
+  await expect.poll(() => page.evaluate(() => minstrel.root.visible && !yuriHoy.root.visible && bardSong.getAttribute('src') === 'assets/bard.wav')).toBe(true);
+  await click(page.locator('#timeOfDay'));
+  await expect.poll(playing).toBe(true);
+  await game.place('leninBogdan');
+  await expect.poll(() => page.evaluate(() => bardSong.paused && bardMix === 0)).toBe(true);
+});
+
 test('автономный HTML открывается без сети и реагирует на E', async ({ game, page }) => {
   await page.route(/^https?:\/\//, route => route.abort());
   await game.open(standalone);
@@ -141,4 +513,63 @@ test('автономный HTML открывается без сети и реа
   await expectCafe(page, true);
   await page.keyboard.press('KeyE');
   await expectCafe(page, false);
+  await game.place('hoy');
+  expect(await page.evaluate(() => bardSong.dataset.eveningSrc.startsWith('data:audio/mp4;base64,'))).toBe(true);
+  await expect.poll(() => page.evaluate(() => /^(data:audio\/mp4|file:)/.test(bardSong.currentSrc) &&
+    Math.abs(bardSong.duration-260.32) < 1 && bardSong.currentTime > .1 && !bardSong.paused)).toBe(true);
+});
+
+test('Урал проходит узкий зазор и объезжает припаркованный седан у дома № 4', async ({ game, page }) => {
+  await game.open();
+  await game.place('motorbike');
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  const result = await page.evaluate(() => {
+    const p = bogdanAxis.sample(9, .18);
+    const heading = Math.atan2(p.dx, p.dz);
+    const root = bike.root;
+    root.position.set(p.x, parkGround(p.x,p.z), p.z);
+    root.rotation.y = heading;
+    yaw = heading + Math.PI;
+    for (let i=0; i<85; i++) driveBike(1/60,1,0);
+    const progress = (root.position.x-p.x)*p.dx + (root.position.z-p.z)*p.dz;
+    const sedan = bogdanAxis.sample(12.36,-1.94);
+    const hitsSedan = !bikeFits(sedan.x,sedan.z,heading);
+    const parked = bogdanAxis.sample(12.36,.18);
+    root.position.set(parked.x,parkGround(parked.x,parked.z),parked.z);
+    driver.speed=0; poseRider(); updateCamera(); dirty=true;
+    return { progress, hitsSedan };
+  });
+  expect(result.progress).toBeGreaterThan(5);
+  expect(result.hitsSedan).toBe(true);
+  await game.screenshot('ural-by-bogdan-sedan');
+  const gaps = await page.evaluate(() => {
+    const start=bogdanAxis.sample(8,.20);
+    const heading=Math.atan2(start.dx,start.dz);
+    const results=[];
+    // Parallel barriers along the real street. First allow 2 cm at each side,
+    // then move the sidecar wall 4 cm inside the visible outer mudguard.
+    for(const clearance of [.02,-.04]){
+      const added=[];
+      for(const offset of [-.50-.02,1.33+clearance]){
+        const mid=bikePoint(start.x,start.z,heading,offset+Math.sign(offset)*.05,3);
+        const b={x:mid.x,z:mid.z,w:3,d:3,localWidth:.05*streetMetre,localDepth:1.75,
+          plotCos:Math.cos(heading),plotSin:Math.sin(heading)};
+        for(let i=Math.floor((b.x-3)/8);i<=Math.floor((b.x+3)/8);i++)
+          for(let j=Math.floor((b.z-3)/8);j<=Math.floor((b.z+3)/8);j++){
+            const k=cellIndex(i,j);
+            if(!cells.has(k))cells.set(k,[]);
+            cells.get(k).push(b);added.push([cells.get(k),b]);
+          }
+      }
+      bike.root.position.set(start.x-1.6*start.dx,.15,start.z-1.6*start.dz);
+      bike.root.rotation.y=heading; driver.speed=0;driver.steer=0;
+      for(let i=0;i<100;i++)driveBike(1/60,1,0);
+      results.push((bike.root.position.x-start.x)*start.dx+(bike.root.position.z-start.z)*start.dz);
+      for(const [cell,b] of added)cell.splice(cell.indexOf(b),1);
+    }
+    return results;
+  });
+  expect(gaps[0]).toBeGreaterThan(4);
+  expect(gaps[1]).toBeLessThan(1);
 });
