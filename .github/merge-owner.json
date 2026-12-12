@@ -1,0 +1,1 @@
+{"name":"Выпуск изменений в main владельцем","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["refs/heads/main"],"exclude":[]}},"bypass_actors":[{"actor_type":"RepositoryRole","actor_id":5,"bypass_mode":"pull_request"}],"rules":[{"type":"update"}]}
