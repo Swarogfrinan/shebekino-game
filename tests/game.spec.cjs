@@ -573,3 +573,40 @@ test('Урал проходит узкий зазор и объезжает пр
   expect(gaps[0]).toBeGreaterThan(4);
   expect(gaps[1]).toBeLessThan(1);
 });
+
+test('от мостика через правую калитку до поляны Димончика', async ({ game, page }) => {
+  await game.open();
+  await game.place('forestGate');
+  const route = await page.evaluate(() => [
+    ...parkWaterLink.walk.slice(2).map(([x, z]) => ({ x, z })),
+    ...gladeWaymarksPath.slice(1).map(([x, z]) => forestToCity(x, z)),
+  ]);
+  for (const point of route.slice(0, 4)) await walkTo(page, point);
+  await walkTo(page, await page.evaluate(() => entranceAlley.point(17)));
+  await game.screenshot('park-turn');
+  for (const point of route.slice(4)) await walkTo(page, point);
+  expect(await page.evaluate(() => Math.hypot(hero.position.x - grove.x, hero.position.z - grove.z))).toBeLessThan(.42);
+  await game.screenshot('glade');
+});
+
+test('Кирова от Московской до 50 лет Октября проходима в обе стороны', async ({ game, page }) => {
+  await game.open();
+  await game.place('kirovStreet');
+  const blocked = await page.evaluate(() => {
+    const { axis, width, walk } = civicRoadById.get('60082797');
+    const hits = [];
+    for (let m = 0; m < axis.length; m += .125) {
+      for (const side of [-1, 0, 1]) {
+        // Allow a slight detour within a pavement at a projecting corner.
+        const offsets = side ? [.5, .25, .75].map(t => side * (width + walk * t)) : [0];
+        if (!offsets.some(offset => {
+          const p = axis.sample(m, offset);
+          return walkable(p.x, p.z);
+        })) hits.push({ m, side });
+      }
+    }
+    return hits;
+  });
+  expect(blocked).toEqual([]);
+  await game.screenshot('kirova-street');
+});
