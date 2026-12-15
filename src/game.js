@@ -12382,9 +12382,7 @@ function drawMuseumDistrictRibbon(road,left,right,y,material,isSidewalk=false,ab
   const i=positions.length/3;
   for(const off of [left,right]){
    const p=lanePoint(m,off);
-   // The old Moscow forecourt crosses the first block of Kirova.
-   const lift=road.id==='60082797'?.046*(1-T.MathUtils.smoothstep(m,34,40)):0;
-   positions.push(p.x,absolute?y:y+gradeAt(road,p.x,p.z)+lift,p.z);
+   positions.push(p.x,absolute?y:y+gradeAt(road,p.x,p.z),p.z);
    if(road.id==='270221510')uv.push(m/2.25,(off-left)/(right-left));
    else uv.push(off/3.5,m/3.5)
   }
@@ -17385,6 +17383,9 @@ function civicRoadGrade(road,x,z){
  if(road.bridge)return civicBridgeGrade(x,z);
  const alleyGap=entranceAlley.distance(x,z);
  const grade=civicGrade(x,z),base=T.MathUtils.lerp(Math.min(grade,.035),grade,T.MathUtils.smoothstep(alleyGap,10,15));
+ // Overlapping legacy paths at Moskovskaya and Lugovaya sit above the old asphalt.
+ // Use the same height for the renderer, crossings, kerbs and player.
+ if(road.id==='60082797')return base+.046;
  if(road.id==='270221510'){
   const [gateX,gateZ,gateY]=parkWaterLink.walk.at(-1);
   const gap=Math.hypot(x-gateX,z-gateZ);
@@ -17573,7 +17574,7 @@ function drawKirovVerges(){
   for(let i=-5;i<=5;i++){
    if(!atLights&&i%2===0)continue;
    const q=axis.sample(m,i*.227);
-   const y=Math.max(grade(q)+(atLights?.229:.183),v34Streets.groundAt(q.x,q.z)??0);
+   const y=Math.max(grade(q)+.183,v34Streets.groundAt(q.x,q.z)??0);
    box(q.x,y+.006,q.z,1.12,.012,.215,i%2?'#f2eee0':'#e4b943',0,angle);
   }
   if(atLights)for(const side of [-1,1]){
@@ -17589,7 +17590,7 @@ function drawKirovVerges(){
    const p=axis.sample(m+.415,offset);
    if(crossings.some(c=>Math.abs(c-m-.415)<1)||junction(p,.46)||civicOccupied(p.x,p.z,.12))continue;
    const span=Math.hypot(b.x-a.x,b.z-a.z);
-   box(p.x,grade(p)+.155+.046*(1-T.MathUtils.smoothstep(m,34,40)),p.z,span,.084,.064,'#afa99c',0,Math.atan2(a.z-b.z,b.x-a.x),
+   box(p.x,grade(p)+.155,p.z,span,.084,.064,'#afa99c',0,Math.atan2(a.z-b.z,b.x-a.x),
     Math.atan2(grade(b)-grade(a),span));
   }
  }
