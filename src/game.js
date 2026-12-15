@@ -16494,6 +16494,12 @@ function drawKirovIceberg(building, y) {
       const u = .283 + i * .109;
       entry(tint, u, .549, .099, .308);
       entry('#a7cdd249', u, .562, .099, .079);
+      // Reflections of the opposite windows and the lit strip inside the shop.
+      for (let pane = 0; pane < 3; pane++) {
+        entry('#c6dce429', u + .006 + pane * .031, .578, .022, .046);
+      }
+      entry('#fff4ce99', u + .009, .559, .081, .006);
+      entry('#b6d6de48', u, .786, .099, .009);
       entry('#151f2a4d', u, .760, .099, .089);
     }
     for (const u of [.431, .539]) {
@@ -16658,6 +16664,22 @@ function drawKirovIceberg(building, y) {
   slab(0, 0, frontWidth, -.115, -.002, height.cornice, height.entry, height.entry, {
     top: swatches.coping, front: swatches.coping, side: swatches.coping, back: swatches.coping
   });
+
+  // Project the aluminium frames and handles from the same UV grid as the glazing.
+  function entryTrim(u, width, top, bottom, depth) {
+    const start = frontWidth * (u - width / 2);
+    const end = frontWidth * (u + width / 2);
+    const high = height.entry * (1 - top);
+    slab(0, start, end, 0, depth, height.entry * (1 - bottom), high, high, metal);
+  }
+  for (const u of [.278, .387, .496, .605, .714]) {
+    entryTrim(u, .009, .535, .85, .035);
+  }
+  entryTrim(.496, .45, .527, .548, .045);
+  entryTrim(.496, .47, .436, .454, .095);
+  for (const u of [.442, .55]) {
+    entryTrim(u, .006, .721, .777, .066);
+  }
 
   // The stairs and ramp have their own visual geometry outside the wall footprint.
   for (let step = 0; step < 5; step++) {
@@ -17383,8 +17405,16 @@ const icebergBase=districtHouseGround(civicQuarter.houses.find(b=>b.id==='201776
 function icebergYardGrade(x,z){
  const [u,v]=leninLocal(icebergDoor,x,z);
  const approach=Math.max(.211,civicGrade(x,z)+.201);
- const blend=T.MathUtils.smoothstep(Math.max(v,Math.abs(u)-2.4),.84,2.1);
- return T.MathUtils.lerp(icebergBase+.023,approach,blend);
+ // Keep both parking bays level. Meet the uphill path beyond the cars.
+ const apron=icebergBase+.023;
+ return T.MathUtils.lerp(apron,approach,T.MathUtils.smoothstep(v,2.4,3.8));
+}
+function icebergTerrain(x,z,grade){
+ if(Math.hypot(x-icebergDoor.x,z-icebergDoor.z)>9)return grade;
+ const [u,v]=leninLocal(icebergDoor,x,z);
+ // The surrounding terrain uses a coarse 3 m grid. Recess it beneath the steps.
+ const edge=Math.max(Math.abs(u)-3.15,-v,v-2.4);
+ return T.MathUtils.lerp(Math.min(grade,icebergBase-.08),grade,T.MathUtils.smoothstep(edge,.4,3.4));
 }
 function icebergWalkHeight(x,z){
  if(x< -106||x> -91||z< -102||z> -89)return null;
@@ -17402,12 +17432,33 @@ function drawIcebergApproach(){
   const material=mapped(texture).clone();material.side=T.DoubleSide;
   drawMuseumDistrictRibbon({axis:surveyedLine(path)},left,right,rise,material,false,false,graded,[]);
  };
- const yard=[0,1,2.1,3.25].map(v=>{const p=doorView(icebergDoor,0,v);return [p.x,p.z]});
+ const yard=[0,1,2.4,2.7,3,3.25].map(v=>{const p=doorView(icebergDoor,0,v);return [p.x,p.z]});
  ribbon(yard,-3.15,3.15,0,roadTex);
  ribbon(icebergWalk,-.47,.47,.018,leninPavers);
- for(const [u,color] of [[-2.04,'#735451'],[1.87,'#526a70']]){
-  const p=doorView(icebergDoor,u,1.16);
-  rotatePlot({...p,y:Math.max(icebergYardGrade(p.x,p.z),civicGrade(p.x,p.z)+.18),angle:icebergDoor.angle,scaleX:.38,scaleY:.38,scaleZ:.38},()=>moscowParkedCar(0,0,color,false,0));
+ const apron={...icebergDoor,y:icebergBase+.023};
+ rotatePlot(apron,()=>{
+  for(const side of [-1,1]){
+   const centre=side*2.08;
+   for(const edge of [-1,1]){
+    box(centre+edge*.94,.005,1.81,.033,.009,.97,'#e1ddc8');
+   }
+   box(centre,.005,1.33,1.91,.009,.033,'#e1ddc8');
+   // Low concrete troughs separate the parked cars from the foot of the stairs.
+   box(centre,.07,1.12,1.36,.14,.26,'#aaa595');
+   box(centre,.145,1.12,1.29,.018,.20,'#514635');
+   for(let i=0;i<13;i++){
+    const x=centre+(i-6)*.094;
+    const z=1.12+.043*Math.sin(i*4);
+    ball(x,.19,z,.09,.078,.082,'#587246');
+    ball(x,.25+.025*Math.cos(i),z,.051,.041,.046,i%4?'#c95448':'#f6cf85');
+   }
+   solid(centre,1.12,1.36,.26,.31,false);
+  }
+ });
+ for(const side of [-1,1]){
+  const p=doorView(icebergDoor,side*2.08,1.81);
+  rotatePlot({...p,y:apron.y,angle:icebergDoor.angle,scaleX:.38,scaleY:.38,scaleZ:.38},
+   ()=>moscowParkedCar(0,0,side<0?'#735451':'#526a70',false,0));
  }
 }
 function drawCivicQuarter(){
@@ -17418,7 +17469,7 @@ function drawCivicQuarter(){
   const streetGrade=T.MathUtils.lerp(Math.min(grade,.115),grade,T.MathUtils.smoothstep(gap,5.2,9));
   const alleyGap=entranceAlley.distance(x,z);
   if(alleyGap<15)return T.MathUtils.lerp(Math.min(streetGrade,.035),streetGrade,T.MathUtils.smoothstep(alleyGap,10,15));
-  if(x<-162||x>-133||z<-94||z>-60)return streetGrade;
+  if(x<-162||x>-133||z<-94||z>-60)return icebergTerrain(x,z,streetGrade);
   const footpathGap=townLineGap(x,z,parkWaterLink.walk);
   return T.MathUtils.lerp(Math.min(streetGrade,.035),streetGrade,T.MathUtils.smoothstep(footpathGap,4.6,8));
  },
@@ -19869,7 +19920,10 @@ function updateCamera(){
  const orbitLength=back;
  if(shoulder&&back>.1&&riding?.kind!=='cafe'){offset.x+=shoulder*sideX/back;offset.z+=shoulder*sideZ/back}
  for(let step=.16;step<=back;step+=.16){let x=focus.x+offset.x*step,z=focus.z+offset.z*step,y=focus.y+offset.y*step;if((y<3.25&&cafeDoorBlocks(x,z,.13))||around(x,z).some(b=>b.blockCamera&&b.h+.19>y&&insideFootprint(b,x,z,.22))){back=Math.max(.12,step-.18);break}}
- hero.visible=!((indoor||district==='service'||district==='office'||district==='ice')&&back<(innerWidth/innerHeight<.9?1.85:1.12));
+ // A wall behind the player can push the camera inside the helmet outdoors too.
+ const enclosed=indoor||district==='service'||district==='office'||district==='ice';
+ const clearance=enclosed?(innerWidth/innerHeight<.9?1.85:1.12):heroScale*1.65;
+ hero.visible=back>=clearance;
  eye.copy(focus).addScaledVector(offset,back);camera.position.copy(eye);camera.lookAt(p.x-Math.sin(yaw)*(inspecting?0:3),(inspecting?.99:1.46)*heroScale+p.y+(back+(inspecting?0:3))*Math.tan(lookUp),p.z-Math.cos(yaw)*(inspecting?0:3));if(riding?.kind==='cafe')camera.lookAt(p.x-.37,1.44,p.z);
  else if(interiorView){const pan=shoulder*Math.min(1,back/orbitLength);
   camera.lookAt(p.x-2.7*Math.sin(yaw)+pan*sideX,1.52+p.y+lookUp*3,p.z-2.7*Math.cos(yaw)+pan*sideZ)}
