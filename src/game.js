@@ -951,7 +951,7 @@ function apartment(x,z,w,floors,shade){let h=floors*2.75+.7,d=9,front=z+d/2;box(
 const apartmentLots=[
  {x:5,z:-59,w:42,floors:5,shade:'#d3c6ac',ends:true,rear:true,frontVariant:0},
  {x:57,z:-54,w:34,floors:4,shade:'#cdbaa1',ends:true,rear:true,frontVariant:2},
- {x:-47.8,z:-55,w:39,floors:5,shade:'#dbcdb6',ends:true,rear:true,frontVariant:1},
+ {x:-53.3,z:-55,w:28,floors:5,shade:'#dbcdb6',ends:true,rear:true,frontVariant:1},
  {x:89,z:-29,w:25,floors:4,shade:'#d5c7af',ends:true,rear:false,frontVariant:0},
  {x:-53,z:57,w:25,floors:4,shade:'#d4bd9e',ends:false,rear:false},
 ];
@@ -1050,6 +1050,13 @@ const cafeOuterDoor=moscowQuarter.entrance;
 const cafeOuterArrival=moscowQuarter.cafe;
 const flameSite={x:moscowQuarter.flame[0],z:moscowQuarter.flame[1]};
 let moscowFlameSurface=null;
+const gloryAlley=kirovQuarter.roads.find(r=>r.id==='160468989');
+function onGloryAlley(x,z,margin=0){
+ return x>=-178&&x<=-133&&z>=-145&&z<=-117&&townLineGap(x,z,gloryAlley.route)<=gloryAlley.width+margin;
+}
+function gloryPaving(x,z){
+ return civicRoadGrade(gloryAlley,x,z)+civicPavementHeight(gloryAlley);
+}
 function westMoscowWidthFactor(x){
  const central=T.MathUtils.smoothstep(-x,105,117)*(1-T.MathUtils.smoothstep(-x,140,165));
  const avenue=T.MathUtils.smoothstep(-x,113,144);
@@ -1544,6 +1551,7 @@ function drawShebekinoFlame(site, heightAt) {
     shape(edging, '#9a7165', 0, 0, 0, 1, 1, 1);
   }
 
+  const walls = [];
   function drawWall() {
     const panelWidth = .55;
     function capLine(points) {
@@ -1565,6 +1573,7 @@ function drawShebekinoFlame(site, heightAt) {
         const uv = block.getAttribute('uv');
         for (let j = 0; j < uv.count; j++) uv.setXY(j, .5 + uv.getX(j) * .50, .1 + uv.getY(j) * .54);
         shape(block, granite, x, 0, z, 1, 1, 1, 0, yaw);
+        walls.push({ center: world(x, z), yaw, length, height: Math.max(top0, top1) });
         const count = Math.max(1, Math.round(length / panelWidth));
         for (let k = 0; k < count; k++) {
           const t = (k + .5) / count;
@@ -1837,7 +1846,13 @@ function drawShebekinoFlame(site, heightAt) {
     wreath(-.80);
     wreath(.80);
     drawFire();
+    solid(0, 0, .65, .65, .53, false);
+    for (const x of [-.8, .8]) solid(x, plinthZ + .95, .55, .32, .82, false);
   });
+  // Register each segment in world space: nested rotatePlot resets the collision angle.
+  for (const { center: [x, z], yaw, length, height } of walls) {
+    rotatePlot({ x, z, y: base, angle: angle + yaw }, () => solid(0, 0, length, .25, height, false));
+  }
 
   const light = new T.PointLight('#ff9c4a', 1.35, 2.65, 2);
   light.position.set(site.x, base + .28, site.z);
@@ -4008,28 +4023,29 @@ placeSideFacade(serenaSite,()=>{
 
 // Keep the forecourt fixed. Both entrances face it, with the school on the Bogdan street axis.
 const kosmosPlazaSite=plot(97.9,8.35),kosmosLevel=.53;
-const schoolFourWidth=6.4;
+const schoolFourWidth=6.4,schoolWallHeight=3.35;
+const schoolEave=kosmosLevel+schoolWallHeight,icebergScaleY=2.12;
 function forecourtSite(u,v){return {...doorView(kosmosPlazaSite,u,v),angle:kosmosPlazaSite.angle}}
-const schoolFourFront=forecourtSite(1,-.22),kosmosFront=forecourtSite(7.7,0);
+const schoolFourFront=forecourtSite(.98,.36),kosmosFront=forecourtSite(7.7,0);
 function drawSurveyedSchool(){
  // Fit the existing wing plan to the street facade. Its first edge is the frontage.
  const [a,b]=riverSurvey.school,span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  const ux=(b[0]-a[0])/span,uz=(b[1]-a[1])/span;
  const outline=riverSurvey.school.map(([x,z])=>{
   const dx=x-a[0],dz=z-a[1];
-  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.204*(-dx*uz+dz*ux));
+  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.238*(-dx*uz+dz*ux));
   return [p.x,p.z]
  });
  const outlineShape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
  const wall=texturedWall('#c6c8cf','stucco',2.75);
  const roof=mat('#577c99');
- const body=new T.ExtrudeGeometry(outlineShape,{depth:2.90,bevelEnabled:false});
+ const body=new T.ExtrudeGeometry(outlineShape,{depth:schoolEave-.037,bevelEnabled:false});
  body.clearGroups();
  shape(body,wall,0,.037,0,1,1,1,-Math.PI/2);
- shape(new T.ShapeGeometry(outlineShape),roof,0,2.944,0,1,1,1,-Math.PI/2);
+ shape(new T.ShapeGeometry(outlineShape),roof,0,schoolEave+.007,0,1,1,1,-Math.PI/2);
  const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
  const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;
- solid(x,z,Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),2.95);
+ solid(x,z,Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),schoolEave);
  solids.at(-1).outline=outline;
  for(let i=2;i<outline.length;i++){
   const [a,b]=outline[i-1],[u,v]=outline[i],len=Math.hypot(u-a,v-b);
@@ -4042,14 +4058,14 @@ function drawSurveyedSchool(){
    const courses=Math.max(2,Math.floor(len/1.26));
    for(let j=0;j<courses;j++){
     const xx=(j+.5)*len/courses-len/2;
-    for(const y of [.96,2.12]){
+    for(const y of [kosmosLevel+.83,kosmosLevel+2.46]){
      box(xx,y,.014,.67,1.05,.08,'#e1e3e3');
      pane(xx,y,.064,.53,.87,windowMats[3]);
      box(xx,y-.54,.069,.71,.043,.115,'#a8a9ab')
     }
    }
    box(0,.27,.008,len,.28,.09,'#868789');
-   box(0,2.86,.065,len+.06,.17,.14,'#68849c');
+   box(0,schoolEave-.04,.065,len+.06,.17,.14,'#68849c');
   });
  }
 }
@@ -7072,7 +7088,7 @@ rotateParkPlot(forestPlot,()=>{
  let seed=328951;const rng=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
  for(let i=0;i<3800;i++){const x=-222+300*rng(),z=-207+344*rng();if(!pointInPark(x,z)||Math.abs(x)<33&&Math.abs(z)<43||Math.hypot(x+38,z+53)<12||Math.hypot(x+41,z+83)<5||Math.hypot(x+55,z+30)<6||pathGap(x,z,parkTrails)<2.15)continue;
   const h=6+rng()*7,r=1.4+rng()*1.8,a=rng()*6.28;
-  const position=forestToCity(x,z);if(entranceAlley.distance(position.x,position.z)<8 || easternPathSurface(position.x,position.z)||drawShebekinoFlame.covers(flameSite,position.x,position.z))continue;
+  const position=forestToCity(x,z);if(entranceAlley.distance(position.x,position.z)<8 || easternPathSurface(position.x,position.z)||onGloryAlley(position.x,position.z,.68)||drawShebekinoFlame.covers(flameSite,position.x,position.z))continue;
   // Keep the new gate, both wickets and the bridge-side forecourt clear of pine trunks.
   const gateDX=position.x-parkGatePlot.x,gateDZ=position.z-parkGatePlot.z;
   const gateCos=Math.cos(parkGatePlot.angle),gateSin=Math.sin(parkGatePlot.angle);
@@ -7116,9 +7132,11 @@ rotatePlot(entranceAlley,()=>{
    const q=entranceAlley.point(d,off),local=cityToForest(q.x,q.z);
    if(pathGap(local.x,local.z,parkTrails)<1.9 || (d>10 && d<15 && off>0 && off<4))continue;
    const lean=(random()-.5)*.11;
+   // Consume the limb draw even when the trunk would pierce the memorial paving.
+   const limb=side*(.35+random()*.65);
+   if(onGloryAlley(q.x,q.z,.68)||drawShebekinoFlame.covers(flameSite,q.x,q.z))continue;
    cyl(off+Math.sin(lean)*h*.5,h*.5,d,r,h,trunk,0,-lean);
    const top=off+Math.sin(lean)*h;
-   const limb=side*(.35+random()*.65);
    beam(V(off+(top-off)*.61,h*.61,d),V(top+limb,h*.81,d+.39),r*.28,'#726557');
    for(let k=0;k<2;k++)shape(sheet,forestCrownMats[row%3],top,h-.85,d,4.35,4.20,1,0,row+k*Math.PI/2);
    solid(off,d,r*2,r*2,h,false);
@@ -7144,7 +7162,9 @@ rotatePlot(entranceAlley,()=>{
   for(let d=3+row*2.8;d<length-2;d+=5.75){
    const q=entranceAlley.point(d,offset),local=cityToForest(q.x,q.z);
    if(pathGap(local.x,local.z,parkTrails)<3.7)continue;
-   shape(sheet,standMat,offset,4.35,d,5.8,8.7,1,0,Math.PI/2+(random()-.5)*.24);
+   const angle=Math.PI/2+(random()-.5)*.24;
+   if(onGloryAlley(q.x,q.z,2.95))continue;
+   shape(sheet,standMat,offset,4.35,d,5.8,8.7,1,0,angle);
   }
  }
  // The blue notice is on the right verge.
@@ -7856,7 +7876,7 @@ function drawGladeFork(back){
  const fork=forestToCity(...path[2]);
  const turnAngle=Math.atan2(avenueTurn.x-fork.x,avenueTurn.z-fork.z)-turnBoard.angle;
  panel(rows.gate,'ИГРОВАЯ ТРОПА','Димончик',turnAngle);
- panel(rows.meeting,'МЕСТО ВСТРЕЧИ','Димончик',bearing([-38,-60],path[4]));
+ panel(rows.meeting,'МЕСТО ВСТРЕЧИ','Димончик',bearing([-41.5,-60],path[4]));
  // Both branches are displayed on the preserved board at the main fork.
  const f=rows.fork;
  g.fillStyle=green;g.fillRect(0,f,512,110);g.strokeStyle='#a1b297';g.lineWidth=2;g.strokeRect(4,f+4,504,102);
@@ -7894,7 +7914,7 @@ function drawGladeFork(back){
   return [p.x,turnBoard.y+1.96+h,p.z];
  }),1,rows.gate+1,510,108);
  face(-24-gladeForkMount.offset,-97-.099,gladeForkMount.height,3.23,.65,rows.fork);
- face(-38,-60-.099,1.96,3.23,.65,rows.meeting);
+ face(-41.5,-60-.099,1.96,3.23,.65,rows.meeting);
  // Heading changes and junction exits are marked on the existing paved surface.
  // Markings are thin enough to leave the stone bond visible.
  for(const s of [2.4,6.6,14.4,20.2,32,37,40,45,52,63,69,74,77,82.5,91.7,101,110.8,117.7,124.4,127.5,134]){
@@ -7915,7 +7935,7 @@ function drawGladeFork(back){
 for(const [x,z,there,back] of [
  [-24,-97,'← ХИМИК   |   ПОЛЯНА →','К ВОРОТАМ · АЙСБЕРГ'],
  [3,-34,'СТАДИОН «ХИМИК»','К ВОРОТАМ · АЙСБЕРГ'],
- [-38,-60,'ПОЛЯНА С ЭНТАМИ','К ВОРОТАМ · АЙСБЕРГ']
+ [-41.5,-60,'ПОЛЯНА С ЭНТАМИ','К ВОРОТАМ · АЙСБЕРГ']
 ]){
  const p=forestToCity(x,z);parkFingerpost(p.x,p.z,parkDoor.angle+Math.PI,there,back,true)
 }
@@ -8669,15 +8689,41 @@ const mappedHomes = (() => {
    strip(x,.105,y+.23,top-.14,.022,trim);
    strip(x,.028,y+.19,top-.08,.036,'#777f7e');
   }
+  if(len<.48)return;
+  // No. 18: pale brick with paired burnt-brick inserts and a painted basement.
+  if(block&&!compact){
+   strip(len/2,len,y+.015,y+.35,.024,'#894751');
+   strip(len/2,len,y+.35,y+.38,.029,'#ad7071');
+   for(let floor=0;floor<5;floor++){
+    for(let i=0;i<Math.round(len/1.53);i++){
+     const x=len*(i+.5)/Math.round(len/1.53),h=y+floor*storey+1.12;
+     strip(x,.19,h,h+.085,.014,'#b66f51');
+    }
+   }
+   if(short&&edge.nz>0){
+    const x=len*.68;
+    strip(x,.69,y+.035,y+.53,.06,'#69393d');
+    canopy(x,.85,y+.56,.29);
+    strip(x,.85,y+.52,y+.57,.293,'#31558b');
+   }
+  }
+  if(!block){
+   strip(len/2,len,y+.27,y+.315,.033,accent);
+   strip(len/2,len,top-.21,top-.155,.036,accent);
+   if(street&&len>1.3){
+    for(const x of [.15,len-.15])strip(x,.054,y+.32,top-.22,.03,trim);
+   }
+  }
   const stairs=block&&!short&&(compact?edge.nz>0:edge.nx<0);
-  const sections=block&&!short?(compact?2:4):1;
-  const bays=short?2:block?(stairs?4:5):Math.max(1,Math.round((len-.16)/.82));
+  // Numbered entrances on the address cards, evenly spaced within the OSM walls.
+  const sections=block&&!short?(compact?4:6):1;
+  const bays=short?2:block?(stairs?3:4):Math.max(1,Math.round((len-.22)/(street?.68:.88)));
   const pitch=(len-.16)/(sections*bays);
   for(let section=0;section<sections;section++){
    for(let j=0;j<bays;j++){
     const x=.08+(section*bays+j+.5)*pitch;
-    const entry=stairs&&j===2||!block&&!street&&len>1.25&&edge.nx*front.nx+edge.nz*front.nz<-.85&&j===0;
-    const width=Math.min(pitch*.61,block?.63:.48);
+    const entry=stairs&&j===1||!block&&!street&&len>1.25&&edge.nx*front.nx+edge.nz*front.nz<-.85&&j===0;
+    const width=Math.min(pitch*.61,block?.63:.43);
     if(entry){
      strip(x,.46,y+.04,y+1.16,.043,'#ffffff',block?slots.entry:slots.door);
      canopy(x,.62,y+1.21,.32);
@@ -8691,7 +8737,12 @@ const mappedHomes = (() => {
      strip(x,width+.044,sill-.026,sill+h+.026,.025,trim);
      strip(x,width,sill,sill+h,.038,'#ffffff',slot);
      strip(x,width+.064,sill-.032,sill,.051,block?'#bcbab1':accent);
-     if(!block)strip(x,width+.076,sill+h+.02,sill+h+.062,.048,accent);
+     if(!block){
+      strip(x,width+.076,sill+h+.02,sill+h+.062,.048,accent);
+      if(street&&pitch>width+.25){
+       for(const side of [-1,1])strip(x+side*(width/2+.065),.075,sill,sill+h,.041,accent);
+      }
+     }
      if(block&&!short&&!stairs&&row>0&&(j===1||j===3)){
       const w=Math.min(.87,pitch*.94),base=sill-.18;
       const closed=(section+row*3+j)%5<2;
@@ -8723,7 +8774,13 @@ const mappedHomes = (() => {
   const shed=!kirov&&!cottage&&levels===1&&!store&&(area<1.6||depth<.75);
   const block=levels>=3;
   if(kirov&&block)building={...building,wallMaterial:'brick',roof:'hipped',roofColor:'#999b9a',
-   wallColor:building.number==='20'?'#d0b99e':'#dcd6c5'};
+   wallColor:building.number==='20'?'#d0b99e':'#e4ded2'};
+  if(kirov&&cottage){
+   const narrow=depth<1.6;
+   building={...building,wallMaterial:narrow?'boards':seed%2?'plaster':'brick',
+    wallColor:(narrow?['#a6bab2','#b6c1cb','#ccbd9d']:['#e2d2b6','#dbc4a6','#d8cbb8'])[seed%3],
+    roof:narrow?'gabled':'hipped'};
+  }
   const style=shed?2:store?(seed%3===0?2:3):block?(seed%3===0?3:seed%2):seed%4;
   const [wallType,...tints]=walls[style];
   const wallColor=building.wallColor||tints[(seed>>>7)%tints.length],wallSlot=slots[building.wallMaterial||wallType];
@@ -8733,7 +8790,7 @@ const mappedHomes = (() => {
   let storey=1.48;
   if(shed)storey=1;
   else if(building.archivalFacade)storey=1.32;
-  else if(kirov)storey=block?1.26:1.35;
+  else if(kirov)storey=block?1.26:clamp(1.02+depth*.16,1.17,1.40);
   else if(store)storey=1.68;
   else if(block)storey=1.42;
   else if(levels===2)storey=1.53;
@@ -10122,7 +10179,7 @@ function kosmosKiosk(){
  solid(0,0,1.16,.78,1.54);
 }
 function drawSchoolFourFront(){
- const w=schoolFourWidth,d=1.05,h=2.60;
+ const w=schoolFourWidth,d=.75,h=schoolWallHeight;
  function elevation(bays){
   const W=bays*72,H=252;
   const skin=tex(W,H,(g)=>{
@@ -10148,15 +10205,15 @@ function drawSchoolFourFront(){
   return new T.MeshLambertMaterial({map:skin});
  }
  const front=elevation(12),end=elevation(4);
- rotatePlot({...schoolFourFront,y:.31},()=>{
+ rotatePlot({...schoolFourFront,y:kosmosLevel},()=>{
   // The school wing already supplies the wall and its collision outline.
   pane(0,h/2,.017,w,h,front);
   for(const s of [-1,1])pane(s*(w/2+.011),h/2,-d/2,d,h,end,s*Math.PI/2);
-  hippedRoof(w,d,h,.56,'#91958b');box(0,h-.01,-d/2,w+.15,.085,d+.16,'#c4c6bb');
+  hippedRoof(w,d,h,.56,'#577c99');box(0,h-.01,-d/2,w+.15,.085,d+.16,'#c4c6bb');
   // Narrow seams follow the front roof pitch, disappearing below the raised attic.
   for(let i=0;i<47;i++){
    const x=(i/46-.5)*w,reach=Math.min(1,(w/2+.15-Math.abs(x))/(d*.41));
-   beam(V(x,h+.018,.196),V(x,h+.56*reach,-d*.5*reach),.009,'#878b83');
+   beam(V(x,h+.018,.196),V(x,h+.56*reach,-d*.5*reach),.009,'#466986');
   }
   box(0,h+.15,-.065,2.82,.31,.16,'#b9b7a9');box(0,h+.31,-.064,2.90,.050,.19,'#9b9d92');
   for(let j=0;j<21;j++)box(Math.sin(j*19.7)*1.31,h+.07+(j%4)*.044,.019,.04+(j%3)*.035,.035,.01,'#a7a696');
@@ -16862,8 +16919,8 @@ function drawKirovIceberg(building, y) {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.computeVertexNormals();
   const material = new T.MeshStandardMaterial({ map, roughness: .88 });
-  shape(geometry, material, originX, y, originZ, 1, 2.45, 1);
-  return { top: y + height.vent*2.45 };
+  shape(geometry, material, originX, y, originZ, 1, icebergScaleY, 1);
+  return { top: y + height.vent*icebergScaleY };
 }
 
 // OSM 160468989, in source order from the Lenina approach to the Eternal Flame.
@@ -16939,6 +16996,7 @@ function drawKirovAlley(road, heightAt) {
         const ground = at(6.32, side * pedestalOffset);
         const base = heightAt(ground.x, ground.z) - y;
         const x = side * pedestalOffset;
+        box(x, base - .17, 0, .37, .31, .37, concrete);
         shape(plinth, concrete, x, base + .085, 0, .27, .23, .265);
         box(x, base + .103, .160, .190, .059, .012, '#344448', -.30);
         solid(x, 0, .38, .37, base + .20, false);
@@ -16989,6 +17047,9 @@ function drawKirovAlley(road, heightAt) {
     tile.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     tile.setIndex([0, 1, 2, 0, 2, 3]);
     tile.computeVertexNormals();
+    const center = at(station, offset);
+    rotatePlot({ x: center.x, z: center.z, y: heightAt(center.x, center.z), angle: Math.atan2(-center.dz, center.dx) },
+      () => box(0, -.20, 0, .56, .40, .37, concrete));
     shape(tile, pavers, 0, 0, 0, 1, 1, 1);
   }
 
@@ -17018,7 +17079,7 @@ function drawKirovAlley(road, heightAt) {
   function drawLamp(station, side) {
     const p = at(station, side * (halfWidth + .40));
     rotatePlot({ x: p.x, z: p.z, y: heightAt(p.x, p.z), angle: Math.atan2(-side * p.nx, -side * p.nz) }, () => {
-      box(0, .080, 0, .056, .163, .054, darkSteel);
+      box(0, -.09, 0, .056, .503, .054, darkSteel);
       box(0, .470, 0, .024, .94, .024, darkSteel);
       shape(lampArm, darkSteel, 0, 0, 0, 1, 1, 1);
       shape(lampGlobe, warmLight, 0, .967, .185, 1, 1, 1);
@@ -17031,7 +17092,7 @@ function drawKirovAlley(road, heightAt) {
     const p = at(station, side * (halfWidth + .139));
     const angle = Math.atan2(-p.dz, p.dx);
     rotatePlot({ x: p.x, z: p.z, y: heightAt(p.x, p.z), angle }, () => {
-      box(0, .018, 0, .246, .039, .179, '#a4aaa2');
+      box(0, -.152, 0, .246, .379, .179, '#a4aaa2');
       box(0, .059, 0, .255, .070, .187, '#e0dfd4');
       box(0, .092, 0, .268, .028, .204, '#eceade');
       box(0, .108, 0, .222, .010, .153, '#555949');
@@ -17076,7 +17137,7 @@ function drawKirovSquareMemorials(){
   const highlighted=new T.MeshStandardMaterial({color:'#897250',metalness:.24,roughness:.69});
   const seam='#594a3a',granite='#684939';
   rotatePlot({x,z,y,angle:1.45},()=>{
-   box(0,.049,0,1.30,.098,1.05,'#66584c');
+   box(0,-.026,0,1.30,.248,1.05,'#66584c');
    box(0,.294,0,.79,.43,.65,granite);
    box(0,.518,0,.84,.042,.70,'#724d3e');
    box(0,.608,0,.75,.146,.64,granite);
@@ -17121,12 +17182,12 @@ function drawKirovSquareMemorials(){
   const [x,z]=stone.at,y=civicGrade(x,z)+.181;
   rotatePlot({x,z,y,angle:2.96},()=>{
    const base='#60544d',slab='#564c47';
-   box(0,.05,.111,2.52,.1,.79,base);
+   box(0,-.025,.166,2.52,.25,.90,base);
    for(const k of [-1,0,1]){
     const rise=k===0?1.06:.83;
     box(k*.71,rise*.5+.09,0,.674,rise,.180,slab);
     box(k*.71,rise+.104,0,.684,.035,.191,'#77635b');
-    box(k*.71,.244,.433,.663,.123,.36,'#877266');
+    box(k*.71,.195,.433,.663,.221,.36,'#877266');
     box(k*.71,.309,.434,.580,.019,.286,'#766553');
     for(let i=0;i<5;i++){
      const a=k*.71+Math.sin(k+i*2.15)*.231,b=.434+Math.cos(i*2.18)*.118,flower=i%2?'#a95b50':'#c48167';
@@ -17135,7 +17196,7 @@ function drawKirovSquareMemorials(){
     }
    }
    faceSign(0,.722,.096,.610,.24,'ПАМЯТИ ЗЕМЛЯКОВ','#564c47','#cdbb9e');
-   solid(0,.111,2.52,.79,1.16,false);
+   solid(0,.166,2.52,.90,1.18,false);
   });
  }
 }
@@ -17262,7 +17323,7 @@ const moscowV33 = (() => {
   }
  }
  return {
-  surfaceAt,drivingAt,draw,mapLine,
+  surfaceAt,drivingAt,draw,mapLine,profile,
   streetAt:(x,z)=>surfaceAt(x,z)!==null?street:null
  };
 })();
@@ -17340,8 +17401,17 @@ civicQuarter.grid=kirovQuarter.grid;
 civicQuarter.roads=civicQuarter.roads.filter(r=>!kirovRoadIds.has(r.id)).concat(kirovQuarter.roads);
 civicQuarter.houses.push(...kirovLots);
 civicQuarter.green.push(...kirovQuarter.green);
+// Keep the camera clear of the last letter of the city sign.
+Object.assign(civicQuarter.stops.find(s=>s.id==='civicAdmin'),
+ doorView({x:civicQuarter.monument[0],z:civicQuarter.monument[1],angle:civicSignSite.angle},1.53,4.35,.157),
+ {pitch:.085,zoom:5.8});
 Object.assign(civicQuarter.stops.find(s=>s.id==='civicSquare'),doorView(civicSignSite,0,2.25),{pitch:.09,zoom:3.0});
-civicQuarter.stops.push(...kirovQuarter.stops,moscowQuarter.laneView,moscowQuarter.flameView);
+const [[ax,az],[bx,bz]]=gloryAlley.route;
+Object.assign(kirovQuarter.stops.find(s=>s.id==='kirovAlley'),{yaw:Math.atan2(ax-bx,az-bz),pitch:.14,zoom:3.5});
+const flameView=moscowQuarter.flameView;
+civicQuarter.stops.push(...kirovQuarter.stops,{id:'kirovYard18',name:'Двор на Кирова, 18',address:'Кирова, 18',x:-31.64,z:-58.94,yaw:.77,pitch:.1,zoom:3},moscowQuarter.laneView,{
+ ...flameView,yaw:Math.atan2(flameView.x-flameSite.x,flameView.z-flameSite.z),pitch:.36,zoom:4.3
+});
 civicQuarter.roads.push(...moscowQuarter.roads);
 civicQuarter.houses=civicQuarter.houses.filter(b=>!moscowLotIds.has(b.id)).concat(moscowQuarter.houses);
 const civicRoads=civicQuarter.roads.map(source=>{
@@ -17409,11 +17479,24 @@ function civicGridGrade(x,z){
  const k=j*width+i,lo=height[k]*(1-a)+height[k+1]*a,hi=height[k+width]*(1-a)+height[k+width+1]*a;
  return (lo*(1-b)+hi*b)*.001;
 }
+// The forest floor and the encounters on the hunter trail are level.
+// Lower both the 3 m terrain grid and the overlapping civic path here.
+const gladeCenter=forestToCity(-48,-47);
+function gladeWeight(x,z){
+ const dx=x-gladeCenter.x,dz=z-gladeCenter.z;
+ if(dx*dx+dz*dz>=37*37)return 0;
+ // Include the outer encounters and a grid cell beyond the playable clearing.
+ return 1-T.MathUtils.smoothstep(Math.hypot(dx,dz),25,37);
+}
 function civicGrade(x,z){
  // Keep the square and the ground beneath the restored hall level with their authored paving.
  const edge=Math.max(-149-x,x+93,-60-z,z+1);
  if(edge<=0)return 0;
  const base=civicGridGrade(x,z)*T.MathUtils.smoothstep(edge,0,6);
+ if(base>0){
+  const weight=gladeWeight(x,z);
+  if(weight)return base*(1-weight);
+ }
  if(x< -424||x> -394||z< -307||z> -165)return base;
  const left=T.MathUtils.smoothstep(x,-424,-415),right=1-T.MathUtils.smoothstep(x,-413,-394);
  const extent=T.MathUtils.smoothstep(z,-307,-293)*(1-T.MathUtils.smoothstep(z,-182,-165));
@@ -17454,6 +17537,9 @@ function civicRoadGrade(road,x,z){
  const grade=civicGrade(x,z),base=T.MathUtils.lerp(Math.min(grade,.035),grade,T.MathUtils.smoothstep(alleyGap,10,15));
  // Overlapping legacy paths at Moskovskaya and Lugovaya sit above the old asphalt.
  // Use the same height for the renderer, crossings, kerbs and player.
+ // Ease the memorial walkway down to the flat entrance alley at their crossing.
+ if(road.id===gloryAlley.id&&alleyGap<4.2)
+  return T.MathUtils.lerp(alleyPavingY-civicPavementHeight(road),base,T.MathUtils.smoothstep(alleyGap,1.42,4.2));
  if(road.id==='60082797')return base+.046;
  if(road.id==='270221510'){
   const [gateX,gateZ,gateY]=parkWaterLink.walk.at(-1);
@@ -17492,6 +17578,11 @@ function civicFloor(x,z){
  const fallback=inCityForest(x,z)?(Math.hypot(x-pitchCenter.x,z-pitchCenter.z)<27?.166:.095):.045;
  const verge=road.kirov?T.MathUtils.smoothstep(gap,edge+.85,edge+3.8):0;
  const grade=T.MathUtils.lerp(base-.052+(civicPavementHeight(road)+.052)*paved,fallback,verge);
+ // The forest floor continues under the trail verge.
+ if(road.surface==='trail'&&grade<fallback){
+  const weight=gladeWeight(x,z);
+  if(weight)return T.MathUtils.lerp(grade,fallback,weight);
+ }
  const avenueGap=leninPavementGap(x,z);
  if(avenueGap<.48)return T.MathUtils.lerp(.155,grade,T.MathUtils.smoothstep(avenueGap,-.24,.48));
  return grade;
@@ -17562,9 +17653,14 @@ function civicPathsLight(){
   }
  }
 }
-const icebergDoor={x:-95.10,z:-98.55,angle:-.70};
+// Use the same surveyed entrance edge as the shop mesh.
+const icebergLot=civicQuarter.houses.find(b=>b.id==='201776890');
+const icebergDoor=(()=>{
+ const [a,b]=icebergLot.outline.slice(2,4);
+ return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,angle:Math.atan2(a[1]-b[1],b[0]-a[0])};
+})();
 const icebergWalk=[[-104.8,-90.5],[-96.64,-94.82],[-96.4,-95.06],[-95.64,-97.82]];
-const icebergBase=districtHouseGround(civicQuarter.houses.find(b=>b.id==='201776890'),civicGrade);
+const icebergBase=districtHouseGround(icebergLot,civicGrade);
 function icebergYardGrade(x,z){
  const [u,v]=leninLocal(icebergDoor,x,z);
  const approach=Math.max(.211,civicGrade(x,z)+.201);
@@ -17584,7 +17680,7 @@ function icebergWalkHeight(x,z){
  const [u,v]=leninLocal(icebergDoor,x,z);
  if(Math.abs(u)<=2.48&&v>=0&&v<=.92){
   const step=Math.min(5,1+Math.floor((.92-v)/.158));
-  return icebergBase+step*.195*2.45/5;
+  return icebergBase+step*.195*icebergScaleY/5;
  }
  if(Math.abs(u)<3.15&&v>=0&&v<=3.25||townLineGap(x,z,icebergWalk)<.49)return icebergYardGrade(x,z)+.018;
  return null;
@@ -17625,6 +17721,76 @@ function drawIcebergApproach(){
  }
 }
 // Follow the surveyed bends and keep the mouths of side roads and paths clear.
+// Courtyard axes follow the back wall of OSM 202426110. Keep the central
+// strip open from the gable of No.18 to the four entrances of No.20.
+const yard18={x:-36.1253,z:-73.5668,angle:-Math.atan2(16.9192,9.1404),y:.405};
+function yard18Height(x,z){
+ if(x< -49||x> -25||z< -75||z> -50)return null;
+ const dx=x-yard18.x,dz=z-yard18.z,c=Math.cos(yard18.angle),s=Math.sin(yard18.angle);
+ const u=dx*c-dz*s,v=dx*s+dz*c;
+ if(u<-.7||u>19.65||v<0||v>10.9||z> -59.6&&x< -39.3)return null;
+ const edge=Math.min(u+.7,19.65-u,10.9-v);
+ return T.MathUtils.lerp(Math.max(.045,civicGrade(x,z)-.06),yard18.y,T.MathUtils.smoothstep(edge,0,.7));
+}
+function drawYard18(){
+ // Interpolate the grass verge down to the existing terrain at both exits.
+ const turf=new T.PlaneGeometry(20.35,10.9,48,26);
+ turf.rotateX(-Math.PI/2);
+ const pos=turf.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const u=pos.getX(i)+9.475,v=pos.getZ(i)+5.45,c=Math.cos(yard18.angle),s=Math.sin(yard18.angle);
+  const x=yard18.x+c*u+s*v,z=yard18.z-s*u+c*v;
+  pos.setXYZ(i,x,(yard18Height(x,z)??.045)-.018,z);
+ }
+ turf.computeVertexNormals();
+ shape(turf,mapped(grassTex,4,2),0,0,0,1,1,1);
+ rotatePlot(yard18,()=>{
+  const iron='#365957',wood='#995734',stone='#cec7b6';
+  floor(9.55,2.1,19.1,1.3,.012,roadTex,3.8);
+  floor(.97,5.9,1.1,8,.014,roadTex,3.8);
+  for(let i=0;i<6;i++){
+   const x=.08+(i+.5)*(19.23-.16)/6;
+   floor(x,.735,.91,1.47,.018,paveTex,1.8);
+   box(x,.043,.19,.81,.083,.38,stone);
+   const b=x+1;
+   for(const t of [-1,1])box(b+t*.32,.16,.85,.047,.32,.27,iron);
+   for(let j=0;j<3;j++){
+    box(b,.298,.72+j*.116,.95,.042,.105,wood);
+    box(b,.39+j*.09,.68,.95,.072,.037,wood);
+   }
+   for(const t of [-1,1])box(b+t*.32,.43,.70,.043,.34,.042,iron);
+   solid(b,.84,.93,.35,.64,false);
+   box(x-.94,.062,.77,.81,.12,.52,'#966f55');
+   for(let j=0;j<5;j++){
+    const u=x-1.25+j*.15,v=.74+.08*Math.sin(j*4);
+    ball(u,.191,v,.14,.15,.13,j%2?'#789546':'#5f813e');
+    ball(u,.333,v,.063,.052,.061,['#ffdb85','#e08b79','#ffeed0'][(i+j)%3]);
+   }
+  }
+  for(const [x,z] of [[3,4],[10,4],[4,8],[12,6.1]]){
+   cyl(x,1.31,z,.088,2.72,'#e1dac6');
+   for(let i=0;i<7;i++)box(x, .18+i*.283,z,.177,.045,.147,'#645f54',0,i*1.6);
+   for(let i=0;i<5;i++)ball(x+.49*Math.cos(i*2),2.68+i*.27,z+.48*Math.sin(i*2),.87,1.05,.82,['#617f40','#7d9a4e','#91a65d'][i%3]);
+   solid(x,z,.17,.17,2.6,false);
+  }
+  // Timber sandbox with corner seats and a two-bay climbing ladder.
+  box(6,.018,5,2,.07,1.7,'#d7bc88');
+  for(const side of [-1,1]){
+   box(6+side,.111,5,.095,.21,1.8,iron);
+   box(6,.111,5+side*.85,2,.21,.095,wood);
+   box(6+side*.85,.23,5+side*.71,.39,.062,.39,'#ebaf4c');
+  }
+  solid(6,5,2,1.7,.24,false);
+  for(let i=0;i<3;i++)cyl(7+i*.82,.79,7,.035,1.58,iron);
+  for(let j=1;j<=7;j++)box(7.41,.215*j,7,.82,.039,.047,'#ddb34c');
+  box(8.23,1.51,7,.82,.056,.055,'#b44b32');
+  solid(7.82,7,1.7,.085,1.6,false);
+  for(const [x,z] of [[3.2,3.1],[9.6,3.2],[11.3,5.85],[4.3,7.5]]){
+   for(let i=0;i<5;i++)ball(x+.29*i,.2,z+.12*Math.sin(i),.31,.27+.052*Math.sin(i),.26,i%2?'#627f42':'#789544');
+  }
+ });
+}
+
 function drawKirovVerges(){
  const road=civicRoadById.get('60082797');
  const {axis,width,walk}=road;
@@ -17683,6 +17849,22 @@ function drawKirovVerges(){
   const paint=['#547977','#84604c','#667d68','#8b6954','#586c7a'][seed];
   const angle=Math.atan2(-p.dz,p.dx);
   const y=grade(gate);
+  // Keep the existing collision envelope. Carry the paving towards the house
+  // only within this half of the plot, stopping before walls or cross streets.
+  const reach=Math.min(dist-.22,width+walk+2.55);
+  for(let offset=width+walk+1.07;offset<reach;offset+=.24){
+   const q=axis.sample(station,side*offset);
+   if(civicOccupied(q.x,q.z,.23)||junction(q,.36))break;
+   box(q.x,civicGrade(q.x,q.z)+.025,q.z,.44,.038,.216,seed%2?'#b9afa0':'#bcbdb3',0,angle);
+   if(offset>width+walk+1.4){
+    const r=axis.sample(station+(seed%2?1:-1)*.52,side*offset);
+    if(!junction(r,.32)&&!civicOccupied(r.x,r.z,.26)&&townLineGap(r.x,r.z,road.route)>width+walk+.5){
+     const ground=civicGrade(r.x,r.z);
+     box(r.x,ground+.036,r.z,.38,.055,.23,'#80684d',0,angle);
+     ball(r.x,ground+.14,r.z,.16,.15,.13,seed%2?'#749347':'#608150');
+    }
+   }
+  }
   // Stepping stones descend from the pavement to the grass.
   for(let i=0;i<4;i++){
    const q=axis.sample(station,side*(width+walk+.11+i*.24));
@@ -17716,6 +17898,89 @@ function drawKirovVerges(){
   }
  }
 }
+// Wikimedia Commons, Шебекино Сентябрь 2015 12.JPG. Local +Z faces Lenina.
+function drawAdministrationGardens(){
+ const [x,z]=civicQuarter.monument,site={x,z,y:.191,angle:civicSignSite.angle};
+ const iron='#343734', limestone='#ddd8c9',soil='#594732';
+ const glass=new T.CylinderGeometry(.064,.039,.159,4);
+ const crown=new T.CylinderGeometry(.012,.085,.044,4);
+ const branch=new T.ConeGeometry(1,1,9);
+ let seed=6412;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ function lantern(u,v){
+  for(const [h,r,len] of [[.095,.079,.19],[.21,.057,.06],[.72,.026,1.04],[1.13,.043,.052]])
+   cyl(u,h,v,r,len,iron);
+  for(const side of [-1,0,1]){
+   const a=u+side*.224,b=side?1.24:1.336;
+   if(side){
+    beam(V(u,1.03,v),V(a,1.16,v),.014,iron);
+    beam(V(u,1.154,v),V(a,1.16,v),.012,iron);
+   }
+   cyl(a,b-.04,v,.018,.16,iron);
+   shape(glass,bulb,a,b+.079,v,1,1,1,0,Math.PI/4);
+   shape(crown,iron,a,b+.18,v,1,1,1,0,Math.PI/4);
+   ball(a,b+.212,v,.019,.027,.019,iron);
+   for(const dx of [-1,1])for(const dz of [-1,1])
+    beam(V(a+dx*.028,b,v+dz*.028),V(a+dx*.046,b+.16,v+dz*.046),.005,iron);
+   const p=doorView(site,a,v);
+   luminousSpot(p.x,site.y+b+.08,p.z,.26,!side);
+  }
+  solid(u,v,.16,.16,1.55,false);
+ }
+ function flowers(u,v,w,d,h,n){
+  for(let i=0;i<n;i++){
+   const a=u+(rand()-.5)*w,b=v+(rand()-.5)*d,t=h+.044+rand()*.067;
+   ball(a,h+.035,b,.064,.053,.056,i%2?'#516536':'#667b41');
+   ball(a,t,b,.031,.028,.032,['#bc3540','#e57164','#ffdfa0'][i%3]);
+  }
+ }
+ rotatePlot(site,()=>{
+  for(const side of [-1,1]){
+   const u=side*3.48;
+   // Low kerbs, clipped thuja and a narrow strip of roses on the outside.
+   box(u,.024,-.42,1.82,.048,4.52,'#aaa28f');
+   box(u,.049,-.42,1.72,.018,4.42,soil);
+   solid(u,-.42,1.79,4.48,1.08,false);
+   const hedge=u-side*.35;
+   box(hedge,.56,-.44,.78,1,4.16,'#40552e');
+   for(let i=0;i<31;i++){
+    const v=-2.46+i*.135;
+    for(const s of [-1,1]){
+     const a=hedge+s*(.29+rand()*.043);
+     ball(a,.59,v,.165,.49+rand()*.063,.167,i%3?'#496136':'#566937');
+     ball(a-s*.11,1.012+rand()*.048,v,.26,.113,.156,i%3?'#607840':'#536b37');
+    }
+   }
+   const fir=u+side*.45;
+   cyl(fir,.44,-1.92,.078,.88,'#625542');
+   for(let j=0;j<14;j++){
+    const r=.83*(1-j/15),y=.47+j*.21;
+    for(let i=0;i<7;i++){
+     const a=i*Math.PI*2/7+j*1.72;
+     shape(branch,['#385750','#496961','#53736d'][(i+j)%3],
+      fir+Math.cos(a)*r*.44,y+rand()*.076,-1.92+Math.sin(a)*r*.44,r*.56,.86,r*.56,
+      -.34*Math.sin(a),0,.34*Math.cos(a));
+    }
+   }
+   flowers(fir,.45,.51,2.52,.06,47);
+   lantern(3.13*side,2.15);
+   const bin=side*3.55;
+   box(bin,.14,2.12,.16,.26,.16,'#b59a52');
+   box(bin,.272,2.12,.17,.02,.17,iron);
+   box(bin,.349,2.12,.21,.022,.19,iron);
+   for(const s of [-1,1])cyl(bin+s*.091,.18,2.12,.009,.35,iron);
+   solid(bin,2.12,.19,.19,.36,false);
+   // Stacked concrete planters leave the city lettering and the central path clear.
+   const a=side*2.7,b=7.65+.08*a;
+   for(const [y,w,h] of [[.039,.425,.078],[.117,.51,.078],[.171,.467,.03],[.228,.525,.084]])
+    box(a,y,b,w,h,w,limestone);
+   box(a,.271,b,.441,.009,.441,soil);
+   flowers(a,b,.38,.38,.278,18);
+   solid(a,b,.51,.51,.34,false);
+  }
+ });
+}
+
 function drawCivicQuarter(){
  // Keep the 3 m terrain triangles beneath the existing road and blend back into the hillside.
  drawMeasuredTerrain(civicQuarter.grid,(x,z)=>{
@@ -17756,7 +18021,7 @@ function drawCivicQuarter(){
  const squareShape=new T.Shape(civicSquare.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z)));
  const tiles=new T.ShapeGeometry(squareShape);
  const position=tiles.getAttribute('position'),uv=tiles.getAttribute('uv');
- for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/3.2,position.getY(i)/3.2);
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(-.865*position.getX(i)+.502*position.getY(i))/1.28,(.502*position.getX(i)+.865*position.getY(i))/1.28);
  shape(tiles,squareMaterial,0,.190,0,1,1,1,-Math.PI/2);
  const landscapeExclusions=[],courtCollisions=[];
  for(const [index,b] of civicQuarter.houses.entries()){
@@ -17790,20 +18055,75 @@ function drawCivicQuarter(){
  drawCivicMonument(...civicQuarter.monument,.191);
  drawCivicCitySign();
  drawKirovVerges();
+ drawYard18();
  civicPlanting();
  civicPathsLight();
+ drawAdministrationGardens();
  for(const footprint of [...landscapeExclusions,...moscowLandscapeReservations])solids.splice(solids.indexOf(footprint),1);
  for(const {outline,top} of courtCollisions)museumBuildingCollision({outline},top);
 }
 
-moscowFlameSurface=drawShebekinoFlame(flameSite,(x,z)=>civicGrade(x,z)+.186);
+moscowFlameSurface=drawShebekinoFlame(flameSite,gloryPaving);
 drawCivicQuarter();
 drawIcebergApproach();
+// Open school court and service drive behind the supermarket.
+// Keep the lawns off the pedestrian connection between the yards.
+// Service side of the shopping centre. Follow the setbacks of the two rear walls.
+rotatePlot({...icebergDoor,y:icebergBase},()=>{
+ const frame='#b9cacd',blue='#2f5972';
+ const rear=u=>-6.339+.0246*u;
+ for(const u of [-3.44,-2.61,-1.78,-.95,-.12,.71,1.19]){
+  const v=rear(u)-.022;
+  box(u,1.08,v,.032,2.1,.04,frame);
+  if(u>1)continue;
+  box(u+.36,1.48,v,.55,.49,.064,frame);
+  box(u+.36,1.48,v-.04,.48,.42,.045,'#405c69');
+  box(u+.36,1.48,v-.067,.023,.42,.024,frame);
+  box(u+.36,1.23,v-.035,.59,.041,.14,'#e1e2d9');
+ }
+ for(const u of [-2.84,.9]){
+  const v=rear(u)-.054;
+  box(u,.77,v,.62,.46,.17,'#d7d9d3');
+  for(let i=0;i<6;i++)box(u,.63+i*.055,v-.092,.5,.023,.021,'#748487');
+ }
+ box(2.51,.76,-7.17,1.56,1.54,.12,blue);
+ for(const u of [2.16,2.86]){
+  box(u,.75,-7.25,.67,1.37,.05,'#7c949d');
+  box(u,1.08,-7.29,.49,.35,.035,'#384f5c');
+  box(u,.59,-7.31,.2,.04,.05,frame);
+ }
+ box(2.5,1.61,-7.54,1.99,.088,.93,blue);
+ for(const u of [1.71,3.29])beam(V(u,1.59,-7.88),V(u,1.21,-7.19),.023,frame);
+ box(2.5,.075,-7.55,1.9,.15,.78,'#a9a69d');
+ for(const u of [1.62,3.38]){
+  cyl(u,.33,-7.96,.048,.66,'#405465');
+  cyl(u,.54,-7.96,.05,.13,'#f1bd42');
+  solid(u,-7.96,.1,.1,.66,false);
+ }
+});
+const schoolCourt=doorView(schoolFourFront,-3.45,-5.55);
+const shopCourt=doorView(icebergDoor,.7,-8.6);
+const yardPaths=[
+ [doorView(schoolFourFront,-4.13,0),doorView(schoolFourFront,-4.13,-5.55),schoolCourt,{x:-94.4,z:-107.65},shopCourt],
+ [shopCourt,doorView(icebergDoor,5.8,-8.6),doorView(icebergDoor,5.8,-1.8)]
+].map(line=>line.map(p=>[p.x,p.z]));
+for(const [i,path] of yardPaths.entries()){
+ const surface=mapped(i?roadTex:leninPavers).clone();surface.side=T.DoubleSide;
+ const width=i?.83:.49;
+ drawMuseumDistrictRibbon({axis:surveyedLine(path)},-width,width,.04,surface,false,false,(_,x,z)=>civicGrade(x,z),[]);
+}
+for(const [site,u,v,w,d] of [[schoolFourFront,-2,-4.24,2.5,1.22],[schoolFourFront,-5.5,-6.5,2.4,1.2],[icebergDoor,-1.35,-7.04,3.65,.83]]){
+ const p=doorView(site,u,v);
+ rotatePlot({...p,angle:site.angle,y:civicGrade(p.x,p.z)},()=>{
+  box(0,.023,0,w,.05,d,'#829761');
+  for(let i=-2;i<=2;i++)ball(i*w*.176,.16,0,.24,.21,.22,i%2?'#537548':'#648454');
+ });
+}
 promenadeLayout.plantVerges();
 moscowV33.draw();
 connectRestoredRail();
 drawKirovSquare();
-drawKirovAlley(civicRoadById.get('160468989'),(x,z)=>civicGrade(x,z)+.186);
+drawKirovAlley(civicRoadById.get(gloryAlley.id),gloryPaving);
 const grillLevel=museumDistrictGrade(grillPlot.x,grillPlot.z);
 rotatePlot({...grillPlot,y:grillLevel},()=>{
  floor(0,1.87,6.1,3.54,.18,paveTex,3.2);
@@ -20286,7 +20606,7 @@ function makeWalker(spec,index){
   skinPart(head,unitBall,skin,s*.134,0,-.006,.028,.049,.031);
   skinPart(head,unitBall,'#54453c',s*.047,.028,.133,.014,.009,.005)
  }
- if(spec.cap){
+ if(spec.cap&&!spec.trade){
   skinPart(head,unitBall,spec.cap,0,.107,-.004,.15,.101,.145);
   skinPart(head,unitBall,spec.cap,0,.087,.116,.121,.016,.087)
  }else if(spec.long){skinPart(head,unitBall,hair,.01,-.014,-.120,.105,.124,.095)}
@@ -20306,7 +20626,64 @@ function makeWalker(spec,index){
   legs.push({hip,knee});
  }
  if(spec.bag){skinPart(torso,unitBox,'#735742',.247,.887,-.016,.136,.228,.197,0,0,-.10);skinPart(torso,unitBox,'#75604c',.091,1.10,.152,.035,.44,.020,0,0,-.56)}
- softShadow(group,.78,.67,.135);
+ if(spec.trade){
+  const gold='#efbd50',hide='#73472e',linen='#fff1cc',navy='#152f58';
+  const part=(parent,geo,color,x,y,z,w,h,d,angle=0)=>skinPart(parent,geo,color,x,y,z,w,h,d,0,0,angle);
+  const box=(parent,...args)=>part(parent,unitBox,...args);
+  part(torso,trouserGeo,navy,0,.865,0,.257,.32,.184);
+  part(torso,trouserGeo,gold,0,.718,0,.265,.035,.19);
+  part(torso,trouserGeo,hide,0,1.01,0,.241,.083,.18);
+  box(torso,gold,0,1.01,.161,.084,.063,.029);
+  const capColor={baker:linen,herbalist:'#497149',weaver:'#8d4046',scribe:'#3d3058'}[spec.trade]||spec.coat;
+  part(head,trouserGeo,capColor,0,.15,0,.17,.12,.166,.12);
+  if(spec.trade==='baker')part(head,unitBall,linen,0,.22,-.02,.19,.115,.165);
+  if(spec.trade==='courier'||spec.trade==='scribe'){
+   part(head,unitBall,linen,-.153,.247,.015,.031,.145,.022,.52);
+   part(head,unitBall,gold,-.105,.151,.116,.038,.038,.028);
+  }
+  if(spec.trade==='lamplighter'||spec.trade==='scribe'){
+   part(head,unitBall,spec.hair,0,-.11,.07,.129,.144,.103);
+   part(head,unitBall,spec.hair,0,-.064,.158,.095,.027,.025);
+  }
+  for(const side of [-1,1]){
+   part(torso,unitBall,navy,side*.215,1.328,0,.134,.105,.162);
+   part(torso,unitBall,gold,side*.219,1.302,0,.14,.051,.169);
+  }
+  part(head,trouserGeo,gold,0,.106,0,.176,.029,.171,.12);
+  for(const [i,arm] of arms.entries()){
+   part(arm,trouserGeo,gold,i?.026:-.026,-.365,.037,.083,.049,.081);
+   part(legs[i].knee,trouserGeo,hide,0,-.24,0,.09,.19,.09);
+  }
+  const grip=pivot(arms[1],.085,-.414,.062);
+  switch(spec.trade){
+   case 'baker':
+    box(torso,linen,0,.885,.177,.31,.36,.025);
+    for(let i=-1;i<=1;i++)part(grip,unitBall,'#d89239',.048*i,.01,.095*i,.082,.08,.19,.23);
+    break;
+   case 'scribe':
+    box(grip,hide,0,0,0,.085,.29,.22);
+    box(grip,linen,0,0,.011,.078,.264,.216);
+    box(grip,gold,0,0,.008,.09,.034,.23);
+    break;
+   case 'weaver':
+    for(let i=-1;i<=1;i++)part(torso,trouserGeo,[gold,linen,'#6799c3'][i+1],i*.129,1.09,-.216,.081,.52,.085,i*-.15);
+    break;
+   case 'herbalist':
+    part(grip,trouserGeo,hide,0,0,0,.147,.16,.15);
+    for(let i=-2;i<=2;i++)part(grip,unitBall,i%2?'#69914d':'#3e754b',i*.047,.136,i%2*.045,.039,.127,.044,-i*.34);
+    break;
+   case 'lamplighter':
+    box(grip,hide,0,-.09,0,.026,.23,.026);
+    box(grip,'#ffcb61',0,-.23,0,.128,.16,.128);
+    for(const y of [-.32,-.14])box(grip,navy,0,y,0,.165,.029,.165);
+    break;
+   case 'courier':
+    for(let i=-1;i<=1;i++)part(grip,trouserGeo,linen,i*.064,0,0,.041,.37,.042,-.25);
+    box(grip,'#aa4334',0,0,0,.211,.045,.086);
+    break;
+  }
+ }
+ softShadow(group,.78,.67,spec.trade?.061:.135);
  const [a,b]=spec.route;
  const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
  const actor={...spec,group,torso,head,arms,legs,length,distance:length*spec.start,sign:1,phase:index*1.83,pause:0};
@@ -20321,6 +20698,97 @@ const citizenSpecs=[
  {route:[[-45,68.9],[-12,68.9]],start:.45,speed:.78,scale:1.03,coat:'#a59268',pants:'#5b5751',skin:'#b68567',hair:'#504439',scarf:'#965c54',long:true}
 ];
 const citizens=citizenSpecs.map(makeWalker);
+// Keep the full population as lightweight routes. Only nearby residents need skeletons.
+const guildRoutes=[];
+for(const u of [6.15,13.8]){
+ const {x,z}=doorView(yard18,u,2.1);
+ const route=[u-3.5,u+3.5].map(t=>{const p=doorView(yard18,t,2.1);return [p.x,p.z]});
+ guildRoutes.push({x,z,route,checked:0});
+}
+// The central streets have their own axes and do not occur in the district road lists.
+function guildWalk(p,q){
+ const span=Math.hypot(p.x-q.x,p.z-q.z);
+ if(span<6.55||span>7.55)return;
+ guildRoutes.push({x:(p.x+q.x)/2,z:(p.z+q.z)/2,route:[[p.x,p.z],[q.x,q.z]],checked:0});
+}
+for(const [at,end,offset] of [[leninAt,leninAxis.length,leninWalkOffset],[marksAt,marksLength,marksFoot]]){
+ for(let side of [-1,1])for(let m=side<0?8:16;m<end-4;m+=17){
+  guildWalk(at(m-3.5,side*offset),at(m+3.5,side*offset));
+ }
+}
+for(const [x,side] of [[-50,1],[-26,-1],[-11,1],[3,-1],[26,1],[41,1],[58,-1],[69,1],[87,-1],[97,1]]){
+ const sidewalk=t=>{
+  const p=moscowV33.profile(t);
+  return {x:t,z:side>0?(p.innerSouth+p.outerSouth)/2:(p.innerNorth+p.outerNorth)/2};
+ };
+ guildWalk(sidewalk(x-3.5),sidewalk(x+3.5));
+}
+for(const [x,z] of [[-181,-10],[-160,-7.5],[-133,8.3],[-114,-7.3],[-78,7.7]]){
+ guildWalk({x:x-3.5,z},{x:x+3.5,z});
+}
+for(const d of [4,7]){
+ const a=parkGridV14.arenaOuter;
+ guildWalk(doorView(a,-3.5,d),doorView(a,3.5,d));
+}
+for(const roads of [civicRoads,marketSideRoads,stationRoads,museumDistrictRoads]){
+ for(const r of roads){
+  if(!(r.walk>=.35&&r.width>=.7)||r.bridge)continue;
+  for(let i=1;i<r.route.length;i++){
+   const [x,z]=r.route[i-1],[u,v]=r.route[i],span=Math.hypot(u-x,v-z);
+   const dx=(u-x)/span,dz=(v-z)/span;
+   for(let m=5;m<=span-5;m+=13){
+    const side=(guildRoutes.length%2?1:-1)*(r.width+r.walk*.59);
+    const cx=x+m*dx-side*dz,cz=z+m*dz+side*dx;
+    if(Math.hypot(cx,cz)<55||guildRoutes.some(q=>(q.x-cx)**2+(q.z-cz)**2<100))continue;
+    guildRoutes.push({x:cx,z:cz,route:[-3.5,3.5].map(t=>[cx+dx*t,cz+dz*t]),checked:0});
+   }
+  }
+ }
+}
+const guildPool=['baker','scribe','weaver','herbalist','lamplighter','courier'].map((trade,i)=>{
+ const actor=makeWalker({...citizenSpecs[i],trade,bag:false,cap:null,scale:.94+i*.023,
+  coat:['#245697','#22477e','#386ca6','#154e76','#274586','#31649a'][i],scarf:'#efbd50'},i+70);
+ actor.group.visible=false;actor.group.position.set(0,-500,0);
+ return actor;
+});
+let guildDelay=0;
+const nearbyGuild=[];
+function updateGuild(dt){
+ guildDelay-=dt;if(guildDelay>0)return;
+ guildDelay=.18;
+ const {x,z}=hero.position;
+ for(const c of guildPool){
+  if(!c.path||(c.path.x-x)**2+(c.path.z-z)**2<36**2)continue;
+  c.path.actor=null;c.path=null;c.actionGreeting=0;
+  citizens.splice(citizens.indexOf(c),1);
+  c.group.visible=false;c.group.position.set(0,-500,0);
+ }
+ // Limit collision/terrain queries even immediately after a map jump.
+ let budget=24;
+ nearbyGuild.length=0;
+ for(const q of guildRoutes){
+  if(q.blocked||q.actor)continue;
+  q.range=(q.x-x)**2+(q.z-z)**2;
+  if(q.range<=35**2)nearbyGuild.push(q);
+ }
+ nearbyGuild.sort((a,b)=>a.range-b.range);
+ for(const q of nearbyGuild){
+  const c=guildPool.find(a=>!a.path);if(!c)return;
+  const [a,b]=q.route;
+  while(q.checked<=70){
+   if(!budget--)return;
+   const t=q.checked/70,px=a[0]+(b[0]-a[0])*t,pz=a[1]+(b[1]-a[1])*t;
+   if(!walkable(px,pz)||around(px,pz).some(o=>insideFootprint(o,px,pz,.42))){q.blocked=true;break}
+   const y=parkGround(px,pz);
+   if(!Number.isFinite(y)||q.checked&&Math.abs(q.lastY-y)>.07){q.blocked=true;break}
+   (q.heights??=[]).push(y);q.lastY=y;q.checked++;
+  }
+  if(q.blocked)continue;
+  q.actor=c;c.path=q;c.route=q.route;c.length=7;c.distance=7*c.start;c.pause=0;c.sign=1;
+  c.group.visible=true;c.group.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  citizens.push(c);
+ }
+}
 const audience=[
  [-3.05,2.78,0,1.04],[-1.7,3.78,1,.99],[.10,4.64,2,1.08],[2.93,3.15,3,1.04],[3.93,4.47,4,1.10],[-2.48,5.45,5,.88],[1.49,5.66,0,1.01]
 ].map(([dx,dz,style,scale],i)=>{
@@ -20408,6 +20876,10 @@ function updateWalker(c,dt){
  else if(!near){speed=c.speed;c.distance+=c.sign*speed*dt;
   if(c.distance>=c.length||c.distance<=0){c.distance=clamp(c.distance,0,c.length);c.sign*=-1;c.pause=1.4;speed=0}}
  const t=c.distance/c.length;p.x=a[0]+(b[0]-a[0])*t;p.z=a[1]+(b[1]-a[1])*t;
+ if(c.trade){
+  const u=t*70,i=Math.min(69,Math.floor(u)),h=c.path.heights;
+  p.y=T.MathUtils.lerp(h[i],h[i+1],u-i)-.056*c.scale;
+ }
  const yaw=Math.atan2((b[0]-a[0])*c.sign,(b[1]-a[1])*c.sign),current=c.group.rotation.y;
  c.group.rotation.y+=Math.atan2(Math.sin(yaw-current),Math.cos(yaw-current))*(1-Math.exp(-dt*4.8));
  c.phase+=dt*(speed?speed*5.4:1.7);const stride=speed?Math.sin(c.phase):0;
@@ -21195,6 +21667,7 @@ function tickTown(dt){
  tickEmbankmentWalkers(dt);
  if(distanceToBard()<40)animateAudience(dt);
  if(Math.hypot(hero.position.x-dominoCourt.x,hero.position.z-dominoCourt.z)<40)animateNeighbours(dt);
+ updateGuild(dt);
  for(const c of citizens)updateWalker(c,dt);
  for(const v of traffic)if(v!==paz)advanceVehicle(v,dt);
  runBus(dt);localPerson(pazDriver,.66,2.67,.49,0);
@@ -21339,6 +21812,13 @@ function animateSeats(dt){
  }
 }
 function parkGround(x,z){
+ const courtyard=yard18Height(x,z);if(courtyard!==null)return courtyard;
+ // The memorial and its approach share a crossing with the lower park path.
+ if(Math.abs(x-flameSite.x)<6&&Math.abs(z-flameSite.z)<6){
+  const top=moscowFlameSurface?.surfaceAt(x,z);
+  if(top!=null)return top;
+ }
+ if(onGloryAlley(x,z))return gloryPaving(x,z);
  const square=kosmosWalkHeight(x,z);if(square!==null)return square;
  if(x>-138&&x<-98&&z<-85&&z>-139){
   const {station,dist}=routeStation(x,z,leninPavedRoute);

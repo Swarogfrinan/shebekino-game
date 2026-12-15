@@ -613,3 +613,27 @@ test('Кирова от Московской до 50 лет Октября пр�
   expect(blocked).toEqual([]);
   await game.screenshot('kirova-street');
 });
+
+test('двор Кирова, 18, жители и рельеф поляны', async ({ game, page }) => {
+  await game.open();
+  await game.place('kirovYard18');
+  const survey = await page.evaluate(() => {
+    const lanes = [];
+    for (let u = 2.65; u < 17.31; u += .1) {
+      const { x, z } = doorView(yard18, u, 2.1);
+      if (!walkable(x, z) || Math.abs(parkGround(x, z) - yard18.y) > .02) lanes.push(u);
+    }
+    for (let i = 0; i < 35; i++) updateGuild(.2);
+    const residents = guildPool.filter(c => c.path && guildRoutes.slice(0, 2).includes(c.path));
+    let high = -Infinity;
+    for (let dx = -15; dx <= 15; dx++) for (let dz = -15; dz <= 15; dz++) {
+      const x = gladeCenter.x + dx, z = gladeCenter.z + dz;
+      high = Math.max(high, civicGrade(x, z) - parkGround(x, z));
+    }
+    return { lanes, residents: residents.length, high };
+  });
+  expect(survey.lanes).toEqual([]);
+  expect(survey.residents).toBe(2);
+  expect(survey.high).toBeLessThan(.05);
+  await game.screenshot('kirova-18');
+});

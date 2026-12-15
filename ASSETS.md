@@ -120,3 +120,7 @@
 ### Кирова и подход к городскому парку
 
 Ось [Кирова](https://www.openstreetmap.org/way/60082797), переходы [у Московской](https://www.openstreetmap.org/node/9268190511) и [у Луговой](https://www.openstreetmap.org/node/14085104944), пятиэтажные дома [№ 18](https://www.openstreetmap.org/way/202426110) и [№ 20](https://www.openstreetmap.org/way/202426105) сверены с данными © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). Для прохода героя у семи зданий скорректированы отступы от дороги. Расцветка, детали фасадов, ограды и посадки реконструированы. Разметка маршрута к поляне относится к игровому заданию.
+
+### Кирова и площадь
+
+Для геометрии двора использованы контуры [Кирова, 18](https://www.openstreetmap.org/way/202426110) и [улицы Кирова](https://www.openstreetmap.org/way/60082797) © OpenStreetMap contributors, ODbL. Подъезды сверены по адресным карточкам домов [18](https://yandex.ru/maps/20196/shebekino/house/ulitsa_kirova_18/Z08Yfg9nSkAOQFtqfXhwdH9lYg==/) и [20](https://yandex.ru/maps/20196/shebekino/house/ulitsa_kirova_20/Z08Yfg9mQEEBQFtqfXhwdXtnZQ==/). Для площади использован [вид 2015 года](https://commons.wikimedia.org/wiki/File:Шебекино_Сентябрь_2015_12.JPG). В игру фотографии не включены. Озеленение и оборудование дворов реконструированы приблизительно. Костюмы и предметы жителей построены программно.
