@@ -15,9 +15,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: Browser tests ${{ matrix.shard }}/4
-    runs-on: ubuntu-latest
+        include:
+          - { os: ubuntu-latest, project: chrome, browser: chrome, part: '1/4', id: 1 }
+          - { os: ubuntu-latest, project: chrome, browser: chrome, part: '2/4', id: 2 }
+          - { os: ubuntu-latest, project: chrome, browser: chrome, part: '3/4', id: 3 }
+          - { os: ubuntu-latest, project: chrome, browser: chrome, part: '4/4', id: 4 }
+          # Match the iPhone media stack for the AAC file and embedded MP4.
+          - { os: macos-15, project: webkit-iphone, browser: webkit, part: '1/1', id: 5 }
+    name: ${{ matrix.project }} ${{ matrix.part }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
@@ -36,7 +42,7 @@ jobs:
           test -s build/shebekino.html
 
       - name: Upload preview
-        if: matrix.shard == 1
+        if: matrix.id == 1
         uses: actions/upload-artifact@v7
         with:
           name: shebekino-preview
@@ -46,18 +52,16 @@ jobs:
           if-no-files-found: error
 
       - run: npm ci
-      - name: Install Chrome and WebKit
-        run: npx playwright install --with-deps chrome webkit
-      - name: Enable AAC playback for the evening concert in WebKit
-        run: sudo apt-get install -y gstreamer1.0-libav
+      - name: Install test browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser regressions
-        run: npm test -- --fully-parallel --shard=${{ matrix.shard }}/4
+        run: npm test -- --project=${{ matrix.project }} --fully-parallel --shard=${{ matrix.part }}
 
       - name: Upload screenshots and browser report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: shebekino-browser-report-${{ matrix.shard }}
+          name: shebekino-browser-report-${{ matrix.id }}
           path: |
             build/browser-report/
             build/browser-results/
@@ -69,5 +73,5 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require all four browser shards
+      - name: Require every browser job
         run: test "${{ needs.shard.result }}" = success
