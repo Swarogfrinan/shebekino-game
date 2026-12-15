@@ -78,6 +78,9 @@ async function walkTo(page, target) {
         }
         throw new Error(`Walk blocked at (${hero.position.x}, ${hero.position.z}) en route to (${x}, ${z})`);
       } finally {
+        // Stop movement in the same frame. A slow render can otherwise advance
+        // the character again before Playwright delivers the physical keyup.
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
         window.requestAnimationFrame = schedule;
         renderer.render = render;
         last = 0;
