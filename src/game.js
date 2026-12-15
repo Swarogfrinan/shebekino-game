@@ -2374,7 +2374,7 @@ function tree(x,z,h=6){
  solid(x,z,h*.052,h*.052,h,false)
 }
 for(let [x,z,h] of [[-36,-21.7,8],[-41,10,7],[-26,-33,8],[1,-29,6],[20,-42,7],[39,-41,8],[-9,-42,9],[-37,-42,8],[75,-35,7],[-62,27.2,6.6],[4,23,8]])tree(x,z,h);
-for(let i=0;i<45;i++){let x=-120+i*5.8;const plantingZ=-74-random()*8;tree(i===4?-115:i===5?-111.2:x,i===4?-71.8:i===5?-79.0:plantingZ,7+random()*4);if(i%2)tree(x,61+random()*6,7+random()*3)}
+for(let i=0;i<45;i++){let x=-120+i*5.8;const plantingZ=-74-random()*8;tree(i===15?-29.6:i===4?-115:i===5?-111.2:x,i===4?-71.8:i===5?-79.0:plantingZ,7+random()*4);if(i%2)tree(x,61+random()*6,7+random()*3)}
 for(let x=-87;x<100;x+=29){let z=-23;cyl(x,3.6,z,.14,7.2,'#8d8b7e');box(x,7.08,z,1.28,.11,.12,'#766c60');
  if(x+29<100)for(let k of [-.48,.48])for(let j=0;j<4;j++){const y=t=>7.19-1.0*4*t*(1-t);beam(V(x+k+29*j/4,y(j/4),z),V(x+k+29*(j+1)/4,y((j+1)/4),z),.014,'#596061')}}
 // Stage the photographed public façade at the end of the shortened promenade.
@@ -7040,6 +7040,7 @@ function forestPath(path,material=forestTile,height=.065){
 }
 const forestTile=new T.MeshStandardMaterial({map:paveTex,roughness:1,side:T.DoubleSide,color:'#d7cbb2'});paveTex.wrapS=paveTex.wrapT=T.RepeatWrapping;
 const parkTrails=cityForest.paths.slice();
+const alleyPavingY=entranceAlley.y+.026,forkPavingY=.092;
 const avenueTurn=entranceAlley.point(23),localTurn=cityToForest(avenueTurn.x,avenueTurn.z);
 const localLanding=cityToForest(entranceAlley.x,entranceAlley.z);
 const gateToFork=[[localLanding.x,localLanding.z],[localTurn.x,localTurn.z],[-25,-102]];
@@ -7066,7 +7067,7 @@ rotateParkPlot(forestPlot,()=>{
  floor(-45,-40,620,620,-.18,grassTex,5.6);
  surfacePolygon(cityForest.boundary,.016,duffMaterial);
  for(const p of parkTrails)forestPath(p);
- forestPath(gateToFork.slice(1),forestTile,.092);
+ forestPath(gateToFork.slice(1),forestTile,forkPavingY);
  const stage=cityForest.stadium;surfacePolygon(stage,.075,'#739260');surfacePolygon(cityForest.oval,.106,'#a46653');
  let seed=328951;const rng=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
  for(let i=0;i<3800;i++){const x=-222+300*rng(),z=-207+344*rng();if(!pointInPark(x,z)||Math.abs(x)<33&&Math.abs(z)<43||Math.hypot(x+38,z+53)<12||Math.hypot(x+41,z+83)<5||Math.hypot(x+55,z+30)<6||pathGap(x,z,parkTrails)<2.15)continue;
@@ -7097,7 +7098,7 @@ rotatePlot(entranceAlley,()=>{
   }
  });
  floor(0,length/2,20,length,.006,needles,3.8);
- floor(0,length/2,2.52,length,.026,parkAlleyMap,1.56);
+ floor(0,length/2,2.52,length,alleyPavingY-entranceAlley.y,parkAlleyMap,1.56);
  for(const side of [-1,1])box(side*1.29,.020,length/2,.06,.044,length,'#978c7e');
  const bark=tex(96,256,(g,w,h)=>{
   g.fillStyle='#786657';g.fillRect(0,0,w,h);
@@ -7845,7 +7846,16 @@ function drawGladeFork(back){
   g.fillStyle=ivory;g.textAlign='left';g.font='600 20px Arial';g.fillText(heading,118,row+34,385);
   g.font='bold 54px Arial';g.fillText(label,115,row+88,385);
  }
- panel(rows.gate,'ИГРОВАЯ ТРОПА','Димончик',bearing(path[0],path[1]));
+ // The approach is along the new avenue. Face the player just before the turn.
+ const turnBoard={...entranceAlley.point(22,-1.85),angle:entranceAlley.angle+Math.PI,y:entranceAlley.y};
+ rotatePlot(turnBoard,()=>{
+  box(0,1.05,0,.10,2.1,.10,'#766750');
+  box(0,1.96,0,2,.48,.10,'#3e6354');
+  solid(0,0,.10,.10,2.1,false);
+ });
+ const fork=forestToCity(...path[2]);
+ const turnAngle=Math.atan2(avenueTurn.x-fork.x,avenueTurn.z-fork.z)-turnBoard.angle;
+ panel(rows.gate,'ИГРОВАЯ ТРОПА','Димончик',turnAngle);
  panel(rows.meeting,'МЕСТО ВСТРЕЧИ','Димончик',bearing([-38,-60],path[4]));
  // Both branches are displayed on the preserved board at the main fork.
  const f=rows.fork;
@@ -7879,16 +7889,21 @@ function drawGladeFork(back){
   // Lower left, lower right, upper right, upper left, as seen looking along forest +z.
   quad([[x+w/2,y-h/2,z],[x-w/2,y-h/2,z],[x-w/2,y+h/2,z],[x+w/2,y+h/2,z]],1,row+1,510,108);
  }
- // The first quest waymark uses the existing trail board inside the park.
- face(-13,-152-.085,2.15,2.91,.56,rows.gate);
+ quad([[-.98,-.22],[.98,-.22],[.98,.22],[-.98,.22]].map(([side,h])=>{
+  const world=doorView(turnBoard,side,.056),p=cityToForest(world.x,world.z);
+  return [p.x,turnBoard.y+1.96+h,p.z];
+ }),1,rows.gate+1,510,108);
  face(-24-gladeForkMount.offset,-97-.099,gladeForkMount.height,3.23,.65,rows.fork);
  face(-38,-60-.099,1.96,3.23,.65,rows.meeting);
  // Heading changes and junction exits are marked on the existing paved surface.
  // Markings are thin enough to leave the stone bond visible.
- for(const s of [2.4,6.6,14.4,20.2,32,40,52,63,69,74,77,82.5,91.7,101,110.8,117.7,124.4,127.5]){
+ for(const s of [2.4,6.6,14.4,20.2,32,37,40,45,52,63,69,74,77,82.5,91.7,101,110.8,117.7,124.4,127.5,134]){
+  if(s>stations.at(-1))continue;
   const p=along(s),halfW=.37,halfD=.62;
+  // Keep the chevrons above the avenue, its raised kerb and the fork paving.
+  const y=s<=stations[1]+4?alleyPavingY+.021:s<=stations[2]?forkPavingY+.008:.078;
   function corner(right,forward){
-   return [p.x-p.dz*right+p.dx*forward,.078,p.z+p.dx*right+p.dz*forward];
+   return [p.x-p.dz*right+p.dx*forward,y,p.z+p.dx*right+p.dz*forward];
   }
   quad([corner(-halfW,-halfD),corner(halfW,-halfD),corner(halfW,halfD),corner(-halfW,halfD)],0,markTop,markW,markH);
  }
@@ -8633,6 +8648,63 @@ const mappedHomes = (() => {
   if(raised)for(const edge of edges)band(chunk,edge,0,edge.len,top-.07,height,.009,slots.solid,roofColor);
  }
 
+ // Kirova: retain the surveyed footprints. Opening positions and finishes
+ // are illustrative. No. 20 faces the street end-on, unlike No. 18.
+ function kirovWall(chunk,edge,front,building,y,top,storey,seed){
+  const {len}=edge,block=building.levels===5,street=edge===front;
+  const short=block&&len<4,compact=building.number==='20';
+  const trim=block?'#eee9df':['#fff2d8','#c9ded9','#efe7cc'][seed%3];
+  const accent=block?(compact?'#846553':'#577478'):['#436566','#765348','#596b50'][seed%3];
+  const strip=(x,w,b,t,d,color,slot=slots.solid)=>
+   band(chunk,edge,x-w/2,x+w/2,b,t,d,slot,color);
+  const canopy=(x,w,h,d)=>{
+   const p=(u,v)=>wallPoint(edge,u,h,v);
+   roofFace(chunk,[p(x-w/2,0),p(x+w/2,0),p(x+w/2,d),p(x-w/2,d)],
+    slots.solid,accent,[[0,0],[1,0],[1,1],[0,1]]);
+   strip(x,w,h-.035,h,d,trim);
+  };
+  strip(len/2,len,top-.14,top-.10,.029,trim);
+  for(const x of [.062,len-.062]){
+   strip(x,.105,y+.23,top-.14,.022,trim);
+   strip(x,.028,y+.19,top-.08,.036,'#777f7e');
+  }
+  const stairs=block&&!short&&(compact?edge.nz>0:edge.nx<0);
+  const sections=block&&!short?(compact?2:4):1;
+  const bays=short?2:block?(stairs?4:5):Math.max(1,Math.round((len-.16)/.82));
+  const pitch=(len-.16)/(sections*bays);
+  for(let section=0;section<sections;section++){
+   for(let j=0;j<bays;j++){
+    const x=.08+(section*bays+j+.5)*pitch;
+    const entry=stairs&&j===2||!block&&!street&&len>1.25&&edge.nx*front.nx+edge.nz*front.nz<-.85&&j===0;
+    const width=Math.min(pitch*.61,block?.63:.48);
+    if(entry){
+     strip(x,.46,y+.04,y+1.16,.043,'#ffffff',block?slots.entry:slots.door);
+     canopy(x,.62,y+1.21,.32);
+    }
+    if(block&&!entry&&j%2===0)strip(x,.19,y+.12,y+.21,.031,'#41484a');
+    for(let row=entry?1:0;row<building.levels;row++){
+     const sill=y+row*storey+(entry?.16:block?.44:.49);
+     const h=entry?.48:block?.61:.64;
+     const slot=entry?slots.smallWindow:block&&j%3===0?slots.tripleWindow:
+      !block&&seed%2?slots.woodWindow:slots.whiteWindow;
+     strip(x,width+.044,sill-.026,sill+h+.026,.025,trim);
+     strip(x,width,sill,sill+h,.038,'#ffffff',slot);
+     strip(x,width+.064,sill-.032,sill,.051,block?'#bcbab1':accent);
+     if(!block)strip(x,width+.076,sill+h+.02,sill+h+.062,.048,accent);
+     if(block&&!short&&!stairs&&row>0&&(j===1||j===3)){
+      const w=Math.min(.87,pitch*.94),base=sill-.18;
+      const closed=(section+row*3+j)%5<2;
+      balcony(chunk,edge,x,w,base,closed,accent);
+      strip(x,w-.026,base,base+.19,.208,(row+section)%3?accent:'#c3c4b9',slots.panel);
+      strip(x,w,base+.19,base+.214,.211,trim);
+      if(closed)canopy(x,w,base+.49,.215);
+     }
+    }
+   }
+  }
+  if(street&&building.number)label(edge,.21,y+1.27,.32,.16,building.number,false);
+ }
+
  function draw(building,gradeAt,roads,group){
   const outline=building.outline;
   let points=outline.filter((p,i)=>!i||Math.hypot(p[0]-outline[i-1][0],p[1]-outline[i-1][1])>.001);
@@ -8645,14 +8717,17 @@ const mappedHomes = (() => {
   const seed=seedFor(building.id??points[0]),levels=building.levels;
   const store=building.kind==='industrial'||['retail','supermarket','store','service'].includes(building.kind);
   const area=Math.abs(signedArea(points)),depth=area/Math.max(...edges.map(e=>e.len));
-  const shed=levels===1&&!store&&(area<1.6||depth<.75);
+  const kirov=group==='civic'&&building.alongKirov;
+  const shed=!kirov&&levels===1&&!store&&(area<1.6||depth<.75);
   const block=levels>=3;
+  if(kirov&&block)building={...building,wallMaterial:'brick',roof:'hipped',roofColor:'#999b9a',
+   wallColor:building.number==='20'?'#d0b99e':'#dcd6c5'};
   const style=shed?2:store?(seed%3===0?2:3):block?(seed%3===0?3:seed%2):seed%4;
   const [wallType,...tints]=walls[style];
   const wallColor=building.wallColor||tints[(seed>>>7)%tints.length],wallSlot=slots[building.wallMaterial||wallType];
   const roofColor=building.roofColor||roofs[(seed>>>9)%roofs.length];
   const y=districtHouseGround(building,gradeAt),base=Math.min(y,...points.map(p=>gradeAt(...p)))-.097;
-  const storey=building.archivalFacade?1.32:block?1.38+seed%4*.065:levels===2?1.53:shed?1.0:1.55+seed%5*.10;
+  const storey=kirov?(block?1.26:1.35):building.archivalFacade?1.32:block?1.38+seed%4*.065:levels===2?1.53:shed?1.0:1.55+seed%5*.10;
   const top=building.roofSpans?y+levels*1.12+.247:y+levels*storey+(shed?.15:.34);
   const chunk=chunkFor(points,group);
   const stone=(seed>>>5)%2?'#817a6e':'#928477';
@@ -8675,6 +8750,7 @@ const mappedHomes = (() => {
    for(let i=0,count=Math.max(1,Math.ceil(len/2.5));i<count;i++)
     band(chunk,edge,len*i/count,len*(i+1)/count,lower,plinthTop,.018,slots.plinth,stone);
    band(chunk,edge,0,len,top-.10,top,.023,slots.solid,block?'#bdb4a4':roofColor);
+   if(kirov){kirovWall(chunk,edge,front,building,y,top,storey,seed);continue}
    if(building.archivalFacade||shed||len<.76||!streetSide&&len<1.03)continue;
 
    const margin=clamp(len*.10,.11,.29),span=len-2*margin;
@@ -12306,7 +12382,9 @@ function drawMuseumDistrictRibbon(road,left,right,y,material,isSidewalk=false,ab
   const i=positions.length/3;
   for(const off of [left,right]){
    const p=lanePoint(m,off);
-   positions.push(p.x,absolute?y:y+gradeAt(road,p.x,p.z),p.z);
+   // The old Moscow forecourt crosses the first block of Kirova.
+   const lift=road.id==='60082797'?.046*(1-T.MathUtils.smoothstep(m,34,40)):0;
+   positions.push(p.x,absolute?y:y+gradeAt(road,p.x,p.z)+lift,p.z);
    if(road.id==='270221510')uv.push(m/2.25,(off-left)/(right-left));
    else uv.push(off/3.5,m/3.5)
   }
@@ -12334,7 +12412,8 @@ function drawMuseumDistrictBuilding(building,index,gradeAt=museumDistrictGrade,r
   gradeAt===marketSideGrade?'market':gradeAt===stationGrade?'station':'civic';
  mappedHomes.draw(building,gradeAt,roads,group);
  const levels=building.levels;
- const collisionTop=districtHouseGround(building,gradeAt)+levels*(levels>1?1.12:1.55)+.23;
+ const floorHeight=group==='civic'&&building.alongKirov?(levels>1?1.26:1.35):(levels>1?1.12:1.55);
+ const collisionTop=districtHouseGround(building,gradeAt)+levels*floorHeight+.23;
  museumBuildingCollision(building,collisionTop+.12);
 }
 function plantMuseumDistrict(){
@@ -17097,8 +17176,8 @@ const moscowV33 = (() => {
     box(x,p.y+.008,z,width,.009,.42,'#e5e0d0');
    }
   }
-  for(const [line,width,from] of [[kirovMouth,1.32,6.35],[arena,3.32,14.28]]){
-   const axis=surveyedLine(line);
+  {
+   const axis=surveyedLine(arena),width=3.32,from=14.28;
    const p=axis.sample(from);
    const count=Math.floor(width*2/.56);
    for(let i=0;i<count;i++){
@@ -17174,11 +17253,25 @@ function drawKirovSquare(){
 }
 
 
+// The map compresses horizontal distances. Keep a shoulder-width clearance
+// from the two pavement centre lines where the bend would clip the houses.
+const kirovSetbacks={
+ '201776865':[-.72,.47], '202426108':[-.28,.15], '406466368':[-.23,.14], '406466408':[-.16,1.28],
+ '406466401':[.35,.76], '406466381':[.14,.28], '406466388':[.75,-.53]
+};
+const kirovLine=kirovQuarter.roads.find(r=>r.id==='60082797').route;
+const kirovLots=kirovQuarter.houses.map(b=>{
+ const shift=kirovSetbacks[b.id];
+ const outline=shift?b.outline.map(([x,z])=>[x+shift[0],z+shift[1]]):b.outline;
+ const alongKirov=b.street==='улица Кирова'||(!b.street&&b.kind==='house'&&
+  outline.some(([x,z])=>townLineGap(x,z,kirovLine)<3.15));
+ return {...b,outline,alongKirov};
+});
 const civicLegacyBounds=civicQuarter.bounds;
 civicQuarter.bounds=[civicLegacyBounds[0],civicLegacyBounds[1],kirovQuarter.bounds[2],kirovQuarter.bounds[3]];
 civicQuarter.grid=kirovQuarter.grid;
 civicQuarter.roads=civicQuarter.roads.filter(r=>!kirovRoadIds.has(r.id)).concat(kirovQuarter.roads);
-civicQuarter.houses.push(...kirovQuarter.houses);
+civicQuarter.houses.push(...kirovLots);
 civicQuarter.green.push(...kirovQuarter.green);
 Object.assign(civicQuarter.stops.find(s=>s.id==='civicSquare'),doorView(civicSignSite,0,2.25),{pitch:.09,zoom:3.0});
 civicQuarter.stops.push(...kirovQuarter.stops,moscowQuarter.laneView,moscowQuarter.flameView);
@@ -17461,6 +17554,98 @@ function drawIcebergApproach(){
    ()=>moscowParkedCar(0,0,side<0?'#735451':'#526a70',false,0));
  }
 }
+// Follow the surveyed bends and keep the mouths of side roads and paths clear.
+function drawKirovVerges(){
+ const road=civicRoadById.get('60082797');
+ const {axis,width,walk}=road;
+ const neighbours=civicRoads.filter(other=>other!==road);
+ function junction(p,pad){
+  return neighbours.some(other=>inRailBounds(other,p.x,p.z)&&
+   townLineGap(p.x,p.z,other.route)<other.width+pad);
+ }
+ function grade(p){return civicRoadGrade(road,p.x,p.z)}
+ // OSM 9268190511 and 14085104944 are shared by the road and crossing routes.
+ const crossings=['9268190511','14085104944'].map(id=>axis.stations[road.refs.indexOf(id)]);
+ for(const m of crossings){
+  const atLights=m===crossings[0];
+  const p=axis.sample(m);
+  const angle=Math.atan2(-p.dz,p.dx);
+  for(let i=-5;i<=5;i++){
+   if(!atLights&&i%2===0)continue;
+   const q=axis.sample(m,i*.227);
+   const y=Math.max(grade(q)+(atLights?.229:.183),v34Streets.groundAt(q.x,q.z)??0);
+   box(q.x,y+.006,q.z,1.12,.012,.215,i%2?'#f2eee0':'#e4b943',0,angle);
+  }
+  if(atLights)for(const side of [-1,1]){
+   const q=axis.sample(m+side*.69,side*(width+walk+.13));
+   buildTrafficHead(q.x,q.z,Math.atan2(p.x-q.x,p.z-q.z),1,true);
+  }
+ }
+ // A continuous stone edge, split at junctions and dropped at driveways.
+ for(const side of [-1,1]){
+  const offset=side*(width+.032);
+  for(let m=10;m<axis.length-2;m+=.84){
+   const a=axis.sample(m,offset),b=axis.sample(m+.83,offset);
+   const p=axis.sample(m+.415,offset);
+   if(crossings.some(c=>Math.abs(c-m-.415)<1)||junction(p,.46)||civicOccupied(p.x,p.z,.12))continue;
+   const span=Math.hypot(b.x-a.x,b.z-a.z);
+   box(p.x,grade(p)+.155+.046*(1-T.MathUtils.smoothstep(m,34,40)),p.z,span,.084,.064,'#afa99c',0,Math.atan2(a.z-b.z,b.x-a.x),
+    Math.atan2(grade(b)-grade(a),span));
+  }
+ }
+ // The private plots have narrow front gardens. Leave an opening on the
+ // street side of each plot, even where adjacent addresses nearly touch.
+ const plots=[];
+ for(const house of kirovLots){
+  if(!house.alongKirov||house.levels!==1||moscowForecourtClearances.has(house.id))continue;
+  const ring=house.outline.slice(0,-1);
+  const x=ring.reduce((sum,p)=>sum+p[0],0)/ring.length;
+  const z=ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
+  const {station,dist}=routeStation(x,z,road);
+  if(station<10||dist>6)continue;
+  const p=axis.sample(station);
+  const side=Math.sign((x-p.x)*p.nx+(z-p.z)*p.nz);
+  const gate=axis.sample(station,side*(width+walk+.21));
+  if(junction(gate,.51)||civicOccupied(gate.x,gate.z,.24))continue;
+  if(plots.some(q=>Math.hypot(q.x-gate.x,q.z-gate.z)<1.9))continue;
+  plots.push(gate);
+  const seed=Number(house.id)%5;
+  const paint=['#547977','#84604c','#667d68','#8b6954','#586c7a'][seed];
+  const angle=Math.atan2(-p.dz,p.dx);
+  const y=grade(gate);
+  // Stepping stones descend from the pavement to the grass.
+  for(let i=0;i<4;i++){
+   const q=axis.sample(station,side*(width+walk+.11+i*.24));
+   if(civicOccupied(q.x,q.z,.15)||junction(q,.24))break;
+   box(q.x,grade(q)+.158-.042*i,q.z,.50,.042,.224,'#b7b2a1',0,angle);
+  }
+  for(const direction of [-1,1]){
+   const q=axis.sample(station+direction*.66,side*(width+walk+.21));
+   if(junction(q,.52)||civicOccupied(q.x,q.z,.43))continue;
+   // At the bend the tangent of an adjacent parcel can cut across the pavement.
+   if([-1,1].some(sign=>townLineGap(q.x+sign*.40*p.dx,q.z+sign*.40*p.dz,road.route)<width+walk+.17))continue;
+   rotatePlot({...q,angle,y:grade(q)},()=>{
+    for(const h of [.26,.54])box(0,h,0,.72,.045,.045,paint);
+    for(let i=0;i<7;i++){
+     const h=.55+.048*Math.sin(Math.PI*i/6);
+     box((i-3)*.10,.10+h/2,.033,.078,h,.036,paint);
+    }
+    const post=-direction*.365;
+    box(post,.37,0,.088,.74,.088,'#726558');
+    box(post,.75,0,.107,.04,.107,'#b8b2a4');
+    solid(0,0,.78,.08,.78,false);
+   });
+   const bed=axis.sample(station+direction*.66,side*(width+walk+.55));
+   if(civicOccupied(bed.x,bed.z,.19)||junction(bed,.3))continue;
+   for(let i=-1;i<=1;i++){
+    const bx=bed.x+i*.19*p.dx,bz=bed.z+i*.19*p.dz;
+    const h=.43+.08*Math.cos(seed+i);
+    ball(bx,y+h,bz,.21,h,.22,i?'#637e46':'#799152');
+    for(let j=0;j<3;j++)ball(bx+.11*Math.cos(j*2),y+2*h-.04,bz+.1*Math.sin(j*2),.062,.07,.057,seed%2?'#e7d8c6':'#b29cbc');
+   }
+  }
+ }
+}
 function drawCivicQuarter(){
  // Keep the 3 m terrain triangles beneath the existing road and blend back into the hillside.
  drawMeasuredTerrain(civicQuarter.grid,(x,z)=>{
@@ -17534,6 +17719,7 @@ function drawCivicQuarter(){
  }
  drawCivicMonument(...civicQuarter.monument,.191);
  drawCivicCitySign();
+ drawKirovVerges();
  civicPlanting();
  civicPathsLight();
  for(const footprint of [...landscapeExclusions,...moscowLandscapeReservations])solids.splice(solids.indexOf(footprint),1);
@@ -21096,7 +21282,7 @@ function parkGround(x,z){
  }
  const shopWalk=icebergWalkHeight(x,z);if(shopWalk!==null)return shopWalk;
  const alleyGap=entranceAlley.distance(x,z);
- if(alleyGap<=1.33 && entranceAlley.station(x,z)>=0)return entranceAlley.y+.026;
+ if(alleyGap<=1.33 && entranceAlley.station(x,z)>=0)return alleyPavingY;
  if(alleyGap<9.5 && parkWaterLink.heightAt(x,z)===null)return entranceAlley.y+.006;
  const highway=belgorodRoad.groundAt(x,z);if(highway!==null)return highway;
  const schoolWalk=artsSchoolWalkSurface?.(x,z);if(schoolWalk!=null)return schoolWalk;
@@ -22477,14 +22663,17 @@ function paintForestMap(g,W,H){
  g.fillText('Вердунок',drainX-24,drainY+12);
  path(fieldWalk,null,'#638a71',2);
  // The same walk that the signs mark on the ground. The second line follows the ally between fights.
- path(gladeWaymarksPath,null,'#fff9df',4.5);
- g.save();g.setLineDash([4,3]);path(gladeWaymarksPath,null,'#79592d',2.1);g.restore();
+ const wicket=doorView(parkGatePlot,parkGateWicketX,0);
+ const approachToGate=linkMap([...parkWaterLink.walk.slice(1,-1),[wicket.x,wicket.z]]);
+ const markedWalk=[...approachToGate,...gladeWaymarksPath];
+ path(markedWalk,null,'#fff9df',4.5);
+ g.save();g.setLineDash([4,3]);path(markedWalk,null,'#79592d',2.1);g.restore();
  const enemy=forestTarget(),finished=forestRescue.stage==='victory';
  if(enemy&&forestRescue.cleared>0){
   const i=forestRescue.cleared,leg=hunterTrail.slice(campStops[i-1],campStops[i]+1);
   path(leg,null,'#fffae5',5);path(leg,null,'#654372',2.4);
  }
- const marks=[[approach[0],'Арена'],[forestGate,'Вход'],[[0,0],'Химик'],[[-38,-53],'Поляна']];
+ const marks=[[approach[0],'Арена'],[approachToGate.at(-1),'Вход'],[[0,0],'Химик'],[[-38,-53],'Поляна']];
  for(const [p,name] of marks){const [x,y]=xy(p);g.beginPath();g.arc(x,y,3.5,0,7);g.fillStyle='#805d43';g.fill();g.fillStyle='#273f33';g.font='bold 12px system-ui';g.fillText(name,x+6,y-4)}
  const marker=enemy||((finished||forestRescue.stage==='idle')?dimon:null);
  if(marker){
