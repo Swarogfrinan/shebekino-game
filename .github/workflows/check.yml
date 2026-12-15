@@ -11,8 +11,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  browser:
-    name: Build and browser regressions
+  shard:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: Browser tests ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -32,6 +36,7 @@ jobs:
           test -s build/shebekino.html
 
       - name: Upload preview
+        if: matrix.shard == 1
         uses: actions/upload-artifact@v7
         with:
           name: shebekino-preview
@@ -43,15 +48,26 @@ jobs:
       - run: npm ci
       - name: Install Chrome and WebKit
         run: npx playwright install --with-deps chrome webkit
+      - name: Enable AAC playback for the evening concert in WebKit
+        run: sudo apt-get install -y gstreamer1.0-libav
       - name: Run browser regressions
-        run: npm test
+        run: npm test -- --fully-parallel --shard=${{ matrix.shard }}/4
 
       - name: Upload screenshots and browser report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: shebekino-browser-report
+          name: shebekino-browser-report-${{ matrix.shard }}
           path: |
             build/browser-report/
             build/browser-results/
           if-no-files-found: ignore
+
+  browser:
+    name: Build and browser regressions
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all four browser shards
+        run: test "${{ needs.shard.result }}" = success
