@@ -8635,7 +8635,7 @@ const mappedHomes = (() => {
     face(chunk,[atTop(d),l,atTop(a)],wallSlot,wallColor,[[0,1],[.5,0],[1,1]]);
     face(chunk,[atTop(b),r,atTop(c)],wallSlot,wallColor,[[0,1],[.5,0],[1,1]]);
    }
-   return;
+   return top+rise;
   }
   const raised=kind==='flat';
   const height=top+(raised?.08:0);
@@ -8646,6 +8646,7 @@ const mappedHomes = (() => {
    roofFace(chunk,points,slots.flat,roofColor,points.map(([x,,z])=>[(x-x0)/width,(z-z0)/depth]));
   }
   if(raised)for(const edge of edges)band(chunk,edge,0,edge.len,top-.07,height,.009,slots.solid,roofColor);
+  return height;
  }
 
  // Kirova: retain the surveyed footprints. Opening positions and finishes
@@ -8718,7 +8719,8 @@ const mappedHomes = (() => {
   const store=building.kind==='industrial'||['retail','supermarket','store','service'].includes(building.kind);
   const area=Math.abs(signedArea(points)),depth=area/Math.max(...edges.map(e=>e.len));
   const kirov=group==='civic'&&building.alongKirov;
-  const shed=!kirov&&levels===1&&!store&&(area<1.6||depth<.75);
+  const cottage=levels===1&&['house','residential','detached'].includes(building.kind);
+  const shed=!kirov&&!cottage&&levels===1&&!store&&(area<1.6||depth<.75);
   const block=levels>=3;
   if(kirov&&block)building={...building,wallMaterial:'brick',roof:'hipped',roofColor:'#999b9a',
    wallColor:building.number==='20'?'#d0b99e':'#dcd6c5'};
@@ -8727,8 +8729,16 @@ const mappedHomes = (() => {
   const wallColor=building.wallColor||tints[(seed>>>7)%tints.length],wallSlot=slots[building.wallMaterial||wallType];
   const roofColor=building.roofColor||roofs[(seed>>>9)%roofs.length];
   const y=districtHouseGround(building,gradeAt),base=Math.min(y,...points.map(p=>gradeAt(...p)))-.097;
-  const storey=kirov?(block?1.26:1.35):building.archivalFacade?1.32:block?1.38+seed%4*.065:levels===2?1.53:shed?1.0:1.55+seed%5*.10;
-  const top=building.roofSpans?y+levels*1.12+.247:y+levels*storey+(shed?.15:.34);
+  // Shared vertical scale; the seed selects finishes, never the floor height.
+  let storey=1.48;
+  if(shed)storey=1;
+  else if(building.archivalFacade)storey=1.32;
+  else if(kirov)storey=block?1.26:1.35;
+  else if(store)storey=1.68;
+  else if(block)storey=1.42;
+  else if(levels===2)storey=1.53;
+  if(building.roofSpans)storey=1.12;
+  const top=y+levels*storey+(building.roofSpans?.247:shed?.15:.34);
   const chunk=chunkFor(points,group);
   const stone=(seed>>>5)%2?'#817a6e':'#928477';
   const frame=(seed>>>6)%3;
@@ -8750,22 +8760,67 @@ const mappedHomes = (() => {
    for(let i=0,count=Math.max(1,Math.ceil(len/2.5));i<count;i++)
     band(chunk,edge,len*i/count,len*(i+1)/count,lower,plinthTop,.018,slots.plinth,stone);
    band(chunk,edge,0,len,top-.10,top,.023,slots.solid,block?'#bdb4a4':roofColor);
+   if(cottage&&!kirov&&len>=1.05){
+    const trim=seed%2?'#e4dbbf':'#eee9df';
+    const accent=['#416763','#765445','#536474'][seed%3];
+    // Corner boards, fascia and paired casements on narrow residential lots.
+    for(const x of [.05,len-.05])band(chunk,edge,x-.04,x+.04,y+.21,top-.08,.024,slots.solid,trim);
+    band(chunk,edge,0,len,top-.17,top-.10,.036,slots.solid,trim);
+    const door=!streetSide&&len>1.55&&edge.nx*front.nx+edge.nz*front.nz<-.85;
+    const bays=Math.max(2,Math.round(len/.85));
+    const pitch=(len-.20)/bays;
+    for(let i=0;i<bays;i++){
+     const x=.10+pitch*(i+.5);
+     if(door&&i===0){
+      band(chunk,edge,x-.23,x+.23,y+.065,y+1.23,.035,slots.door,'#ffffff');
+      band(chunk,edge,x-.28,x+.28,y+1.23,y+1.30,.065,slots.solid,accent);
+      continue;
+     }
+     const w=Math.min(.29,pitch*.34);
+     band(chunk,edge,x-w-.035,x+w+.035,y+.48,y+1.24,.024,slots.solid,trim);
+     band(chunk,edge,x-w,x+w,y+.53,y+1.18,.035,windowStyles[frame],'#fff');
+     band(chunk,edge,x-w-.055,x+w+.055,y+.46,y+.51,.059,slots.solid,accent);
+    }
+    if(streetSide&&building.number)label(edge,len/2,y+1.35,.31,.16,String(building.number),false);
+    continue;
+   }
    if(kirov){kirovWall(chunk,edge,front,building,y,top,storey,seed);continue}
    if(building.archivalFacade||shed||len<.76||!streetSide&&len<1.03)continue;
 
    const margin=clamp(len*.10,.11,.29),span=len-2*margin;
    const minimum=streetSide&&span>=1.13?2:1;
-   const count=clamp(Math.round(span/(store?1.28:block?1.13:streetSide?1.00:1.46)),minimum,20);
+   const apartments=block&&!store&&['apartments','residential','yes',undefined].includes(building.kind);
+   const longWall=apartments&&len>=5.6;
+   const sections=longWall?clamp(Math.round(span/5.2),1,6):0;
+   const count=sections?sections*5:clamp(Math.round(span/(store?1.28:block?1.13:streetSide?1.00:1.46)),minimum,20);
    const rhythm=span/count;
-   const entry=streetSide&&span>3.18&&!store?((seed>>>12)%2?0:count-1):-1;
+   const entry=streetSide&&span>3.18&&!store&&!apartments?((seed>>>12)%2?0:count-1):-1;
    const wideWindows=store||block&&(seed>>>18)%3===0;
    const banded=block&&streetSide&&len>5&&(seed>>>13)%3!==0;
-   const projectingBalconies=block&&streetSide&&len>5.8&&(seed>>>16)%4!==0;
+   const entranceSide=longWall&&(streetSide||edge.nx*front.nx+edge.nz*front.nz<-.90);
+   const projectingBalconies=longWall;
+   if(entranceSide){
+    for(let section=0;section<sections;section++){
+     const center=margin+(section*5+2.5)*rhythm;
+     const half=Math.min(.42,rhythm*.43);
+     band(chunk,edge,center-half,center+half,y+.18,top-.18,.018,slots.solid,'#aaa697');
+     band(chunk,edge,center-.30,center+.30,y+.04,y+1.17,.047,slots.entry,'#ffffff');
+     const canopy=(dx,depth)=>wallPoint(edge,center+dx,y+1.26,depth);
+     roofFace(chunk,[canopy(-.43,0),canopy(.43,0),canopy(.43,.32),canopy(-.43,.32)],
+      slots.solid,'#797e78',[[0,0],[1,0],[1,1],[0,1]]);
+     band(chunk,edge,center-.43,center+.43,y+1.19,y+1.26,.32,slots.solid,'#d2cfc2');
+     for(let floor=1;floor<levels;floor++){
+      const sill=y+floor*storey+.12;
+      band(chunk,edge,center-.21,center+.21,sill,sill+.60,.044,slots.smallWindow,'#e5ebea');
+     }
+    }
+   }
    if(banded)for(let row=1;row<levels;row++){
     const rowY=y+row*storey+.12;
     band(chunk,edge,margin*.5,len-margin*.5,rowY,rowY+.071,.032,slots.solid,'#a69b88');
    }
    for(let row=0;row<levels;row++)for(let j=0;j<count;j++){
+    if(entranceSide&&j%5===2)continue;
     const offset=!block&&!store&&count>2&&j%3===0?rhythm*.10:0;
     const center=margin+(j+.5)*rhythm+offset;
     if(row===0&&j===entry){
@@ -8775,11 +8830,14 @@ const mappedHomes = (() => {
      continue;
     }
     const width=Math.min(wideWindows?1.08:.86,rhythm*(wideWindows?.80:.68));
-    const height=store?.49:Math.min(.86,storey*(block?.54:.49));
-    const p=y+row*storey+(store?storey*.65:storey*.61)+.10;
+    const height=Math.min(.88,storey*(store?.52:block?.54:.49));
+    const p=y+row*storey+storey*.61+.10;
     const slot=wideWindows?slots.shopWindow:!streetSide&&span<2.1?slots.smallWindow:windowStyles[(frame+(block?Math.floor(j/3):j)+row)%3];
     band(chunk,edge,center-width/2,center+width/2,p-height/2,p+height/2,.037,slot,'#ffffff');
-    if(projectingBalconies&&row>0&&(j+(seed>>>11))%4===0)
+    if(block&&streetSide){
+     band(chunk,edge,center-width/2-.025,center+width/2+.025,p-height/2-.042,p-height/2,.055,slots.solid,'#d7d2c4');
+    }
+    if(projectingBalconies&&row>0&&(j%5===0||(!entranceSide&&j%5===3)))
      balcony(chunk,edge,center,Math.min(width+.18,rhythm*.91),p-height*.62,(row+j+frame)%4===0,roofColor);
    }
    if(streetSide&&building.number&&len>1.3)
@@ -8787,7 +8845,7 @@ const mappedHomes = (() => {
    if(streetSide&&building.name&&len>2.7)
     label(edge,len/2,Math.min(top-.26,y+1.63),Math.min(3.35,len-.20),.22,building.name,true);
   }
-  roof(chunk,ring,edges,top,roofKind,roofColor,wallSlot,wallColor,building.sheetCover);
+  return roof(chunk,ring,edges,top,roofKind,roofColor,wallSlot,wallColor,building.sheetCover);
  }
 
  function label(edge,along,y,width,height,text,name){
@@ -9127,11 +9185,10 @@ function drawLeninAddress(number,lot){
  }
  if(['3','5','7','4/27'].includes(number))return drawOpeningHouse(number,lot);
  const {outline,levels}=lot;
- mappedHomes.draw({id:lot.way,outline,levels,number:number==='Рабочий, 1'?'1':number,
+ const collisionTop=mappedHomes.draw({id:lot.way,outline,levels,number:number==='Рабочий, 1'?'1':number,
   street:number==='Рабочий, 1'?'Рабочий переулок':'улица Ленина'},
   ()=>.150,leninHomeRoads,'lenin');
- const collisionTop=levels>1?levels*1.17+.38:2.32;
- museumBuildingCollision({outline},collisionTop);
+ if(Number.isFinite(collisionTop))museumBuildingCollision({outline},collisionTop);
 }
 for(const [number,lot] of Object.entries(leninSurvey.addresses)){
  if(['ДК','16/2','18/1'].includes(number)||surveyedModelAddresses.has(number))continue;
@@ -9514,12 +9571,13 @@ for(const [address,number,side] of [['16/2','2',-1],['18/1','1',1]]){
 }
 for(const lot of bogdanHomes){
  if(lot.wings){
-  for(const wing of lot.wings)mappedHomes.draw({...lot,kind:'apartments',roof:'hipped',sheetCover:true,
-   outline:wing.map(i=>lot.outline[i]),number:null},()=>.150,bogdanFrontages,'lenin');
-  drawBogdanShops(lot.outline);museumBuildingCollision(lot,lot.levels*1.5+.5);
+  const peaks=lot.wings.map(wing=>mappedHomes.draw({...lot,kind:'apartments',roof:'hipped',sheetCover:true,
+   outline:wing.map(i=>lot.outline[i]),number:null},()=>.150,bogdanFrontages,'lenin'));
+  drawBogdanShops(lot.outline);
+  museumBuildingCollision(lot,Math.max(...peaks));
  }else if(['10','13'].includes(lot.number)){
-  mappedHomes.draw({...lot,kind:'apartments',roof:'hipped',sheetCover:true},()=>.15,bogdanFrontages,'lenin');
-  museumBuildingCollision(lot,lot.levels*1.5+.5);
+  const peak=mappedHomes.draw({...lot,kind:'apartments',roof:'hipped',sheetCover:true},()=>.15,bogdanFrontages,'lenin');
+  museumBuildingCollision(lot,peak);
  }else drawBogdanHome(lot);
 }
 // Small leaf sprays on forked twigs leave sky visible between the October crowns.
@@ -11349,15 +11407,15 @@ for(const [i,road] of easternTownRoads.entries()){
 }
 const easternHomeRoads=easternTownRoads.map(r=>({...r,route:r.line,expose:true}));
 for(const home of easternTown.houses){
- const points=home.shape.slice(0,-1),center=points.reduce((p,a)=>[p[0]+a[0]/points.length,p[1]+a[1]/points.length],[0,0]);
+ const points=home.shape.slice(0,-1);
  if(points.some(([x,z])=>easternTownRoads.some(r=>townLineGap(x,z,r.line)<r.half+r.walk+.5)))continue;
  if(points.some(([x,z])=>townLineGap(x,z,pugachevaRoad.points)<pugaWalk+.53))continue;
- const grade=easternGrade(...center),h=home.levels===1?2.45:home.levels*1.78;
- mappedHomes.draw({...home,outline:home.shape},easternGrade,easternHomeRoads,'eastern');
+ const top=mappedHomes.draw({...home,outline:home.shape},easternGrade,easternHomeRoads,'eastern');
+ if(!Number.isFinite(top))continue;
  // Raster collision cells follow the real footprint, including nonrectangular wings.
  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
  for(let x=Math.min(...xs)+.37;x<Math.max(...xs);x+=.74)for(let z=Math.min(...zs)+.37;z<Math.max(...zs);z+=.74){
-  if(inTownPolygon(x,z,points))solid(x,z,.75,.75,h+grade,false);
+  if(inTownPolygon(x,z,points))solid(x,z,.75,.75,top,false);
  }
 }
 const eastSlab=mapped(paveTex,11,8);
@@ -12252,7 +12310,7 @@ function drawMuseumRoof(outline,top,kind,color,wall){
   const sideMaterial=mat(wall).clone();sideMaterial.side=T.DoubleSide;
   surface([[3,0,4],[1,2,5]],sideMaterial);
  }
- return true
+ return peak
 }
 function drawWestStreetSign(x,z,target,name){
  if(!inMuseumDistrict(x,z)||getMuseumRoad(x,z,.22))return;
@@ -12408,11 +12466,16 @@ function museumBuildingCollision(building,top){
 function drawMuseumDistrictBuilding(building,index,gradeAt=museumDistrictGrade,roads=museumDistrictRoads){
  const group=gradeAt===museumDistrictGrade?'museum':
   gradeAt===marketSideGrade?'market':gradeAt===stationGrade?'station':'civic';
- mappedHomes.draw(building,gradeAt,roads,group);
- const levels=building.levels;
- const floorHeight=group==='civic'&&building.alongKirov?(levels>1?1.26:1.35):(levels>1?1.12:1.55);
- const collisionTop=districtHouseGround(building,gradeAt)+levels*floorHeight+.23;
- museumBuildingCollision(building,collisionTop+.12);
+ let top=mappedHomes.draw(building,gradeAt,roads,group);
+ if(!Number.isFinite(top))return;
+ if(building.roofSpans){
+  const eave=top;
+  for(const span of building.roofSpans){
+   const peak=drawMuseumRoof(span,eave,'hipped',building.roofColor,'#d1bba4');
+   if(peak!==false)top=Math.max(top,peak);
+  }
+ }
+ museumBuildingCollision(building,top);
 }
 function plantMuseumDistrict(){
  const seeded=(x,z)=>{const a=Math.sin(x*63.21+z*38.47)*12534.036;return a-Math.floor(a)};
@@ -13978,8 +14041,8 @@ function drawQuayWorkshop(b,index){
  const outline=b.outline,ruin=b.kind==='ruins',height=b.levels>1?2.45:index%3===0?1.52:1.75;
  if(b.id==='554568558'){drawOldQuayMasonry(b,y,height);return}
  if(!ruin){
-  mappedHomes.draw({...b,kind:'industrial'},ground,quayYardRoads,'quay');
-  museumBuildingCollision(b,y+height+.16);
+  const top=mappedHomes.draw({...b,kind:'industrial'},ground,quayYardRoads,'quay');
+  museumBuildingCollision(b,top??y+height+.16);
   return;
  }
  const form=new T.Shape(outline.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z)));
@@ -14843,7 +14906,17 @@ function drawTitovkaDetails(){
 
 function drawStationQuarter(){
  const wood=(x,z)=>stationQuarter.green.some(a=>a.kind==='wood'&&inTownPolygon(x,z,a.outline));
- drawMeasuredTerrain(stationQuarter.grid,stationGrade,wood,stationTerrainCell);
+ // The station grid extends past its walkable area. Blend its last cells
+ // into the neighbouring courtyard so grass cannot cover the ground floor.
+ const railwayHouse=civicQuarter.houses.find(b=>b.id==='201483089');
+ function stationTerrainGrade(x,z){
+  const grade=stationGrade(x,z);
+  if(x< -416||x> -377||z< -265||z> -222)return grade;
+  const distance=townPolygonGap(x,z,railwayHouse.outline);
+  const weight=1-T.MathUtils.smoothstep(distance,4,10);
+  return T.MathUtils.lerp(grade,Math.min(grade,.035),weight);
+ }
+ drawMeasuredTerrain(stationQuarter.grid,stationTerrainGrade,wood,stationTerrainCell);
  const asphalt=mapped(roadTex).clone(),paving=mapped(leninPavers).clone(),walk=mapped(gravelTex).clone();
  const villageLane=mapped(gravelTex).clone();
  villageLane.color.set('#c0b59b');villageLane.side=T.DoubleSide;
@@ -14870,10 +14943,6 @@ function drawStationQuarter(){
    museumBuildingCollision(b,model.top);
   }else{
    drawMuseumDistrictBuilding(b,index,stationGrade,stationRoads);
-   if(b.roofSpans){
-    const eave=districtHouseGround(b,stationGrade)+b.levels*1.12+.247;
-    for(const span of b.roofSpans)drawMuseumRoof(span,eave,'hipped',b.roofColor,'#d1bba4');
-   }
   }
  }
  decorateStationQuarter();
