@@ -302,6 +302,16 @@ test('с Богдана через зебру к серому фасаду и д
       return walkable(p.x, p.z);
     }));
   expect(garden).toEqual([false, true, false]);
+  const clearPath = await page.evaluate(() => {
+    for (const n of [5.68, 5.91, 6.14]) {
+      for (let m = bogdanCrossingM; m < 111.15; m += .1) {
+        const p = leninAt(m, n);
+        if (!walkable(p.x, p.z)) return false;
+      }
+    }
+    return true;
+  });
+  expect(clearPath).toBe(true);
   for (const point of route) await walkTo(page, point);
   const position = await player(page);
   expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);

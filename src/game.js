@@ -10249,7 +10249,7 @@ function bogdanGarden(pavers,lawn){
  const site=plot(centre,5.6);
  rotatePlot(site,()=>{
   // The planter is on the left when facing the grey building from the crossing.
-  const x=-1.05,z=.68;
+  const x=-1.05,z=1.13;
   box(x,.43,z,.66,.29,1.27,'#87918a');box(x,.579,z,.56,.018,1.16,'#716953');
   for(let j=0;j<2;j++)for(let k=0;k<8;k++)box(x+.335,.39+j*.111,z+(k-3.5)*.148,.015,.085,.131,(j+k)%2?'#b8a77c':'#798a86');
   for(let j=0;j<4;j++)box(x+(j-1.5)*.153,.49,z+.64,.131,.085,.015,j%2?'#b8a77c':'#798a86');
