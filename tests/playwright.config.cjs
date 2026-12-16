@@ -42,6 +42,6 @@ module.exports = defineConfig({
     cwd: root,
     url: `${baseURL}/index.html`,
     reuseExistingServer: false,
-    timeout: 15_000,
+    timeout: 90_000,
   },
 });
