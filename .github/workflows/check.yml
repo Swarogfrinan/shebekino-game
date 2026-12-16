@@ -21,7 +21,7 @@ jobs:
           - { os: ubuntu-latest, project: chrome, browser: chrome, part: '3/4', id: 3 }
           - { os: ubuntu-latest, project: chrome, browser: chrome, part: '4/4', id: 4 }
           # Match the iPhone media stack for the AAC file and embedded MP4.
-          - { os: macos-15, project: webkit-iphone, browser: webkit, part: '1/1', id: 5 }
+          - { os: macos-15-intel, project: webkit-iphone, browser: webkit, part: '1/1', id: 5 }
     name: ${{ matrix.project }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
