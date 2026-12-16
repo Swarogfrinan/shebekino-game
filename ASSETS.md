@@ -124,3 +124,7 @@
 ### Кирова и площадь
 
 Для геометрии двора использованы контуры [Кирова, 18](https://www.openstreetmap.org/way/202426110) и [улицы Кирова](https://www.openstreetmap.org/way/60082797) © OpenStreetMap contributors, ODbL. Подъезды сверены по адресным карточкам домов [18](https://yandex.ru/maps/20196/shebekino/house/ulitsa_kirova_18/Z08Yfg9nSkAOQFtqfXhwdH9lYg==/) и [20](https://yandex.ru/maps/20196/shebekino/house/ulitsa_kirova_20/Z08Yfg9mQEEBQFtqfXhwdXtnZQ==/). Для площади использован [вид 2015 года](https://commons.wikimedia.org/wiki/File:Шебекино_Сентябрь_2015_12.JPG). В игру фотографии не включены. Озеленение и оборудование дворов реконструированы приблизительно. Костюмы и предметы жителей построены программно.
+
+### Школа № 4 и ТЦ «Айсберг» на Луговой
+
+Форма школы опирается на `riverSurvey.school`, торгового центра — на [контур 201776890](https://www.openstreetmap.org/way/201776890) © OpenStreetMap contributors, ODbL. Масштаб крыльев и отступ ТЦ подогнаны под ширину прохода в игре. Двор, спортивная площадка и служебные входы — авторская реконструкция. Внешние модели и текстуры не добавлялись.

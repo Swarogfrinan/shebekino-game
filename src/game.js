@@ -4023,17 +4023,17 @@ placeSideFacade(serenaSite,()=>{
 
 // Keep the forecourt fixed. Both entrances face it, with the school on the Bogdan street axis.
 const kosmosPlazaSite=plot(97.9,8.35),kosmosLevel=.53;
-const schoolFourWidth=6.4,schoolWallHeight=3.35;
-const schoolEave=kosmosLevel+schoolWallHeight,icebergScaleY=2.12;
+const schoolFourWidth=6.95,schoolWallHeight=4.18;
+const schoolEave=kosmosLevel+schoolWallHeight,icebergScaleY=2.98;
 function forecourtSite(u,v){return {...doorView(kosmosPlazaSite,u,v),angle:kosmosPlazaSite.angle}}
-const schoolFourFront=forecourtSite(.98,.36),kosmosFront=forecourtSite(7.7,0);
+const schoolFourFront=forecourtSite(.82,.48),kosmosFront=forecourtSite(7.7,0);
 function drawSurveyedSchool(){
  // Fit the existing wing plan to the street facade. Its first edge is the frontage.
  const [a,b]=riverSurvey.school,span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  const ux=(b[0]-a[0])/span,uz=(b[1]-a[1])/span;
  const outline=riverSurvey.school.map(([x,z])=>{
   const dx=x-a[0],dz=z-a[1];
-  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.238*(-dx*uz+dz*ux));
+  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.322*(-dx*uz+dz*ux));
   return [p.x,p.z]
  });
  const outlineShape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
@@ -4058,13 +4058,17 @@ function drawSurveyedSchool(){
    const courses=Math.max(2,Math.floor(len/1.26));
    for(let j=0;j<courses;j++){
     const xx=(j+.5)*len/courses-len/2;
-    for(const y of [kosmosLevel+.83,kosmosLevel+2.46]){
+    for(const y of [kosmosLevel+1.07,kosmosLevel+3.03]){
      box(xx,y,.014,.67,1.05,.08,'#e1e3e3');
-     pane(xx,y,.064,.53,.87,windowMats[3]);
+     pane(xx,y,.064,.56,.91,windowMats[(j+i)%6]);
+     box(xx,y,.085,.029,.94,.033,'#f3ede4');
+     box(xx,y+.19,.088,.59,.038,.033,'#f3ede4');
      box(xx,y-.54,.069,.71,.043,.115,'#a8a9ab')
     }
    }
-   box(0,.27,.008,len,.28,.09,'#868789');
+   box(0,.32,.008,len,.64,.09,'#777e83');
+   box(0,kosmosLevel+2.03,.026,len,.087,.112,'#ece8d9');
+   for(const u of [-len/2+.065,len/2-.065])cyl(u,schoolEave/2,.095,.044,schoolEave,'#677480');
    box(0,schoolEave-.04,.065,len+.06,.17,.14,'#68849c');
   });
  }
@@ -10179,7 +10183,7 @@ function kosmosKiosk(){
  solid(0,0,1.16,.78,1.54);
 }
 function drawSchoolFourFront(){
- const w=schoolFourWidth,d=.75,h=schoolWallHeight;
+ const w=schoolFourWidth,d=1.01,h=schoolWallHeight;
  function elevation(bays){
   const W=bays*72,H=252;
   const skin=tex(W,H,(g)=>{
@@ -10204,7 +10208,7 @@ function drawSchoolFourFront(){
   });
   return new T.MeshLambertMaterial({map:skin});
  }
- const front=elevation(12),end=elevation(4);
+ const front=elevation(9),end=elevation(2);
  rotatePlot({...schoolFourFront,y:kosmosLevel},()=>{
   // The school wing already supplies the wall and its collision outline.
   pane(0,h/2,.017,w,h,front);
@@ -10218,9 +10222,18 @@ function drawSchoolFourFront(){
   box(0,h+.15,-.065,2.82,.31,.16,'#b9b7a9');box(0,h+.31,-.064,2.90,.050,.19,'#9b9d92');
   for(let j=0;j<21;j++)box(Math.sin(j*19.7)*1.31,h+.07+(j%4)*.044,.019,.04+(j%3)*.035,.035,.01,'#a7a696');
   for(const x of [-2.57,2.22]){box(x,h+.50,-d/2,.25,.49,.25,'#a1a094');box(x,h+.76,-d/2,.31,.049,.29,'#7c8079')}
-  insetDoor(0,.085,.80,1.30,'#626965');
-  box(0,1.64,.18,1.20,.09,.43,'#697f89');
-  streetPlaque(0,1.94,.075,1.46,.27,'ШКОЛА № 4','#e4e6df','#354655');
+  for(let i=0;i<=9;i++){
+   const x=w*(i/9-.5);
+   box(x,h/2,.041,.073,h-.12,.092,'#dedfd5');
+   box(x,h-.16,.07,.131,.17,.14,'#ebe9db');
+   for(const y of [.53,2.38])if(i<9)box(x+w/18,y,.072,.46,.052,.13,'#e1e3d9');
+  }
+  box(0,2.08,.056,w,.073,.128,'#f1ecdf');
+  box(0,.105,.052,w,.21,.115,'#737d80');
+  for(const x of [-.54,.54])box(x,.801,.20,.106,1.602,.17,'#e7e3d7');
+  insetDoor(0,.115,.86,1.52,'#465b63');
+  box(0,1.64,.23,1.36,.108,.62,'#537489');
+  streetPlaque(0,1.91,.132,1.44,.229,'ШКОЛА № 4','#e4e6df','#354655');
  });
 }
 function bogdanGarden(pavers,lawn){
@@ -17655,11 +17668,20 @@ function civicPathsLight(){
 }
 // Use the same surveyed entrance edge as the shop mesh.
 const icebergLot=civicQuarter.houses.find(b=>b.id==='201776890');
+// Keep the corner and the survey bearings. Set the shop back to give
+// the school wing, service lane and cars their own space.
+const lugovayaShift={x:1.24,z:-.86};
+icebergLot.outline=icebergLot.outline.map(([x,z])=>[x+lugovayaShift.x,z+lugovayaShift.z]);
 const icebergDoor=(()=>{
  const [a,b]=icebergLot.outline.slice(2,4);
  return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,angle:Math.atan2(a[1]-b[1],b[0]-a[0])};
 })();
-const icebergWalk=[[-104.8,-90.5],[-96.64,-94.82],[-96.4,-95.06],[-95.64,-97.82]];
+const icebergWalk=[[-104.8,-90.5],...[[3.96,2.4],[3.96,.6],[3.96,-4.93],[2.25,-5.17]].map(([u,v])=>{
+ const p=doorView(schoolFourFront,u,v);return [p.x,p.z];
+}),...[2.15,1.06].map(v=>{
+ const p=doorView(icebergDoor,0,v);return [p.x,p.z];
+})];
+Object.assign(civicQuarter.stops.find(s=>s.id==='kirovIceberg'),doorView(icebergDoor,-6.7,1.65,Math.atan2(-6.7,1.65)),{pitch:.17,zoom:2.45});
 const icebergBase=districtHouseGround(icebergLot,civicGrade);
 function icebergYardGrade(x,z){
  const [u,v]=leninLocal(icebergDoor,x,z);
@@ -18066,10 +18088,31 @@ function drawCivicQuarter(){
 moscowFlameSurface=drawShebekinoFlame(flameSite,gloryPaving);
 drawCivicQuarter();
 drawIcebergApproach();
+rotatePlot({...icebergDoor,y:icebergBase},()=>{
+ const silver='#c4d2d3',blue='#116593';
+ // Trim the bevel between the entrance and the side ramp.
+ const left=icebergLot.outline[1],right=icebergLot.outline[2];
+ const [a,b]=leninLocal(icebergDoor,...left),[c,d]=leninLocal(icebergDoor,...right);
+ const angle=Math.atan2(b-d,c-a);
+ for(let i=0;i<4;i++){
+  const t=(i+.5)/4;
+  box(a+(c-a)*t-.035,1.63,b+(d-b)*t+.038,.38,1.96,.079,'#47667b',0,angle);
+ }
+ for(const y of [.61,2.65])box((a+c)/2-.054,y,(b+d)/2+.05,1.81,.083,.15,silver,0,angle);
+ for(const x of [-2.46,2.46])cyl(x,1.91,.163,.042,3.8,silver);
+ for(const side of [-1,1]){
+  const x=side*2.39;
+  box(x,1.98,.042,.145,3.82,.149,blue);
+  for(const y of [.82,2.09,3.72])box(x,y,.10,.176,.052,.166,silver);
+ }
+ box(0,3.87,.023,5.12,.093,.21,silver);
+ box(0,2.07,.24,2.56,.10,.59,blue);
+ for(const x of [-1.12,1.12])beam(V(x,2.10,.48),V(x,2.43,.04),.026,silver);
+});
 // Open school court and service drive behind the supermarket.
 // Keep the lawns off the pedestrian connection between the yards.
 // Service side of the shopping centre. Follow the setbacks of the two rear walls.
-rotatePlot({...icebergDoor,y:icebergBase},()=>{
+rotatePlot({...icebergDoor,y:icebergBase,scaleY:icebergScaleY/2.12},()=>{
  const frame='#b9cacd',blue='#2f5972';
  const rear=u=>-6.339+.0246*u;
  for(const u of [-3.44,-2.61,-1.78,-.95,-.12,.71,1.19]){
@@ -18101,24 +18144,106 @@ rotatePlot({...icebergDoor,y:icebergBase},()=>{
   solid(u,-7.96,.1,.1,.66,false);
  }
 });
-const schoolCourt=doorView(schoolFourFront,-3.45,-5.55);
+const schoolCourt=doorView(schoolFourFront,-5.45,-5.25);
+const schoolGarden=doorView(schoolFourFront,-6.8,-7.65);
+civicQuarter.stops.push({id:'schoolGarden',name:'Школьный двор',address:'Ленина, 19 · за школой № 4',...schoolGarden,yaw:schoolFourFront.angle+.73,pitch:.10,zoom:3.1});
+
 const shopCourt=doorView(icebergDoor,.7,-8.6);
+// Take the path around the loading ramp, keeping both doors accessible.
+const courtPoint=(u,v)=>doorView(schoolFourFront,u,v);
 const yardPaths=[
- [doorView(schoolFourFront,-4.13,0),doorView(schoolFourFront,-4.13,-5.55),schoolCourt,{x:-94.4,z:-107.65},shopCourt],
- [shopCourt,doorView(icebergDoor,5.8,-8.6),doorView(icebergDoor,5.8,-1.8)]
+ [courtPoint(-4.26,-.37),courtPoint(-4.26,-4.55),schoolCourt,courtPoint(-6.48,-9.6),courtPoint(-6.55,-12.4),courtPoint(-5.65,-14.5),shopCourt],
+ [shopCourt,doorView(icebergDoor,5.8,-8.6),doorView(icebergDoor,5.8,-1.8)],
+ [schoolCourt,courtPoint(-1.48,-4.82),courtPoint(-1.48,-3.92)],
+ [schoolCourt,courtPoint(-8.5,-5.25)]
 ].map(line=>line.map(p=>[p.x,p.z]));
+function schoolPathGrade(x,z){return Math.max(.072,civicGrade(x,z)+.012)}
 for(const [i,path] of yardPaths.entries()){
- const surface=mapped(i?roadTex:leninPavers).clone();surface.side=T.DoubleSide;
- const width=i?.83:.49;
- drawMuseumDistrictRibbon({axis:surveyedLine(path)},-width,width,.04,surface,false,false,(_,x,z)=>civicGrade(x,z),[]);
+ const surface=mapped(i===1?roadTex:leninPavers).clone();surface.side=T.DoubleSide;
+ const width=i===1?.79:.46;
+ drawMuseumDistrictRibbon({axis:surveyedLine(path)},-width,width,.032+i*.003,surface,false,false,(_,x,z)=>schoolPathGrade(x,z),[]);
 }
-for(const [site,u,v,w,d] of [[schoolFourFront,-2,-4.24,2.5,1.22],[schoolFourFront,-5.5,-6.5,2.4,1.2],[icebergDoor,-1.35,-7.04,3.65,.83]]){
- const p=doorView(site,u,v);
- rotatePlot({...p,angle:site.angle,y:civicGrade(p.x,p.z)},()=>{
-  box(0,.023,0,w,.05,d,'#829761');
-  for(let i=-2;i<=2;i++)ball(i*w*.176,.16,0,.24,.21,.22,i%2?'#537548':'#648454');
- });
-}
+rotatePlot(schoolFourFront,()=>{
+ const frame='#345d62',ivory='#e5ded0',oak='#9c623d';
+ // Rear vestibule on the long classroom wing.
+ box(-1.48,.93,-3.445,1.08,1.78,.14,ivory);
+ for(const x of [-1.69,-1.27]){
+  box(x,.88,-3.53,.404,1.57,.061,frame);
+  box(x,1.2,-3.57,.322,.66,.038,'#839caa');
+  box(x,.78,-3.59,.18,.045,.045,ivory);
+ }
+ box(-1.48,1.84,-3.71,1.48,.095,.8,'#486580');
+ for(const x of [-2.08,-.88])cyl(x,.93,-3.99,.034,1.83,frame);
+ box(-1.48,.118,-3.76,1.35,.174,.67,'#a8a398');
+ for(const u of [-8.58,-6.45]){
+  for(let i=0;i<5;i++){
+   box(u,.423,-4.07+i*.081,1.35,.05,.072,oak);
+   if(i<3)box(u,.54+i*.091,-3.73,1.35,.069,.056,oak);
+  }
+  for(const s of [-1,1]){
+   box(u+s*.51,.237,-3.9,.064,.39,.33,frame);
+   box(u+s*.51,.6,-3.695,.055,.47,.057,frame);
+  }
+  solid(u,-3.9,1.38,.42,.76,false);
+ }
+ // Low school fence with openings beside the footpath.
+ for(const [a,b,v] of [[-12.4,-5.52,-1.65],[-12.4,-7.78,-13.75]]){
+  const n=Math.ceil((b-a)/1.26),w=(b-a)/n;
+  for(let j=0;j<=n;j++){
+   const x=a+w*j;
+   box(x,.555,v,.087,1.055,.087,frame);
+   box(x,1.09,v,.111,.065,.111,ivory);
+   if(j===n)break;
+   for(const y of [.23,.93])box(x+w*.5,y,v,w,.042,.044,frame);
+   for(let k=1;k<=6;k++)box(x+w*k/7,.575,v,.024,.788,.023,frame);
+  }
+  solid((a+b)/2,v,b-a,.08,1,false);
+ }
+ // Painted practice court and hoops, with free space along both sidelines.
+ const cx=-9.96,cz=-9.51;
+ box(cx,.055,cz,4.36,.108,6.83,'#738e82');
+ for(const side of [-1,1]){
+  box(cx+side*1.94,.114,cz,.035,.01,6.32,ivory);
+  box(cx,.114,cz+side*3.14,3.91,.01,.037,ivory);
+  box(cx,.112,cz+side*2.39,1.66,.005,1.43,'#a66c55');
+  for(const d of [-1,1])box(cx+d*.83,.117,cz+side*2.39,.033,.01,1.46,ivory);
+  const z=cz+side*3.28;
+  cyl(cx,1.18,z,.054,2.25,frame);solid(cx,z,.15,.15,2.38,false);
+  box(cx,2.14,z-side*.18,1.08,.72,.066,ivory);
+  box(cx,2.14,z,.11,.103,.38,frame);
+  for(let i=0;i<16;i++){
+   const p=j=>V(cx+.185*Math.cos(j*Math.PI/8),1.96,z-side*.416+.185*Math.sin(j*Math.PI/8));
+   beam(p(i),p(i+1),.019,'#b54729');
+   if(i%2===0){
+    const net=j=>V(cx+.118*Math.cos(j*Math.PI/8),1.69,z-side*.416+.118*Math.sin(j*Math.PI/8));
+    beam(p(i),net(i+1),.008,ivory);
+    beam(p(i),net(i-1),.008,ivory);
+    beam(net(i-1),net(i+1),.007,ivory);
+   }
+  }
+ }
+ box(cx,.114,cz,3.9,.009,.038,ivory);
+ for(let i=0;i<24;i++){
+  const p=j=>V(cx+.63*Math.cos(j*Math.PI/12),.122,cz+.63*Math.sin(j*Math.PI/12));
+  beam(p(i),p(i+1),.017,ivory);
+ }
+ for(const [x,z] of [[-11.31,-3.35],[-7.61,-2.62],[-13.19,-7.2],[-13.31,-12.65],[-6.98,-13.64]]){
+  cyl(x,1.34,z,.103,2.68,'#766650');solid(x,z,.21,.21,2.5,false);
+  for(let j=0;j<7;j++){
+   const u=x+.64*Math.cos(j*2.4),v=z+.64*Math.sin(j*2.4),h=2.32+.215*j;
+   beam(V(x,1.23,z),V(u,h,v),.048,'#77624f');
+   ball(u,h,v,.77,.94,.75,['#62844a','#809b54','#587b44'][j%3]);
+  }
+ }
+ for(const [x,z] of [[-10,-2.39],[-6.24,-2.43],[-3.32,-3.37],[-4.03,-6.25]]){
+  box(x,.13,z,1.28,.17,.48,'#988472');
+  for(let j=0;j<8;j++){
+   const u=x-.51+j*.147;
+   ball(u,.25,z,.15,.19,.175,'#5e813d');
+   ball(u,.423,z+.07*Math.sin(j),.073,.07,.069,j%2?'#e98b5a':'#ffe4a0');
+  }
+ }
+});
 promenadeLayout.plantVerges();
 moscowV33.draw();
 connectRestoredRail();
@@ -20716,6 +20841,7 @@ for(const [at,end,offset] of [[leninAt,leninAxis.length,leninWalkOffset],[marksA
   guildWalk(at(m-3.5,side*offset),at(m+3.5,side*offset));
  }
 }
+guildWalk(courtPoint(-5.65,-5.95),courtPoint(-6.48,-12.72));
 for(const [x,side] of [[-50,1],[-26,-1],[-11,1],[3,-1],[26,1],[41,1],[58,-1],[69,1],[87,-1],[97,1]]){
  const sidewalk=t=>{
   const p=moscowV33.profile(t);
@@ -20784,7 +20910,7 @@ function updateGuild(dt){
    (q.heights??=[]).push(y);q.lastY=y;q.checked++;
   }
   if(q.blocked)continue;
-  q.actor=c;c.path=q;c.route=q.route;c.length=7;c.distance=7*c.start;c.pause=0;c.sign=1;
+  q.actor=c;c.path=q;c.route=q.route;c.length=Math.hypot(b[0]-a[0],b[1]-a[1]);c.distance=c.length*c.start;c.pause=0;c.sign=1;
   c.group.visible=true;c.group.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
   citizens.push(c);
  }
@@ -21829,6 +21955,11 @@ function parkGround(x,z){
    if(dist<=leninRoadHalf*leninProfileFactor(station))return .254;
    if((n<0?station>=98.9:station>=110.6)&&dist<=4.29*leninProfileFactor(station))return .294;
   }
+ }
+ if(x> -110&&x< -80&&z< -92&&z> -117){
+  const [u,v]=leninLocal(schoolFourFront,x,z);
+  if(u>=-12.14&&u<=-7.78&&v>=-12.925&&v<=-6.095)return .114;
+  for(let i=0;i<yardPaths.length;i++)if(townLineGap(x,z,yardPaths[i])<(i===1?.79:.46))return schoolPathGrade(x,z)+.032+i*.003;
  }
  const shopWalk=icebergWalkHeight(x,z);if(shopWalk!==null)return shopWalk;
  const alleyGap=entranceAlley.distance(x,z);

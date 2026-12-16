@@ -647,3 +647,27 @@ test('двор Кирова, 18, жители и рельеф поляны', asy
   expect(survey.high).toBeLessThan(.05);
   await game.screenshot('kirova-18');
 });
+
+test('школьный двор и проходы к ТЦ на Луговой', async ({ game, page }) => {
+  await game.open();
+  await game.place('schoolGarden');
+  const blocked = await page.evaluate(() => {
+    const failures = [];
+    for (const [index, path] of [...yardPaths, icebergWalk].entries()) {
+      for (let j = 1; j < path.length; j++) {
+        const [x, z] = path[j - 1], [u, v] = path[j];
+        const steps = Math.ceil(Math.hypot(u - x, v - z) / .08);
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          if (!walkable(x + (u - x) * t, z + (v - z) * t)) {
+            failures.push({index, j, t});
+            break;
+          }
+        }
+      }
+    }
+    return failures;
+  });
+  expect(blocked).toEqual([]);
+  await game.screenshot('school-yard');
+});
