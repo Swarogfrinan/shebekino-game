@@ -671,3 +671,18 @@ test('школьный двор и проходы к ТЦ на Луговой', 
   expect(blocked).toEqual([]);
   await game.screenshot('school-yard');
 });
+
+test('две тихие темы прогулки чередуются без включения старых треков', async ({ game, page }) => {
+  await game.open();
+  const tune = page.locator('#tune');
+  for (const file of ['willow', 'lantern', 'willow']) {
+    await expect(tune).toHaveAttribute('src', new RegExp(file + '[.]m4a$'));
+    await tune.evaluate(audio => audio.dispatchEvent(new Event('ended')));
+    await expect(tune).toHaveAttribute('src', new RegExp(file + '[.]m4a$'));
+    await tune.evaluate(audio => {
+      Object.defineProperty(audio, 'ended', { configurable: true, value: true });
+      audio.dispatchEvent(new Event('ended'));
+      delete audio.ended;
+    });
+  }
+});
