@@ -20,8 +20,8 @@ jobs:
           - { os: ubuntu-latest, project: chrome, browser: chrome, part: '2/4', id: 2 }
           - { os: ubuntu-latest, project: chrome, browser: chrome, part: '3/4', id: 3 }
           - { os: ubuntu-latest, project: chrome, browser: chrome, part: '4/4', id: 4 }
-          # Match the iPhone media stack for the AAC file and embedded MP4.
-          - { os: macos-15-intel, project: webkit-iphone, browser: webkit, part: '1/1', id: 5 }
+          - { os: ubuntu-24.04, project: webkit-iphone, browser: webkit, part: '1/2', id: 5 }
+          - { os: ubuntu-24.04, project: webkit-iphone, browser: webkit, part: '2/2', id: 6 }
     name: ${{ matrix.project }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -54,6 +54,14 @@ jobs:
       - run: npm ci
       - name: Install test browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Provide a real audio clock for headless WebKit
+        if: matrix.browser == 'webkit'
+        run: |
+          sudo apt-get install -y pulseaudio pulseaudio-utils gstreamer1.0-pulseaudio gstreamer1.0-libav gstreamer1.0-tools
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=game
+          pactl set-default-sink game
+          gst-launch-1.0 -q filesrc location=src/assets/lirika.m4a ! qtdemux ! decodebin ! audioconvert ! fakesink
       - name: Run browser regressions
         run: npm test -- --project=${{ matrix.project }} --fully-parallel --shard=${{ matrix.part }}
 
