@@ -21007,32 +21007,6 @@ for(const [i,n] of townsfolk.entries()){
  c.group.position.set(0,-500,0);c.group.visible=false;
  c.neighbour=n;n.actor=c;n.path=path;path.resident=c;guildPool.push(c);
 }
-// A gift stays on the recipient after the handoff, even after reloading the town.
-const keepsakes=new Map();
-for(const n of townsfolk){
- const host=n.to==='stage'?audience[1]:n.to==='domino'?dominoPlayers[0]:neighboursById.get(n.to)?.actor;
- if(!host)continue;
- const root=pivot(host.torso);keepsakes.set(n.id,root);
- const piece=(g,t,x,y,z,w,h,d,r=0)=>skinPart(root,g,t,x,y,z,w,h,d,0,0,r);
- if(n.to==='domino'){
-  piece(unitBall,'#a23536',0,1.30,0,.175,.064,.151);
-  piece(unitBox,'#a23536',-.092,1.12,.166,.094,.36,.025,-.18);
-  for(const y of [.974,1.005])piece(unitBox,'#efc485',-.115,y,.182,.095,.013,.012,-.18);
- }else if(n.to==='stage'){
-  piece(trouserGeo,'#996136',.23,.90,.12,.17,.17,.13);
-  for(let j=-1;j<2;j++)piece(unitBall,'#edb45a',.23+j*.076,1,.12,.06,.062,.107,.28);
- }else if(n.to==='lada'){
-  piece(unitBox,'#ffd979',-.235,.926,.115,.118,.156,.118);
-  for(const y of [.835,1.016])piece(unitBox,'#643e25',-.235,y,.115,.155,.026,.153);
- }else if(n.to==='vera'){
-  for(let j=-1;j<2;j++)piece(unitBall,'#50813c',.08+j*.042,1.09,.21,.03,.095,.02,-j*.52);
- }else{
-  piece(unitBox,'#fff0c4',-.12,1.09,.17,.163,.119,.021,-.17);
-  piece(unitBall,'#a9422b',-.12,1.09,.19,.024,.024,.012);
- }
- root.scale.setScalar(0);
-}
-
 let guildDelay=0;
 const nearbyGuild=[];
 function updateGuild(dt){
@@ -21090,6 +21064,32 @@ const dominoPlayers=[-1,1].map((side,i)=>{
  for(const arm of actor.arms)arm.rotation.x=-.60;
  return actor
 });
+// A gift stays on the recipient after the handoff, even after reloading the town.
+const keepsakes=new Map();
+for(const n of townsfolk){
+ const host=n.to==='stage'?audience[1]:n.to==='domino'?dominoPlayers[0]:neighboursById.get(n.to)?.actor;
+ if(!host)continue;
+ const root=pivot(host.torso);keepsakes.set(n.id,root);
+ const piece=(g,t,x,y,z,w,h,d,r=0)=>skinPart(root,g,t,x,y,z,w,h,d,0,0,r);
+ if(n.to==='domino'){
+  piece(unitBall,'#a23536',0,1.30,0,.175,.064,.151);
+  piece(unitBox,'#a23536',-.092,1.12,.166,.094,.36,.025,-.18);
+  for(const y of [.974,1.005])piece(unitBox,'#efc485',-.115,y,.182,.095,.013,.012,-.18);
+ }else if(n.to==='stage'){
+  piece(trouserGeo,'#996136',.23,.90,.12,.17,.17,.13);
+  for(let j=-1;j<2;j++)piece(unitBall,'#edb45a',.23+j*.076,1,.12,.06,.062,.107,.28);
+ }else if(n.to==='lada'){
+  piece(unitBox,'#ffd979',-.235,.926,.115,.118,.156,.118);
+  for(const y of [.835,1.016])piece(unitBox,'#643e25',-.235,y,.115,.155,.026,.153);
+ }else if(n.to==='vera'){
+  for(let j=-1;j<2;j++)piece(unitBall,'#50813c',.08+j*.042,1.09,.21,.03,.095,.02,-j*.52);
+ }else{
+  piece(unitBox,'#fff0c4',-.12,1.09,.17,.163,.119,.021,-.17);
+  piece(unitBall,'#a9422b',-.12,1.09,.19,.024,.024,.012);
+ }
+ root.scale.setScalar(0);
+}
+
 const movingBones=[[-1,1,6],[1,1,2]].map(([side,a,b])=>{
  const root=new T.Group();scene.add(root);
  const base=new T.Mesh(unitBox,mat('#b9a587'));base.scale.set(.192,.044,.096);root.add(base);
