@@ -302,6 +302,16 @@ test('с Богдана через зебру к серому фасаду и д
       return walkable(p.x, p.z);
     }));
   expect(garden).toEqual([false, true, false]);
+  const clearPath = await page.evaluate(() => {
+    for (const n of [5.68, 5.91, 6.14]) {
+      for (let m = bogdanCrossingM; m < 111.15; m += .1) {
+        const p = leninAt(m, n);
+        if (!walkable(p.x, p.z)) return false;
+      }
+    }
+    return true;
+  });
+  expect(clearPath).toBe(true);
   for (const point of route) await walkTo(page, point);
   const position = await player(page);
   expect(Math.hypot(position.x - route.at(-1).x, position.z - route.at(-1).z)).toBeLessThan(.25);
@@ -612,4 +622,110 @@ test('Кирова от Московской до 50 лет Октября пр�
   });
   expect(blocked).toEqual([]);
   await game.screenshot('kirova-street');
+});
+
+test('двор Кирова, 18, жители и рельеф поляны', async ({ game, page }) => {
+  await game.open();
+  await game.place('kirovYard18');
+  const survey = await page.evaluate(() => {
+    const lanes = [];
+    for (let u = 2.65; u < 17.31; u += .1) {
+      const { x, z } = doorView(yard18, u, 2.1);
+      if (!walkable(x, z) || Math.abs(parkGround(x, z) - yard18.y) > .02) lanes.push(u);
+    }
+    for (let i = 0; i < 35; i++) updateGuild(.2);
+    const residents = guildPool.filter(c => c.path && guildRoutes.slice(0, 2).includes(c.path));
+    let high = -Infinity;
+    for (let dx = -15; dx <= 15; dx++) for (let dz = -15; dz <= 15; dz++) {
+      const x = gladeCenter.x + dx, z = gladeCenter.z + dz;
+      high = Math.max(high, civicGrade(x, z) - parkGround(x, z));
+    }
+    return { lanes, residents: residents.length, high };
+  });
+  expect(survey.lanes).toEqual([]);
+  expect(survey.residents).toBe(2);
+  expect(survey.high).toBeLessThan(.05);
+  await game.screenshot('kirova-18');
+});
+
+test('школьный двор и проходы к ТЦ на Луговой', async ({ game, page }) => {
+  await game.open();
+  await game.place('schoolGarden');
+  const blocked = await page.evaluate(() => {
+    const failures = [];
+    for (const [index, path] of [...yardPaths, icebergWalk].entries()) {
+      for (let j = 1; j < path.length; j++) {
+        const [x, z] = path[j - 1], [u, v] = path[j];
+        const steps = Math.ceil(Math.hypot(u - x, v - z) / .08);
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          if (!walkable(x + (u - x) * t, z + (v - z) * t)) {
+            failures.push({index, j, t});
+            break;
+          }
+        }
+      }
+    }
+    return failures;
+  });
+  expect(blocked).toEqual([]);
+  await game.screenshot('school-yard');
+});
+
+test('две тихие темы прогулки чередуются без включения старых треков', async ({ game, page }) => {
+  await game.open();
+  const tune = page.locator('#tune');
+  for (const file of ['willow', 'lantern', 'willow']) {
+    await expect(tune).toHaveAttribute('src', new RegExp(file + '[.]m4a$'));
+    await tune.evaluate(audio => audio.dispatchEvent(new Event('ended')));
+    await expect(tune).toHaveAttribute('src', new RegExp(file + '[.]m4a$'));
+    await tune.evaluate(audio => {
+      Object.defineProperty(audio, 'ended', { configurable: true, value: true });
+      audio.dispatchEvent(new Event('ended'));
+      delete audio.ended;
+    });
+  }
+});
+
+test('соседи на Кирова и площади помнят поручения и выдают награду один раз', async ({ game, page }) => {
+  await game.open();
+  const result = await page.evaluate(() => {
+    const initial = purse.coins;
+    function approach(n, dest) {
+      const who = dest ? recipient(n).who : n;
+      const q = who ? who.path : recipient(n).point;
+      hero.position.set(q.x, parkGround(q.x, q.z), q.z);
+      for (let k = 0; k < 60; k++) updateGuild(.2);
+      if (who) {
+        if (who.actor.path !== q) throw Error(who.name + ' не вышел на маршрут');
+        updateWalker(who.actor, .02);
+      }
+      const point = who ? who.actor.group.position : q;
+      for (let k = 0; k < 24; k++) {
+        const a = k * Math.PI / 12;
+        const x = point.x + 1.24 * Math.sin(a), z = point.z + 1.24 * Math.cos(a);
+        if (!walkable(x, z)) continue;
+        hero.position.set(x, parkGround(x, z), z);
+        const action = resolveWorldAction();
+        if (action?.id === (dest ? 'give-' : 'hello-') + n.id) return action;
+      }
+      throw Error('Нет подхода к ' + (who?.name || n.to));
+    }
+    for (const n of townsfolk) {
+      const talk = approach(n, false);
+      useWorldAction(talk.id);
+      if (invitation !== n) throw Error(n.name);
+      useWorldAction(talk.id);
+      if (parcelOwner !== n) throw Error(n.parcel);
+      const handoff = approach(n, true);
+      useWorldAction(handoff.id);
+      handoff.run();
+      if (parcelOwner || !keepsakes.get(n.id).scale.x) throw Error(n.parcel);
+    }
+    return [finishedVisits.size, purse.coins - initial];
+  });
+  expect(result).toEqual([6, 18]);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveClass(/\bgameReady\b/, { timeout: 60000 });
+  expect(await page.evaluate(() => [finishedVisits.size, parcelOwner, keepsakes.get('asya').scale.x])).toEqual([6, null, 1]);
 });
