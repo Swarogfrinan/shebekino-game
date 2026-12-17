@@ -686,3 +686,46 @@ test('две тихие темы прогулки чередуются без в
     });
   }
 });
+
+test('соседи на Кирова и площади помнят поручения и выдают награду один раз', async ({ game, page }) => {
+  await game.open();
+  const result = await page.evaluate(() => {
+    const initial = purse.coins;
+    function approach(n, dest) {
+      const who = dest ? recipient(n).who : n;
+      const q = who ? who.path : recipient(n).point;
+      hero.position.set(q.x, parkGround(q.x, q.z), q.z);
+      for (let k = 0; k < 60; k++) updateGuild(.2);
+      if (who) {
+        if (who.actor.path !== q) throw Error(who.name + ' не вышел на маршрут');
+        updateWalker(who.actor, .02);
+      }
+      const point = who ? who.actor.group.position : q;
+      for (let k = 0; k < 24; k++) {
+        const a = k * Math.PI / 12;
+        const x = point.x + 1.24 * Math.sin(a), z = point.z + 1.24 * Math.cos(a);
+        if (!walkable(x, z)) continue;
+        hero.position.set(x, parkGround(x, z), z);
+        const action = resolveWorldAction();
+        if (action?.id === (dest ? 'give-' : 'hello-') + n.id) return action;
+      }
+      throw Error('Нет подхода к ' + (who?.name || n.to));
+    }
+    for (const n of townsfolk) {
+      const talk = approach(n, false);
+      useWorldAction(talk.id);
+      if (invitation !== n) throw Error(n.name);
+      useWorldAction(talk.id);
+      if (parcelOwner !== n) throw Error(n.parcel);
+      const handoff = approach(n, true);
+      useWorldAction(handoff.id);
+      handoff.run();
+      if (parcelOwner || !keepsakes.get(n.id).scale.x) throw Error(n.parcel);
+    }
+    return [finishedVisits.size, purse.coins - initial];
+  });
+  expect(result).toEqual([6, 18]);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveClass(/\bgameReady\b/, { timeout: 60000 });
+  expect(await page.evaluate(() => [finishedVisits.size, parcelOwner, keepsakes.get('asya').scale.x])).toEqual([6, null, 1]);
+});

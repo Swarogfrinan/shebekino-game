@@ -20875,6 +20875,7 @@ function makeWalker(spec,index){
    part(legs[i].knee,trouserGeo,hide,0,-.24,0,.09,.19,.09);
   }
   const grip=pivot(arms[1],.085,-.414,.062);
+  spec.grip=grip;
   switch(spec.trade){
    case 'baker':
     box(torso,linen,0,.885,.177,.31,.36,.025);
@@ -20886,6 +20887,8 @@ function makeWalker(spec,index){
     box(grip,gold,0,0,.008,.09,.034,.23);
     break;
    case 'weaver':
+    part(grip,unitBall,'#c38b63',0,0,.03,.095,.089,.092);
+    for(const dx of [-.035,.035])box(grip,linen,dx,.07,.07,.012,.27,.012,dx*7);
     for(let i=-1;i<=1;i++)part(torso,trouserGeo,[gold,linen,'#6799c3'][i+1],i*.129,1.09,-.216,.081,.52,.085,i*-.15);
     break;
    case 'herbalist':
@@ -20972,6 +20975,64 @@ const guildPool=['baker','scribe','weaver','herbalist','lamplighter','courier'].
  actor.group.visible=false;actor.group.position.set(0,-500,0);
  return actor;
 });
+// Pick a surveyed walk by its centre, independent of atlas and road ordering.
+// Named neighbours keep their own rigs. The other walkers can still be recycled.
+const townsfolk=[
+ {id:'vera',name:'Вера',role:'пекарь',trade:'baker',at:[-114,-7.3],coat:'#984e37',place:'Площадь Химиков',
+  to:'stage',parcel:'пирожки',ask:'Я с пяти на ногах, а музыкант всё поёт! Отнесёшь ему пирожки?',reply:'Спасибо, Рыжик! Следующая песня для Веры.',
+  day:'С капустой уже разобрали. Остались с вишней, только осторожно, горячие.',night:'Печь уже остыла. Постою послушаю, как играют у ДК.',after:'Видел, как музыкант заулыбался? Завтра напеку ещё.'},
+ {id:'asya',name:'Ася',role:'ткачиха',trade:'weaver',at:[-31.4,-60.4],coat:'#854560',place:'Кирова, 18',
+  to:'domino',parcel:'шарф',ask:'У стола в домино сквозняк. Передашь деду мой шарф?',reply:'Вот и мой шарф! Скажи Асе, доиграю и домой.',
+  day:'Тут у окна свет хороший. Сразу видно, где нитка сбилась.',night:'Ещё два ряда, и можно домой.',after:'Дед хоть шарф надел? Он за домино и про зиму забудет.'},
+ {id:'lev',name:'Лев',role:'писарь',trade:'scribe',at:[-96.2,-106.4],coat:'#514878',place:'Школьный двор',
+  to:'foma',parcel:'афишу',ask:'Фома ждёт новую афишу у «Космоса». Захватишь по пути?',reply:'Ага, сеанс в семь! Успею зажечь фонари.',
+  day:'Срисовываю старые буквы с киноафиш. Видишь, как хвост у «К» загнут?',night:'Сумерки. Уже два раза макнул перо в чай.',after:'Хорошо, что ты отнёс афишу. У меня чернила на рукавах.'},
+ {id:'foma',name:'Фома',role:'фонарщик',trade:'lamplighter',at:[-109.4,-87.9],coat:'#345472',place:'«Космос»',
+  to:'lada',parcel:'фонарик',ask:'Лада у памятника на площади Ленина. Передай ей фонарик, а то затемно пойдёт.',reply:'Спасибо! Теперь и после заката травы не перепутаю.',
+  day:'Стёкла протру сейчас, к вечеру зажгу огни.',night:'Видишь, как на мокрой плитке фонари отражаются?',after:'У Лады теперь свой огонёк. За неё я спокоен.'},
+ {id:'lada',name:'Лада',role:'травница',trade:'herbalist',at:[-217.9,-255.1],coat:'#446849',place:'Площадь Ленина',
+  to:'vera',parcel:'мяту',ask:'Отнесёшь Вере мяту на площадь Химиков? Она с ней чай заваривает.',reply:'Запах какой! Вот теперь к пирогам будет чай.',
+  day:'Разотри листочек в ладони. Чувствуешь, лимоном пахнет?',night:'Вечером у реки мяту за десять шагов узнаю.',after:'Вера уже заварила мяту? Самое время заглянуть к ней.'},
+ {id:'yan',name:'Ян',role:'почтальон',trade:'courier',at:[-97.2,-7],coat:'#366c75',place:'Улица Ленина',
+  to:'asya',parcel:'письмо',ask:'Асе письмо пришло. Она во дворе на Кирова, 18. Занесёшь?',reply:'От сестры! А я всё почтальона у подъезда караулю.',
+  day:'На Кирова меня уже по шагам узнают. Даже собаки не лают.',night:'Последний конверт и домой. Уж заждались.',after:'Спасибо за письмо. Сегодня я успел на пазик.'}
+];
+const neighboursById=new Map(townsfolk.map(n=>[n.id,n]));
+for(const [i,n] of townsfolk.entries()){
+ const path=guildRoutes.find(q=>Math.hypot(n.at[0]-q.x,n.at[1]-q.z)<.16);
+ if(!path)continue;
+ const style={baker:1,weaver:3,scribe:0,herbalist:5,lamplighter:4,courier:2}[n.trade];
+ const c=makeWalker({...citizenSpecs[style],trade:n.trade,coat:n.coat,cap:null,bag:false,scarf:'#e4ae61',
+  route:path.route,start:.47,scale:.98+i*.013,speed:.69+i*.036},100+i);
+ c.group.position.set(0,-500,0);c.group.visible=false;
+ c.neighbour=n;n.actor=c;n.path=path;path.resident=c;guildPool.push(c);
+}
+// A gift stays on the recipient after the handoff, even after reloading the town.
+const keepsakes=new Map();
+for(const n of townsfolk){
+ const host=n.to==='stage'?audience[1]:n.to==='domino'?dominoPlayers[0]:neighboursById.get(n.to)?.actor;
+ if(!host)continue;
+ const root=pivot(host.torso);keepsakes.set(n.id,root);
+ const piece=(g,t,x,y,z,w,h,d,r=0)=>skinPart(root,g,t,x,y,z,w,h,d,0,0,r);
+ if(n.to==='domino'){
+  piece(unitBall,'#a23536',0,1.30,0,.175,.064,.151);
+  piece(unitBox,'#a23536',-.092,1.12,.166,.094,.36,.025,-.18);
+  for(const y of [.974,1.005])piece(unitBox,'#efc485',-.115,y,.182,.095,.013,.012,-.18);
+ }else if(n.to==='stage'){
+  piece(trouserGeo,'#996136',.23,.90,.12,.17,.17,.13);
+  for(let j=-1;j<2;j++)piece(unitBall,'#edb45a',.23+j*.076,1,.12,.06,.062,.107,.28);
+ }else if(n.to==='lada'){
+  piece(unitBox,'#ffd979',-.235,.926,.115,.118,.156,.118);
+  for(const y of [.835,1.016])piece(unitBox,'#643e25',-.235,y,.115,.155,.026,.153);
+ }else if(n.to==='vera'){
+  for(let j=-1;j<2;j++)piece(unitBall,'#50813c',.08+j*.042,1.09,.21,.03,.095,.02,-j*.52);
+ }else{
+  piece(unitBox,'#fff0c4',-.12,1.09,.17,.163,.119,.021,-.17);
+  piece(unitBall,'#a9422b',-.12,1.09,.19,.024,.024,.012);
+ }
+ root.scale.setScalar(0);
+}
+
 let guildDelay=0;
 const nearbyGuild=[];
 function updateGuild(dt){
@@ -20980,7 +21041,7 @@ function updateGuild(dt){
  const {x,z}=hero.position;
  for(const c of guildPool){
   if(!c.path||(c.path.x-x)**2+(c.path.z-z)**2<36**2)continue;
-  c.path.actor=null;c.path=null;c.actionGreeting=0;
+  c.path.actor=null;c.path=null;c.actionGreeting=0;c.pause=0;
   citizens.splice(citizens.indexOf(c),1);
   c.group.visible=false;c.group.position.set(0,-500,0);
  }
@@ -20992,9 +21053,9 @@ function updateGuild(dt){
   q.range=(q.x-x)**2+(q.z-z)**2;
   if(q.range<=35**2)nearbyGuild.push(q);
  }
- nearbyGuild.sort((a,b)=>a.range-b.range);
+ nearbyGuild.sort((a,b)=>Number(!!b.resident)-Number(!!a.resident)||a.range-b.range);
  for(const q of nearbyGuild){
-  const c=guildPool.find(a=>!a.path);if(!c)return;
+  const c=q.resident||guildPool.find(a=>!a.neighbour&&!a.path);if(!c)continue;
   const [a,b]=q.route;
   while(q.checked<=70){
    if(!budget--)return;
@@ -21090,18 +21151,21 @@ function animateAudience(dt){
 }
 
 function updateWalker(c,dt){
- if(c.actionGreeting>performance.now()){c.head.rotation.x=.14*Math.sin((c.actionGreeting-performance.now())*.006);return}
+ const talking=c.actionGreeting>performance.now();
  const [a,b]=c.route,p=c.group.position,near=Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<1.02;
  let speed=0;
- if(c.pause>0)c.pause-=dt;
+ if(talking)c.pause=0;
+ else if(c.pause>0)c.pause-=dt;
  else if(!near){speed=c.speed;c.distance+=c.sign*speed*dt;
-  if(c.distance>=c.length||c.distance<=0){c.distance=clamp(c.distance,0,c.length);c.sign*=-1;c.pause=1.4;speed=0}}
+  if(c.distance>=c.length||c.distance<=0){c.distance=clamp(c.distance,0,c.length);c.sign*=-1;c.pause=c.trade?2.8+1.6*Math.abs(Math.sin(c.phase)):1.4;speed=0}}
  const t=c.distance/c.length;p.x=a[0]+(b[0]-a[0])*t;p.z=a[1]+(b[1]-a[1])*t;
  if(c.trade){
   const u=t*70,i=Math.min(69,Math.floor(u)),h=c.path.heights;
   p.y=T.MathUtils.lerp(h[i],h[i+1],u-i)-.056*c.scale;
  }
- const yaw=Math.atan2((b[0]-a[0])*c.sign,(b[1]-a[1])*c.sign),current=c.group.rotation.y;
+ const work=!!c.trade&&c.pause>.25&&!near;
+ const yaw=talking||near?Math.atan2(hero.position.x-p.x,hero.position.z-p.z):
+   Math.atan2((b[0]-a[0])*c.sign,(b[1]-a[1])*c.sign)+(work?.84*c.sign:0),current=c.group.rotation.y;
  c.group.rotation.y+=Math.atan2(Math.sin(yaw-current),Math.cos(yaw-current))*(1-Math.exp(-dt*4.8));
  c.phase+=dt*(speed?speed*5.4:1.7);const stride=speed?Math.sin(c.phase):0;
  c.torso.position.y=.017*Math.abs(stride);const gaze=Math.atan2(hero.position.x-p.x,hero.position.z-p.z)-c.group.rotation.y;
@@ -21113,7 +21177,27 @@ function updateWalker(c,dt){
  c.torso.rotation.z=.023*stride;
  for(let i=0;i<2;i++){const s=i?1:-1,gait=s*stride;
   c.legs[i].hip.rotation.x=.34*gait;c.legs[i].knee.rotation.x=.37*Math.max(0,-gait);
-  c.arms[i].rotation.x=-.29*gait-.055;c.arms[i].rotation.z=s*.037}
+  const arm=c.arms[i],wave=Math.sin(c.phase*3),carrying=i&&c.grip;
+  let lift=carrying?.36+.09*gait:.29*gait+.055,spread=s*.037;
+  if(talking&&!i){lift=1.74+.18*wave;spread=-.49+.15*wave}
+  else if(work){
+   switch(c.trade){
+    case 'lamplighter':lift=i?(isEvening?2.45:1.55)+.09*wave:.25;break;
+    case 'herbalist':lift=i?1.12:.87+.17*wave;spread=-s*.32;break;
+    case 'weaver':lift=1.12+s*.12*wave;spread=-s*.43;break;
+    case 'baker':lift=i?1.08:.77+.15*wave;spread=-s*.27;break;
+    case 'courier':lift=i?1.25:.72+.18*wave;spread=-s*.27;break;
+    case 'scribe':lift=i?1.26:1.09+.085*wave;spread=-s*.4;break;
+   }
+  }
+  arm.rotation.x+=(-lift-arm.rotation.x)*ease;
+  arm.rotation.z+=(spread-arm.rotation.z)*ease;
+ }
+ if(c.grip)c.grip.rotation.x=-c.arms[1].rotation.x;
+ c.torso.rotation.x+=((work&&c.trade==='herbalist'?.31:0)-c.torso.rotation.x)*ease;
+ if(work)c.head.rotation.x=c.trade==='lamplighter'&&isEvening?-.36:.29+.046*Math.sin(c.phase*3);
+ if(talking)c.head.rotation.x=.085*Math.sin(c.phase*2.7);
+
 }
 
 function cabinGeometry(length){
@@ -23211,9 +23295,114 @@ const purseKey='shebekino.food.v1';
 let purse={coins:16,burger:0,chicken:0};
 try{
  const saved=JSON.parse(localStorage.getItem(purseKey));
- if(saved&&Object.keys(purse).every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))purse={coins:saved.coins,burger:saved.burger,chicken:saved.chicken}
+ if(saved&&Object.keys(purse).every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))purse={coins:saved.coins,burger:saved.burger,chicken:saved.chicken,visits:saved.visits,parcel:saved.parcel}
 }catch{}
 function savePurse(){try{localStorage.setItem(purseKey,JSON.stringify(purse))}catch{}}
+const finishedVisits=new Set((Array.isArray(purse.visits)?purse.visits:[]).filter(id=>neighboursById.has(id)));
+let parcelOwner=finishedVisits.has(purse.parcel)?null:neighboursById.get(purse.parcel)||null;
+let invitation=null,conversationUntil=0,localMessage='';
+function saveVisits(){
+ purse.visits=[...finishedVisits];purse.parcel=parcelOwner?.id||null;
+ savePurse();
+}
+for(const [id,gift] of keepsakes)gift.scale.setScalar(finishedVisits.has(id)?1:0);
+function recipient(n){
+ if(n.to==='stage')return {point:bardSpot,title:'Музыкант у ДК'};
+ if(n.to==='domino')return {point:dominoCourt,title:'Стол для домино'};
+ const who=neighboursById.get(n.to);
+ return {point:who.actor?.path?who.actor.group.position:who.path,title:who.name+' · '+who.place,who};
+}
+function sayLocal(text,seconds=5){
+ localMessage=text;conversationUntil=performance.now()+seconds*1000;dirty=true;
+}
+function chatWith(c){
+ const n=c.neighbour;
+ c.actionGreeting=performance.now()+4200;
+ if(!n){
+  const [day,night]=streetTalk[c.trade]||streetTalk.local;
+  sayLocal(isEvening?night:day,3.8);return;
+ }
+ if(parcelOwner===n){
+  parcelOwner=null;invitation=null;saveVisits();sayLocal(n.name+' · Хорошо, оставь у меня.');return;
+ }
+ if(invitation===n&&!parcelOwner&&performance.now()<conversationUntil){
+  parcelOwner=n;invitation=null;saveVisits();conversationUntil=0;return;
+ }
+ invitation=null;
+ let line=isEvening?n.night:n.day;
+ if(finishedVisits.has(n.id))line=n.after;
+ else if(!parcelOwner){
+  line=n.ask;invitation=n;c.actionGreeting=performance.now()+12000;
+ }
+ sayLocal(n.name+' · '+line,invitation?12:5);
+}
+const streetTalk={
+ baker:['Пока пироги остывают, схожу послушаю барда.','Завтра с утра будут ватрушки. Заходи!'],
+ scribe:['Во дворе школы Лев рисует афиши. Загляни к нему.','У «Космоса» Фома проверяет фонари.'],
+ courier:['На Кирова, 18 спроси Асю. Она во дворе, с пряжей.','На площади у ДК сейчас концерт.'],
+ herbalist:['Лада у памятника на площади Ленина. У неё спроси про травы.','Слышишь сверчков? У реки их целый хор.'],
+ lamplighter:['На площади Химиков Вера раздаёт пирожки.','Провожу последний пазик и домой.'],
+ weaver:['Дед опять за домино. С утра говорит, что партия последняя.','Ася ещё вяжет во дворе на Кирова, 18.'],
+ local:['У ДК ищи Веру в белом колпаке. Она сегодня с пирожками.','Вечером люблю пройтись вдоль Нежеголи.']
+};
+function giveParcel(n){
+ if(parcelOwner!==n||finishedVisits.has(n.id))return;
+ const {who}=recipient(n);
+ if(who?.actor)who.actor.actionGreeting=performance.now()+3300;
+ finishedVisits.add(n.id);keepsakes.get(n.id)?.scale.setScalar(1);
+ parcelOwner=null;purse.coins+=3;saveVisits();
+ sayLocal(n.reply+'  +3 монеты',5);
+}
+function townActions(add){
+ if(parcelOwner){
+  const n=parcelOwner,{point,who}=recipient(n);
+  if(point&&(!who||who.actor?.path))add('give-'+n.id,'Передать '+n.parcel,nearAction(point),who?2.45:3.6,()=>giveParcel(n),31);
+ }
+ for(const [i,c] of citizens.entries()){
+  const d=nearAction(c.group.position);if(d>2.1||!sight(hero.position,c.group.position))continue;
+  const n=c.neighbour;
+  const offering=n&&invitation===n&&performance.now()<conversationUntil;
+  const label=!n?'Заговорить с прохожим':offering?'Взять '+n.parcel:
+    n===parcelOwner?'Вернуть '+n.parcel:n.name+' · '+n.role;
+  add('hello-'+(n?.id??i),label,d,2.1,()=>chatWith(c),offering?27:n?12:5);
+ }
+}
+// A single, non-interactive caption keeps the joystick and action button clear.
+const talkBox=document.createElement('div'),townArrow=document.createElement('span'),townText=document.createElement('span');
+talkBox.id='townTalk';talkBox.hidden=true;talkBox.append(townArrow,townText);document.body.append(talkBox);
+const townStyle=document.createElement('style');
+townStyle.textContent=`
+#townTalk{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 77px);
+ display:flex;gap:8px;align-items:center;width:max-content;max-width:min(410px,80vw);padding:8px 13px;
+ border:1px solid #d5bd85;border-radius:9px;background:#1f382ff2;color:#fff4d9;font:500 15px/1.35 system-ui;
+ pointer-events:none;box-shadow:0 3px 9px #12291829;text-wrap:pretty}
+#townTalk span:first-child{color:#ffda87;font:bold 21px/1 system-ui}
+#townTalk[hidden],body.takingPhoto #townTalk,body:has(dialog[open]) #townTalk{display:none}
+@media(max-height:520px){#townTalk{font-size:13px;top:68px;max-width:51vw;padding:6px 10px}}
+@media(max-width:550px){#townTalk{top:calc(env(safe-area-inset-top,0px) + 115px);font-size:14px}}`;
+document.head.append(townStyle);
+function syncTownCaption(){
+ const now=performance.now();
+ if(invitation&&(now>=conversationUntil||!invitation.actor.path||nearAction(invitation.actor.group.position)>2.1)){
+  invitation.actor.actionGreeting=0;invitation=null;conversationUntil=0;
+ }
+ let text='',point;
+ if(!district&&!battle.foe&&!battle.faint&&!inCafe(hero.position.x,hero.position.z)&&!inGrocery(hero.position.x,hero.position.z)&&!busJourney.aboard&&!driver.mounted&&!inStationHall(hero.position.x,hero.position.z)){
+  if(now<conversationUntil)text=localMessage;
+  else if(parcelOwner){
+   const dest=recipient(parcelOwner);point=dest.point;
+   if(point)text=dest.title+' · '+Math.round(nearAction(point)/streetMetre)+' м';
+  }
+ }
+ talkBox.hidden=!text;
+ if(townText.textContent!==text)townText.textContent=text;
+ townArrow.hidden=!point;
+ if(point){
+  townArrow.textContent='↑';
+  townArrow.style.transform='rotate('+(Math.atan2(point.x-hero.position.x,hero.position.z-point.z)+yaw)+'rad)';
+ }
+}
+
 function nearbyShop(){
  if(!didBoot()||dialog.open||photoActive||riding||driver.mounted||busJourney.aboard||battle.foe||battle.faint)return null;
  return foodShops.find(shop=>Math.hypot(hero.position.x-shop.x,hero.position.z-shop.z)<3.15)||null
@@ -23845,7 +24034,7 @@ function resolveWorldAction() {
    add('guide','Посмотреть схему парка',nearAction({x:6.35,z:46}),5.2,()=>readParkGuide.click());
    add('bard',squareEvening?(listeningView?'Отойти от музыканта':'Послушать Юрия Хоя'):(listeningView?'Отойти от барда':'Послушать барда'),nearAction(bardSpot),3.8,()=>{listeningView=!listeningView;dirty=true});
    add('domino',watchingDomino?'Отойти от стола':'Посмотреть партию в домино',nearAction(dominoCourt),3.6,()=>{watchingDomino=!watchingDomino;dirty=true});
-   for(const [i,c] of citizens.entries())add('hello-'+i,'Поздороваться с прохожим',nearAction(c.group.position),2,()=>{c.actionGreeting=performance.now()+1600;note('Прохожий поздоровался');dirty=true},5);
+   townActions(add);
   }else{
    add('baker','Поговорить с пиццайоло',nearAction(cafeBaker.group.position),3.4,()=>note('Пиццайоло показывает на печь'),8);
   }
@@ -23864,6 +24053,7 @@ function resolveWorldAction() {
  return null;
 }
 function refreshWorldAction(){
+ syncTownCaption();
  const a=resolveWorldAction();
  worldAction.hidden=!a;
  if(!a){delete worldAction.dataset.action;return}
@@ -25292,6 +25482,15 @@ function drawStreetPlan(){
   g.strokeStyle='#795e4d';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke();
   g.beginPath();g.arc(a,b,8.2,0,Math.PI*2);g.fillStyle='#725343';g.fill();g.strokeStyle='#fff7e6';g.lineWidth=1.2;g.stroke();
   g.fillStyle='#fffbed';g.font='bold 10px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),a,b+.3)
+ }
+ if(parcelOwner){
+  const dest=recipient(parcelOwner).point;
+  if(dest){
+   const [x,y]=project(dest.x,dest.z);
+   g.save();g.fillStyle='#ffda87';g.strokeStyle='#49341a';g.lineWidth=1.6;
+   g.fillRect(x-9,y-6,18,12);g.strokeRect(x-9,y-6,18,12);
+   g.beginPath();g.moveTo(x-9,y-6);g.lineTo(x,y+1);g.lineTo(x+9,y-6);g.stroke();g.restore();
+  }
  }
  const here=atlasPosition(),[px,py]=project(here.x,here.z),[hx,hy]=project(here.x+Math.sin(hero.rotation.y),here.z+Math.cos(hero.rotation.y));
  g.save();g.translate(px,py);g.rotate(Math.atan2(hy-py,hx-px));g.beginPath();g.moveTo(8.3,0);g.lineTo(-4.8,-4.4);g.lineTo(-2.7,0);g.lineTo(-4.8,4.4);g.closePath();g.strokeStyle='#fff7e7';g.lineWidth=3.3;g.stroke();g.fillStyle='#2e6654';g.fill();g.restore();
