@@ -19473,6 +19473,60 @@ parent=sword;
 for(const s of [-1,1]){const a=V(s*.035,.52,.038*s),b=V(0,.65,.046*s),c=V(s*.028,.74,.036*s);beam(a,b,.006,'#698c94');beam(b,c,.006,'#698c94')}
 parent=null;
 
+// Embroidered seams, a split collar and copper buckles on the traveller's coat.
+parent=body;
+for(const s of [-1,1]){
+ beam(V(s*.22,1.214,.21),V(0,1.036,.324),.027,'#cb9559');
+ beam(V(s*.203,1.16,-.237),V(s*.053,.817,-.292),.023,'#714530');
+ ball(s*.23,.785,-.244,.046,.048,.019,bronze);
+ ball(s*.32,.76,-.117,.108,.122,.103,leather);
+ box(s*.334,.79,-.193,.116,.061,.053,'#986740');
+ ball(s*.334,.78,-.221,.019,.018,.009,bronze);
+}
+for(let n=0;n<3;n++)ball(.005,.875+.066*n,.322,.022,.022,.016,bronze);
+parent=gearGroup(body,'mail');
+for(const s of [-1,1]){
+ for(let j=0;j<3;j++)cutPlate([[-.109,.054],[.11,.054],[.105,-.027],[0,-.077],[-.108,-.028]],.018,j%2?steel:'#506875',s*.115,1.015-.071*j,.308-.008*j);
+ beam(V(s*.207,1.178,.274),V(0,1.047,.375),.019,bronze);
+}
+parent=gearGroup(body,'helm');
+for(let j=0;j<5;j++)ball(0,1.54+.264*Math.cos(j*.54),-.003+.309*Math.sin(j*.54),.032,.035,.035,bronze);
+for(let j=0;j<9;j++)ball(.338*Math.cos(j*.698),1.551,.334*Math.sin(j*.698),.019,.02,.019,bronze);
+parent=gearGroup(body,'cloak');
+for(const s of [-1,1]){
+ beam(V(0,.715,-.46),V(s*.136,.921,-.435),.014,'#dfb35a');
+ beam(V(0,1.08,-.395),V(s*.136,.921,-.435),.014,'#dfb35a');
+}
+const brooch=new T.Group();body.add(brooch);brooch.position.set(.298,.995,.243);brooch.rotation.y=.6;
+parent=brooch;
+cyl(0,0,0,.102,.049,bronze,Math.PI/2);
+const jewel=new T.MeshBasicMaterial({color:'#67cedc'});
+shape(new T.OctahedronGeometry(1),jewel,0,0,.044,.084,.093,.055);
+for(let j=0;j<3;j++)ball(0,-.122-.037*j,0,.019,.022,.021,bronze);
+parent=null;
+// Two shared, ground-aligned shock fronts; active for 440 ms on impact.
+const thunderWave=new T.Group();
+const waveGeo=new T.RingGeometry(.93,1,48);
+for(let i=0;i<2;i++){
+ const wave=new T.Mesh(waveGeo,new T.MeshBasicMaterial({color:i?0xffdb79:0x78edff,side:T.DoubleSide,transparent:true,depthWrite:false}));
+ wave.rotation.x=-Math.PI/2;thunderWave.add(wave);
+}
+thunderWave.visible=false;scene.add(thunderWave);
+let thunderLeft=0;
+function thunderHit(){
+ const p=hero.position;
+ thunderWave.position.set(p.x,p.y+.13,p.z);thunderLeft=.44;
+}
+function tickThunder(dt){
+ if(thunderLeft<=0)return;
+ thunderLeft=Math.max(0,thunderLeft-dt);thunderWave.visible=thunderLeft>0;
+ thunderWave.children.forEach((wave,i)=>{
+  const t=1-thunderLeft/.44;
+  wave.scale.setScalar((3.6-i*.65)*(1-(1-t)**2));
+  wave.material.opacity=.93*(1-t*t);
+ });
+ dirty=true;
+}
 const burst=new T.Group(),particles=[];scene.add(burst);
 const glow=new T.MeshBasicMaterial({color:0xffdf88});for(let i=0;i<14;i++){
  const p=new T.Mesh(new T.OctahedronGeometry(.065),glow);burst.add(p);particles.push(p)
@@ -19667,6 +19721,25 @@ const opponents=[...crowd,...bosses.filter(e=>e.kind!=='ally')];
 let experience=0;
 try{const n=Number(localStorage.getItem('shebekino.xp.1'));if(Number.isSafeInteger(n)&&n>=0)experience=n}catch{}
 function heroLevel(){return Math.min(10,1+Math.floor(Math.sqrt(experience/12)))}
+// Three clean hits empower the next rune. Blocks reward a well-timed reply.
+// The charge belongs to this encounter and cannot be farmed by changing target.
+let resolvePips=0;
+function rollCost(){return charm==='feather'?12:20}
+function spendRune(){
+ const surge=resolvePips===3;
+ if(!surge)energy-=34;
+ resolvePips=0;runeWait=equipped.has('rune')?3.5:5.5;
+ return surge;
+}
+function contactBonus(counter,runic,surge){
+ if(surge)thunderHit();
+ if(!runic){
+  resolvePips=Math.min(3,resolvePips+(counter?2:1));
+  if(resolvePips===3)runeWait=0;
+ }
+ if(counter&&charm==='wheel')battle.hp=Math.min(healthLimit(),battle.hp+1);
+ return (counter&&charm==='lens'?2:0)+(surge?2:0);
+}
 let energy=100,runeWait=0,woodStamp=-5,fxCtx=null;
 const runeButton=document.querySelector('#rune'),skillStatus=document.querySelector('#skillState'),targetButton=document.querySelector('#changeFoe');
 if(phoneMode){guardBtn.textContent='Щит';dodgeBtn.textContent='Перекат';strikeBtn.textContent='Удар';targetButton.textContent='Сменить цель'}
@@ -19851,7 +19924,7 @@ function startEntStroke(e,runic) {
  hero.rotation.y=heading;
  entStroke={target:e,heading,runic,heavy,duration,elapsed:0,contact:heavy?.28:.19,resolved:false,combo:battle.combo};
  battle.lock=duration;battle.slash=.42;
- if(runic){energy-=34;runeWait=equipped.has('rune')?3.5:5.5}
+ if(runic)entStroke.surge=spendRune();
  dirty=true;
 }
 function hitEntWithBlade(s){
@@ -19862,7 +19935,7 @@ function hitEntWithBlade(s){
   hint.textContent='Мимо · подойди или повернись к энту';return;
  }
  const counter=e.exposed&&(e.state==='recover'||e.state==='recoil');
- const damage=Number(equipped.has('sword'))+(s.runic?4:s.heavy?2:1)+Math.min(2,Math.floor((heroLevel()-1)/2))+(counter?2:0);
+ const damage=Number(equipped.has('sword'))+(s.runic?4:s.heavy?2:1)+Math.min(2,Math.floor((heroLevel()-1)/2))+(counter?2:0)+contactBonus(counter,s.runic,s.surge);
  e.exposed=false;e.counterBud.visible=false;
  const restored=counter?Math.min(12,100-energy):0;
  energy+=restored;
@@ -19876,7 +19949,7 @@ function hitEntWithBlade(s){
   e.state='recoil';e.timer=e.stunLength=s.runic?.96:s.heavy?.65:.48;
   entTell.visible=false;
  }
- const strikeName=s.runic?'Рунный разлом':s.heavy?'Тяжёлый удар':'Удар '+s.combo;
+ const strikeName=s.surge?'Громовой раскат':s.runic?'Рунный разлом':s.heavy?'Тяжёлый удар':'Удар '+s.combo;
  hint.textContent=(counter?'Контрудар':strikeName)+' · −'+damage+
   (restored>=1?' · +'+Math.floor(restored)+' силы':'');
  syncHud();
@@ -20090,7 +20163,12 @@ const combatCommands=[
  return {button,name,cost,status,price,lastPercent:-1};
 });
 function paintCombatCommands(foe){
- const reserve=Math.floor(energy);
+ const reserve=Math.floor(energy),charged=resolvePips===3;
+ const sigil=['◇◇◇','◆◇◇','◆◆◇','Раскат'][resolvePips];
+ if(runeButton.dataset.charge!==String(resolvePips)){
+  runeButton.dataset.charge=String(resolvePips);
+  runeButton.querySelector('.cmd-name').firstChild.nodeValue=charged?'Раскат':'Руна';
+ }
  if(combatPowerMeter.value!==reserve){
   combatPowerMeter.value=reserve;combatPowerValue.textContent=reserve+'/100';
  }
@@ -20101,6 +20179,9 @@ function paintCombatCommands(foe){
    (runeWait>4.79&&battle.combo===3?.71:battle.combo===3?.55:.30);
  for(const cmd of combatCommands){
   const b=cmd.button,attack=b===strikeBtn||b===runeButton;
+  if(b===guardBtn)cmd.name=equipped.has('shield')?'Щит':'Блок';
+  if(b===runeButton){cmd.cost=charged?0:34;cmd.name=charged?'Громовой раскат':'Руна'}
+  if(b===dodgeBtn)cmd.cost=rollCost();
   let wait=0,duration=1;
   function gate(remaining,total){
    if(remaining>wait){wait=remaining;duration=total}
@@ -20108,7 +20189,7 @@ function paintCombatCommands(foe){
   if(attack){
    gate(attacking,attackLength);gate(battle.parry,equipped.has('shield')?.52:.28);
    if(ent)gate(battle.dash,.31);
-   if(b===runeButton)gate(runeWait,equipped.has('rune')?3.5:5.5);
+   if(b===runeButton&&!charged)gate(runeWait,equipped.has('rune')?3.5:5.5);
   }else if(b===guardBtn){
    gate(battle.guardWait,.93);gate(battle.dash,.31);gate(battle.slash,.42);
   }else{
@@ -20125,8 +20206,9 @@ function paintCombatCommands(foe){
   }else if(short){
    state='low';label=reserve+'/'+cmd.cost;fill=energy/cmd.cost;
   }else if(b===runeButton){
-   label='Готова';
+   label=charged?'Урон +2':sigil;
   }
+  if(b===strikeBtn&&state==='ready'&&foe.exposed)label='Ответь!';
   const changed=b.dataset.state!==state;
   if(changed){
    b.dataset.state=state;
@@ -20165,7 +20247,7 @@ function engage(e,swap=false){
  if(battle.foe?.kind==='ent'){clearEntStroke();entTell.visible=false;strideEnt=null;heroFlinch=0;body.rotation.z=0}
  if(battle.foe&&battle.foe!==e&&battle.foe.hp>0){battle.foe.state='return';battle.foe.timer=0}
  battle.foe=e;e.state='follow';e.timer=.38;e.pattern=e.pattern||0;
- if(!swap){battle.hp=healthLimit();energy=Math.max(65,energy);battle.combo=0}
+ if(!swap){resolvePips=0;battle.hp=healthLimit();energy=Math.max(65,energy);battle.combo=0}
  hint.textContent=phoneMode?'Нажми умение. Щит отражает замах.':'Пробел — удар · R — щит · F — перекат · 1 — руна';syncHud();dirty=true
 }
 function chooseTarget(){
@@ -20189,19 +20271,19 @@ function finishFoe(e){
 }
 function heroAttack(runic=false){
  const e=battle.foe;if(!e||e.hp<=0||battle.faint||battle.parry>0||battle.lock>0)return;
- if(runic&&(energy<34||runeWait>0)){hint.textContent=energy<34?'Руне нужно 34 силы':'Руна восстанавливается';return}
+ if(runic&&resolvePips<3&&(energy<34||runeWait>0)){hint.textContent=energy<34?'Руне нужно 34 силы':'Руна восстанавливается';return}
  if(e.kind==='ent'){startEntStroke(e,runic);return}
  const reach=runic?3.65:2.15;
  const dx=e.model.position.x-hero.position.x,dz=e.model.position.z-hero.position.z;hero.rotation.y=Math.atan2(dx,dz);
  battle.combo=runic?3:battle.time-battle.lastHit<1.12?battle.combo%3+1:1;battle.lastHit=battle.time;battle.slash=.42;battle.lock=runic?.71:battle.combo===3?.55:.30;
- if(runic){energy-=34;runeWait=equipped.has('rune')?3.5:5.5}
+ const surge=runic&&spendRune();
  if(fightDistance(e)>reach||!sight(hero.position,e.model.position)){hint.textContent='Мимо · подойди ближе';dirty=true;return}
  if(e===crowd[1]&&e.state==='warn'&&battle.combo<3){hint.textContent='Щит Моховика · пробей серией или руной';dirty=true;return}
- const punish=e.state==='recoil'&&e.exposed;const damage=Number(equipped.has('sword'))+(runic?4:battle.combo===3?2:1)+Math.min(2,Math.floor((heroLevel()-1)/2))+(punish?1:0);e.exposed=false;
+ const punish=e.state==='recoil'&&e.exposed;const damage=Number(equipped.has('sword'))+(runic?4:battle.combo===3?2:1)+Math.min(2,Math.floor((heroLevel()-1)/2))+(punish?1:0)+contactBonus(punish,runic,surge);e.exposed=false;
  hurtOpponent(e,damage,true);sparks(e.model.position);if(e.kind==='ent')woodCreak(e,true);
  if(runic){for(const o of opponents)if(o!==e&&eligible(o,3.6))hurtOpponent(o,2,true)}
  if(e.hp>0&&(runic||e.kind==='goblin'&&(battle.combo===3||e.state!=='warn'))){e.state='recoil';e.timer=runic?.90:.20}
- hint.textContent=(runic?'Рунный разлом':punish?'Ответный удар':'Удар '+battle.combo)+' · −'+damage;syncHud();dirty=true
+ hint.textContent=(surge?'Громовой раскат':runic?'Рунный разлом':punish?'Ответный удар':'Удар '+battle.combo)+' · −'+damage;syncHud();dirty=true
 }
 function poseEnemy(e,phase,action){
  if(e.kind==='ent')neutralEntRig(e);
@@ -20482,7 +20564,7 @@ runeButton.addEventListener('click',()=>heroAttack(true));targetButton.addEventL
 function syncHud(){fightFeedback();const foe=battle.foe;guardBtn.hidden=fightBar.hidden=strikeBtn.hidden=dodgeBtn.hidden=!foe;
  if(!foe)return;hpBar.max=healthLimit();hpBar.value=battle.hp;foeBar.max=foe.max;foeBar.value=foe.hp;
  document.querySelector('#hearts').textContent=(foe.kind==='ent'?'Дворф':'Гном')+' · '+battle.hp+'/'+healthLimit();document.querySelector('#foename').textContent=foe.name+' · ур. '+foe.level+' · '+foe.hp+'/'+foe.max;}
-function releaseBattle(){const foe=battle.foe;
+function releaseBattle(){resolvePips=0;const foe=battle.foe;
  if(foe?.kind==='ent'){clearEntStroke();entTell.visible=false;strideEnt=null;heroFlinch=0;foe.exposed=false}
  if(foe&&foe.hp>0){foe.state='return';foe.timer=0;foe.limbs[1].rotation.x=0}battle.foe=null;battle.parry=0;battle.guardWait=0;arms[0].rotation.set(0,0,0);battle.combo=0;battle.slash=0;battle.dash=0;ring.visible=swing.visible=false;arms[1].rotation.set(0,0,0);body.rotation.z=0;body.rotation.y=0;sword.rotation.set(.45,0,-.70);syncHud()}
 function drift(model,dx,dz){let p=model.position;
@@ -20494,12 +20576,13 @@ function strike(){heroAttack(false)}
 function parry(){if(!battle.foe||battle.faint||battle.guardWait>0||battle.dash>0||battle.slash>0)return;
  if(energy<13)return;energy-=13;battle.parry=equipped.has('shield')?.52:.28;battle.guardWait=.93;hint.textContent=equipped.has('shield')?'Щит поднят':'Блок руками';dirty=true}
 function dodge(){if(!battle.foe||battle.dashWait>0||battle.parry>0||battle.faint)return;
- if(energy<20)return;
+ if(energy<rollCost())return;
  if(battle.foe.kind==='ent'){clearEntStroke();entSound('roll',hero.position)}
- energy-=20;const a=strafeInput(),f=forwardInput();
+ energy-=rollCost();const a=strafeInput(),f=forwardInput();
  const v=battle.direction;if(a||f)v.set(a*Math.cos(yaw)-f*Math.sin(yaw),0,-a*Math.sin(yaw)-f*Math.cos(yaw));else v.copy(hero.position).sub(battle.foe.model.position);v.y=0;v.normalize();battle.dash=.31;battle.dashWait=.95;hint.textContent='Перекат';dirty=true}
 for(const [b,fn] of [[strikeBtn,strike],[dodgeBtn,dodge],[guardBtn,parry]]){b.onpointerdown=e=>{e.preventDefault();fn()};b.onclick=e=>{if(e.detail===0)fn()}}
 function tickBattle(dt){
+ tickThunder(dt);
  battle.guardWait=Math.max(0,battle.guardWait-dt);if(battle.parry>0){battle.parry=Math.max(0,battle.parry-dt);arms[0].rotation.set(battle.parry?-.95:0,battle.parry?.66:0,battle.parry?.31:0);dirty=true}
  battle.time+=dt;battle.lock=Math.max(0,battle.lock-dt);battle.dashWait=Math.max(0,battle.dashWait-dt);
  shadow.position.set(hero.position.x,.118,hero.position.z);
@@ -21067,7 +21150,7 @@ for(const [i,n] of townsfolk.entries()){
  const c=makeWalker({...citizenSpecs[style],trade:n.trade,coat:n.coat,cap:null,bag:false,scarf:'#e4ae61',
   route:path.route,start:.47,scale:.98+i*.013,speed:.69+i*.036},100+i);
  c.group.position.set(0,-500,0);c.group.visible=false;
- c.neighbour=n;n.actor=c;n.path=path;path.resident=c;guildPool.push(c);
+ c.neighbour=n;c.name=n.name;c.role=n.role;n.actor=c;n.path=path;path.resident=c;guildPool.push(c);
 }
 // Each short job follows a surveyed stretch of pavement between two residents.
 // The anchors are route centres, not indices in the street or atlas arrays.
@@ -21156,6 +21239,39 @@ const sagas=[
   {at:[-290.68,-298.84],name:'Яков',role:'хранитель ключей',trade:'scribe',area:'Сквер у храма',title:'Речная печать',game:'lock',
    words:'Этот замок мой дед делал. Ключ повернётся, если нажать на рыбок от самой маленькой до самой большой. Олеся наверняка тебе подсказала.',
    task:'Открой замок',sequence:[2,0,1],result:'Внутри речная руна. Вставь её в пряжку, и силы после заклинания вернутся быстрее.'}
+ ]},
+ {title:'Почта на крыльях',prize:'feather',chapters:[
+  {at:[-50,6.336],name:'Тася',role:'почтальон',trade:'courier',area:'Московская',title:'Письмо без адреса',item:'Письмо на кальке',
+   words:'Голубь принёс конверт. Внутри приглашение на свадьбу, а от адреса осталось «Московская, д…». Володя живёт в девятом доме, Витя в пятом, Антон в седьмом. Кому несём?',
+   task:'Выбери адресата по первой букве номера дома',choices:['Вите','Антону','Володе'],answer:2,miss:'Прочти номер дома вслух. Он начинается с «д».',result:'Ага, девять! Только Володя с утра на работе. Спроси у Луки, он держит голубятню.'},
+  {at:[-26,-5.738],name:'Лука',role:'голубятник',trade:'herbalist',area:'Московская',title:'Потерянная стая',item:'Медное колечко',game:'switch',start:1,target:6,
+   words:'За почтарём увязались два молодых голубя. Чтобы вернуть их в клетку, открой два правых окошка. Защёлка двигает ещё и соседние створки.',
+   task:'Оставь открытыми среднее и правое окна',labels:['Левое','Среднее','Правое'],result:'Молодые дома. Володин беляк оставил кольцо. По дороге к нему загляни в две голубятни и запомни цвета перьев.'},
+  {at:[3,-5.48],name:'Володя',role:'переплётчик',trade:'scribe',area:'Московская',title:'Белый почтарь',game:'plumes',sequence:[1,2,0],
+   words:'Смотри, три хвоста за карнизом. Сперва позови двух птиц, чьи перья нашёл, в том же порядке. Потом позови моего белого.',
+   task:'Позови голубей по цвету',result:'К свадьбе успею! Возьми маховое перо моего чемпиона. Берегу его с первого перелёта.'}
+ ]},
+ {title:'Кино на простыне',prize:'lens',chapters:[
+  {at:[-166.682,-192.139],name:'Тимофей',role:'киномеханик',trade:'lamplighter',area:'Улица Ленина',title:'Сеанс во дворе',item:'Ручка проектора',game:'crank',
+   words:'Сегодня во дворе крутим старую комедию. Экран уже натянули, а проектор дёргает плёнку. Поймай ровный ход, пока я затяну винт.',
+   task:'Трижды поверни ручку в золотой зоне',result:'Идёт ровно! Забери ручку. Дальше по улице Надя чинит лампу.'},
+  {at:[-174.852,-207.05],name:'Надя',role:'электрик',trade:'lamplighter',area:'Улица Ленина',title:'Два луча',item:'Пустая бобина',game:'switch',start:3,target:5,labels:['Красный','Зелёный','Синий'],
+   words:'В середине зелёный свет бьёт зрителям в глаза. Нужны только красный и синий. Каждый тумблер меняет свою лампу и соседние.',
+   task:'Зажги крайние лампы, погаси среднюю',result:'Вот теперь можно смотреть. Две коробки с плёнкой остались у дороги. Собери их и запомни, что нарисовано на крышках.'},
+  {at:[-203.373,-246.261],name:'Соня',role:'монтажёр',trade:'weaver',area:'Улица Ленина',title:'Кадры задом наперёд',game:'reel',sequence:[2,0,1],
+   words:'Пёс задел стол, и три куска плёнки разлетелись по двору. Сначала поставь кадры с крышек в порядке находки. В конце пусть появится виновник.',
+   task:'Склей три кадра фильма',result:'Бублик опять утащил сосиску! Во дворе смеются даже те, кто видел фильм сто раз. Держи запасную линзу.'}
+ ]},
+ {title:'Последний пазик',prize:'wheel',chapters:[
+  {at:[-564.128,60.75],name:'Лида',role:'кондуктор',trade:'courier',area:'За автовокзалом',title:'Лишний билет',item:'Талон на ремонт',
+   words:'С вокзала выехали двенадцать пассажиров. У рынка сошли пятеро, вошли трое. А у меня одиннадцать корешков. Сколько человек сейчас в салоне без нас с шофёром?',
+   task:'Пересчитай пассажиров',choices:['Десять','Одиннадцать','Девять'],answer:0,miss:'Из двенадцати вычти пятерых и прибавь троих.',result:'Верно, один билет я пробила дважды. Отнеси талон Игорю. Наш пазик опять не заводится.'},
+  {at:[-577.961,53.772],name:'Игорь',role:'автослесарь',trade:'baker',tool:'hammer',area:'За автовокзалом',title:'Заглох у остановки',item:'Ключ от капота',game:'pressure',
+   words:'Стартер я починил, теперь проверим двери. На стенде две кнопки. Насос добавляет три деления, клапан стравливает два. Выведи стрелку на семёрку. За красную черту не заходи.',
+   task:'Набери 7 делений из 8',result:'Слышишь мотор? Забери две канистры с обочины. Цветные метки на них подскажут Паше, как открыть багажник.'},
+  {at:[-604.562,64.418],name:'Паша',role:'водитель ПАЗа',trade:'courier',area:'За автовокзалом',title:'Замок с секретом',game:'bus',sequence:[0,2,1],
+   words:'Этот замок мой напарник придумал. Нажми цвета канистр в порядке находки. Последней нажми кнопку цвета нашего белого автобуса.',
+   task:'Открой багажник для канистр',result:'Всё на месте. Последний рейс сегодня уйдёт вовремя. На память тебе мой первый значок водителя.'}
  ]}
 ];
 guildWalk({x:-131.5,z:-12},{x:-124.5,z:-12});
@@ -21163,7 +21279,7 @@ for(const [i,s] of sagas.entries())for(const [k,ch] of s.chapters.entries()){
  const path=guildRoutes.find(r=>Math.hypot(r.x-ch.at[0],r.z-ch.at[1])<.03);
  if(!path||path.resident)throw Error('Проверь маршрут: '+ch.name);
  const c=makeWalker({...citizenSpecs[(3*i+k)%6],route:path.route,bag:false,cap:null,trade:ch.trade,tool:ch.tool,
-  coat:['#943d2c','#296081','#72495b','#267465','#5366a0','#994136','#295978','#587238','#705793'][i*3+k],
+  coat:['#943d2c','#296081','#72495b','#267465','#5366a0','#994136','#295978','#587238','#705793','#406e87','#864b27','#514277','#895322','#3a627c','#993e57','#355c70','#754533','#395043'][i*3+k],
   scale:.99+.035*k,start:.5,speed:.7+.08*k},210+i*3+k);
  c.story={i,k};c.name=ch.name;c.role=ch.role;ch.actor=c;
  c.group.position.set(0,-500,0);c.group.visible=false;path.resident=c;guildPool.push(c);
@@ -23840,7 +23956,7 @@ const purseKey='shebekino.food.v1';
 let purse={coins:0,burger:0,chicken:0};
 try{
  const saved=JSON.parse(localStorage.getItem(purseKey));
- if(saved&&Object.keys(purse).every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))purse={coins:saved.coins,burger:saved.burger,chicken:saved.chicken,visits:saved.visits,parcel:saved.parcel,job:saved.job,step:saved.step,jobs:saved.jobs,chapters:saved.chapters,gear:saved.gear,worn:saved.worn,tracked:saved.tracked}
+ if(saved&&Object.keys(purse).every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))purse={coins:saved.coins,burger:saved.burger,chicken:saved.chicken,visits:saved.visits,parcel:saved.parcel,job:saved.job,step:saved.step,jobs:saved.jobs,chapters:saved.chapters,gear:saved.gear,worn:saved.worn,tracked:saved.tracked,trails:saved.trails,accepted:saved.accepted,charm:saved.charm}
 }catch{}
 function savePurse(){try{localStorage.setItem(purseKey,JSON.stringify(purse))}catch{}}
 const finishedVisits=new Set((Array.isArray(purse.visits)?purse.visits:[]).filter(id=>neighboursById.has(id)));
@@ -23871,16 +23987,14 @@ function chatWith(c){
  if(parcelOwner===n){
   parcelOwner=null;invitation=null;saveVisits();sayLocal(n.name+' · Хорошо, оставь у меня.');return;
  }
- if(invitation===n&&!parcelOwner&&performance.now()<conversationUntil){
-  parcelOwner=n;invitation=null;saveVisits();conversationUntil=0;return;
- }
  invitation=null;
  let line=isEvening?n.night:n.day;
  if(finishedVisits.has(n.id))line=n.after;
  else if(!parcelOwner&&!activeJob){
-  line=n.ask;invitation=n;c.actionGreeting=performance.now()+12000;
+  invitation=n;c.actionGreeting=performance.now()+12000;
+  guildUI.errand(c,null,n);return;
  }
- sayLocal(n.name+' · '+line,invitation?12:5);
+ sayLocal(n.name+' · '+line,5);
 }
 const streetTalk={
  baker:['Пока пироги остывают, схожу послушаю барда.','Завтра с утра будут ватрушки. Заходи!'],
@@ -23935,7 +24049,7 @@ function updateQuestMarks(now){
  if(!inspecting&&!district&&!battle.foe&&!battle.faint&&!photoActive&&!busJourney.aboard&&!driver.mounted){
   for(const [i,s] of sagas.entries()){
    const c=s.chapters[chapters[i]]?.actor;
-   if(c?.path&&!fieldTarget(i))mark(c.group.position,2*c.scale,chapters[i]>0);
+   if(c?.path&&!fieldTarget(i))mark(c.group.position,2*c.scale,accepted[i]===chapters[i]);
   }
   if(!parcelOwner&&!activeJob){
    for(const n of townsfolk)if(n.actor?.path&&!finishedVisits.has(n.id))mark(n.actor.group.position,2*n.actor.scale);
@@ -24067,8 +24181,7 @@ function jobActions(add){
   const job=c.job,p=c.group.position,d=nearAction(p);
   if(d>2.25||!sight(hero.position,p))continue;
   const finish=c.partner&&job===j&&jobStep===2;
-  const offered=jobOffer===job&&!c.partner&&performance.now()<conversationUntil;
-  const label=finish?job.end:offered?'Взять задание':c.name+' · '+c.role;
+  const label=finish?job.end:c.name+' · '+c.role;
   add('resident-'+job.id+(c.partner?'-end':''),label,d,2.25,()=>{
    invitation=null;c.actionGreeting=performance.now()+4100;
    if(finish&&activeJob===job&&jobStep===2&&!completedJobs.has(job.id)){
@@ -24081,12 +24194,9 @@ function jobActions(add){
    if(c.partner){sayLocal(c.name+' · '+job.idle,3.8);return}
    if(activeJob===job){sayLocal(job.ask,5);return}
    if(activeJob||parcelOwner){sayLocal('Сначала закончи текущее поручение.',2.4);return}
-   if(offered&&jobOffer===job){
-    activeJob=job;jobOffer=null;jobStep=0;conversationUntil=0;saveJob();return;
-   }
    jobOffer=job;c.actionGreeting=performance.now()+12500;
-   sayLocal(c.name+' · '+job.ask+'  +4 монеты',12);
-  },finish?31:offered?27:13);
+   guildUI.errand(c,job,null);
+  },finish?31:13);
  }
 }
 // Reuse place search without modifying the geographic stops or their indices.
@@ -24126,10 +24236,9 @@ function townActions(add){
   const d=nearAction(c.group.position);if(d>2.1||!sight(hero.position,c.group.position))continue;
   if(c.job||c.story)continue;
   const n=c.neighbour;
-  const offering=n&&invitation===n&&performance.now()<conversationUntil;
-  const label=!n?'Заговорить с прохожим':offering?'Взять '+n.parcel:
+  const label=!n?'Заговорить с прохожим':
     n===parcelOwner?'Вернуть '+n.parcel:n.name+' · '+n.role;
-  add('hello-'+(n?.id??i),label,d,2.1,()=>chatWith(c),offering?27:n?12:5);
+  add('hello-'+(n?.id??i),label,d,2.1,()=>chatWith(c),n?12:5);
  }
 }
 // A single, non-interactive caption keeps the joystick and action button clear.
@@ -24148,6 +24257,7 @@ townStyle.textContent=`
 @media(max-width:550px){#townTalk{top:calc(env(safe-area-inset-top,0px) + 115px);font-size:14px}}`;
 document.head.append(townStyle);
 function syncTownCaption(){
+ if(guildUI.book.open)return;
  const now=performance.now();
  if(invitation&&(now>=conversationUntil||!invitation.actor.path||nearAction(invitation.actor.group.position)>2.1)){
   invitation.actor.actionGreeting=0;invitation=null;conversationUntil=0;
@@ -24735,7 +24845,7 @@ function actionOpponent() {
   .sort((a,b)=>fightDistance(a)-fightDistance(b))[0];
 }
 function resolveWorldAction() {
- if(!didBoot()||dialog.open||photoActive||battle.faint)return null;
+ if(!didBoot()||dialog.open||photoActive||battle.faint||guildUI.book.open)return null;
  const picks=[];
  function add(id,label,distance,radius,run,priority=20) {
   if(typeof run!=='function'||!Number.isFinite(distance)||distance<0||distance>radius)return;
@@ -24830,6 +24940,13 @@ function refreshWorldAction(){
  syncTownCaption();
  const a=resolveWorldAction();
  worldAction.hidden=!a;
+ const request=a?.id?.startsWith('chapter-')&&/^[!?]/.test(a.label);
+ if(request){
+  const [,i,k]=a.id.split('-');
+  const story=sagas[i],ch=story.chapters[k];
+  worldAction.dataset.quest=(accepted[i]===+k?'Продолжить':'Новое задание')+' · '+[4,6,6][k]+' мон.';
+  a.label=ch.title+' · '+ch.name;
+ }else if(worldAction.dataset.quest)delete worldAction.dataset.quest;
  if(!a){delete worldAction.dataset.action;return}
  worldAction.dataset.action=a.id;
  if(worldLabel.textContent!==a.label){
@@ -24858,7 +24975,7 @@ worldAction.addEventListener('click',e=>{
  useWorldAction(worldAction.dataset.action);
 });
 
-function frame(now){requestAnimationFrame(frame);if(document.hidden||dialog.open||guildUI.book.open||renderer.getContext().isContextLost()){weatherCycle.pause();return;}if(photoActive){weatherCycle.pause();last=now;if(dirty){framePhoto();dirty=false}return}
+function frame(now){requestAnimationFrame(frame);if(guildUI.book.open)guildUI.fitBook();if(document.hidden||dialog.open||guildUI.book.open||renderer.getContext().isContextLost()){weatherCycle.pause();return;}if(photoActive){weatherCycle.pause();last=now;if(dirty){framePhoto();dirty=false}return}
  weatherCycle.tick(now);
  if(phoneMode)sampleMobileFrame(last?now-last:0);
  const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
@@ -25397,6 +25514,9 @@ function guildIcon(id){
  const paths={
  boot:'<path fill="#985032" d="M22 6 39 9 31 25 36 32Q46 30 45 39L22 40 14 32 19 25Z"/><path fill="#f1b351" d="M19 5 41 8 39 14 17 10ZM18 20 34 22 32 27 16 24ZM15 30 23 37 45 36 45 41 21 42 12 35Z"/><path d="M25 25Q15 9 2 11Q9 20 13 20L5 19Q9 26 18 27L10 28Q15 33 25 25" fill="#e1faff"/><path d="m8 15 13 8m-8 0 7 2" stroke="#62869a"/>',
  fist:'<path fill="#9a4c26" d="M8 16 35 6 41 21 36 32 40 39 21 46 16 36 7 31Z"/><path fill="#efb76a" d="m9 20-2-7 3-4 5 1 4 9-5 5ZM19 19l-4-11 5-4 4 2 4 11-5 3ZM28 17 24 6l5-3 4 3 3 10-4 3ZM36 16l-3-9 5-1 5 8-3 5Z"/><path fill="#d78542" d="M10 33 4 23 8 17l15-3q4 5-1 8l-7 2q6 0 7 8"/><path d="m16 35 21-7 4 7-22 8Z" fill="#9faeba"/><path stroke="#fef4bd" d="M19 36 36 30M10 20 21 17"/>',
+ feather:'<path fill="#66c5ce" d="M8 37Q3 5 44 3L39 15 31 18 37 19 30 30 19 32 23 35Z"/><path d="M37 9 5 44M22 25l1-12m-7 18 12-4" stroke="#fff1ba" stroke-width="3"/>',
+ lens:'<path d="M28 29 43 44" stroke="#d79746" stroke-width="8"/><circle cx="19" cy="19" r="16" fill="#ffdb74"/><circle cx="19" cy="19" r="12" fill="#b44926"/><path d="M9 19Q11 7 22 10L14 17Z" fill="#fffabe"/><path stroke="#ffb053" d="m22 13-7 13 13-7Z"/>',
+ wheel:'<circle cx="24" cy="24" r="21" fill="#875739"/><circle cx="24" cy="24" r="16" fill="#12635c"/><path stroke="#fde58c" stroke-width="5" d="M24 39V24L10 15M24 24 38 15"/><circle cx="24" cy="24" r="7" fill="#75ef99"/>',
  coin:'<circle cx="24" cy="24" r="20" fill="#ab6014"/><circle cx="24" cy="22" r="17" fill="#ffce46" stroke="#fff299"/><path d="M24 8 34 22 24 36 14 22Z" fill="#db851a"/><path d="M24 12 30 22 24 29 18 22Z" fill="#fff394"/>',
  sword:'<path d="m8 37 23-25 13-9-5 15-24 23" fill="#d2eaf5"/><path d="M43 5 35 18 16 34 13 32" fill="#678da7"/><path d="M6 22 27 42 21 43 4 27ZM15 32 6 42" fill="#edb64b" stroke="#eeba54" stroke-width="4"/><circle cx="15" cy="33" r="4" fill="#46cfde"/>',
  shield:'<path d="M4 10 24 3 44 10 40 31 24 45 8 31Z" fill="#eab95d"/><path d="M9 14 24 8 39 14 36 29 24 39 12 29Z" fill="#246378"/><path d="M24 9 36 15 34 28 24 37Z" fill="#183554"/><path d="M24 12 28 21 34 23 27 26 24 34 21 26 14 23 21 21Z" fill="#f3cf76"/>',
@@ -25413,14 +25533,29 @@ function guildIcon(id){
 }
 // Take one portrait per change of kit. Render a clone so the live pose, lights
 // and the shadow budget of the city stay untouched.
-function paintDwarf(canvas,full=false){
- const size=canvas.width,studio=new T.Scene(),doll=body.clone();
- doll.rotation.set(0,0,0);doll.position.set(0,0,0);
- for(const limb of arms){
+function paintDwarf(canvas,full=false,angle=0,actor=null){
+ const size=canvas.width,studio=new T.Scene(),doll=actor?new T.Group():body.clone();
+ const temporary=[];
+ if(actor){
+  // Walkers use instanced meshes in the city. Rebuild only this resident's
+  // coloured parts, in local space, and leave the street batches in place.
+  const source=actor.group,parts=new Set();
+  source.traverse(n=>parts.add(n));source.updateWorldMatrix(true,true);
+  const inverse=source.matrixWorld.clone().invert();
+  for(const [geo,batch] of rigBatches)batch.nodes.forEach((node,j)=>{
+   if(!parts.has(node))return;
+   const mat=new T.MeshStandardMaterial({color:batch.colors[j],roughness:.8});
+   temporary.push(mat);
+   const part=new T.Mesh(geo,mat);part.matrixAutoUpdate=false;
+   part.matrix.multiplyMatrices(inverse,node.matrixWorld);doll.add(part);
+  });
+ }
+ doll.rotation.set(0,angle,0);doll.position.set(0,0,0);
+ if(!actor)for(const limb of arms){
   const copy=doll.children[body.children.indexOf(limb)];
   if(copy)copy.rotation.set(-.26,0,0);
  }
- const half=full?1.19:.507,center=full?.94:1.415;
+ const half=actor?.373:full?1.19:.507,center=actor?1.49:full?.94:1.415;
  const lens=new T.OrthographicCamera(-half,half,half,-half,.1,12);
  lens.position.set(full?1.55:-1.1,center+.36,4);lens.lookAt(0,center,0);
  studio.add(doll,new T.HemisphereLight(0xffedda,0xe6a075,1.48));
@@ -25438,6 +25573,7 @@ function paintDwarf(canvas,full=false){
  }finally{
   renderer.setRenderTarget(prev);renderer.setClearColor(color,alpha);
   renderer.shadowMap.needsUpdate=pending;target.dispose();
+  for(const mat of temporary)mat.dispose();
  }
  const ctx=canvas.getContext('2d'),im=ctx.createImageData(size,size),stride=size*4;
  for(let i=0;i<size;i++)im.data.set(rgba.subarray(i*stride,(i+1)*stride),(size-1-i)*stride);
@@ -25545,15 +25681,28 @@ const gearCatalog={
  rune:['Руна Нежеголи','Перезарядка руны на 2 с короче',0]
 };
 const gearIds=Object.keys(gearCatalog);
+const charmColors={feather:'#67daee',lens:'#ff8b38',wheel:'#81f39c'};
+const charmIds=Object.keys(charmColors);
+Object.assign(gearCatalog,{
+ feather:['Перо почтаря','Перекат стоит 12 силы вместо 20',0],
+ lens:['Янтарная линза','Контрудар наносит на 2 урона больше',0],
+ wheel:['Знак водителя','Контрудар возвращает 1 здоровье',0]
+});
 const earned=new Set(gearIds.filter(id=>Array.isArray(purse.gear)&&purse.gear.includes(id)));
 const equipped=new Set([...earned].filter(id=>purse.worn?.includes?.(id)));
 const chapters=sagas.map((s,i)=>[1,2,3].includes(purse.chapters?.[i])?purse.chapters[i]:0);
+const accepted=chapters.map((k,i)=>k<3&&purse.accepted?.[i]===k?k:-1);
+const ownedCharms=new Set(sagas.filter((s,i)=>chapters[i]===3&&charmIds.includes(s.prize)).map(s=>s.prize));
+let charm=ownedCharms.has(purse.charm)?purse.charm:null;
 let tracked=Number.isInteger(purse.tracked)&&chapters[purse.tracked]<3?purse.tracked:chapters.findIndex(k=>k<3);
 // The second chapter opens a short, walkable search before the finale.
 const trails=[
  {vector:[-1,-.12],label:'Проверить звон',title:'Проба звука',lines:['Глухой звон. Проверь второй колокол.','Чистая нота! Теперь к Авдотье.']},
  {vector:[0,-1],label:'Осмотреть тюк',title:'След телеги',lines:['Мешковина. Ищи свёрток с лентой.','Нашёлся синий отрез! Покажи его Софье.']},
- {vector:[-.88,-.475],label:'Осмотреть камни',title:'Подсказка на камне',lines:['На камне вырезан ёрш. Ищи вторую метку.','Сначала ёрш, потом окунь и щука. Ступай к Якову.']}
+ {vector:[-.88,-.475],label:'Осмотреть камни',title:'Подсказка на камне',lines:['На камне вырезан ёрш. Ищи вторую метку.','Сначала ёрш, потом окунь и щука. Ступай к Якову.']},
+ {vector:[1,.024],label:'Осмотреть голубятню',title:'Почтовые перья',lines:['Сизое перо. Вторая голубятня дальше по улице.','Рыжее перо. Сизый, рыжий, белый. Ступай к Володе.']},
+ {vector:[-.481,-.877],label:'Поднять бобину',title:'Две коробки',lines:['На крышке нарисован мяч. Найди вторую коробку.','На второй крышке окно. Мяч, окно, пёс. Найди Соню.']},
+ {vector:[-.994,.108],label:'Забрать канистру',title:'Краска на ручке',lines:['Первая метка красная. Вторая канистра дальше по улице.','Вторая метка синяя. Красная, синяя, белая. Иди к Паше.']}
 ];
 function fieldTarget(i){
  if(chapters[i]!==2||trails[i].step===2)return null;
@@ -25575,6 +25724,27 @@ function buildRelic(i,n){
     cyl(0,.39,s*.112,.115,.83,n?'#315485':'#bd9461',0,Math.PI/2);
     cyl(s*.21,.39,0,.249,.045,n?'#b33328':'#745331',0,Math.PI/2);
    }
+  }else if(i===3){
+   box(0,.41,0,.1,.84,.12,wood);box(0,.98,0,.57,.45,.43,'#bb8645');
+   for(const s of [-1,1])box(s*.17,1.26,0,.43,.06,.56,'#5d3830',0,0,-s*.52);
+   cyl(0,1,.22,.11,.025,'#241918',Math.PI/2);box(0,.77,.31,.66,.055,.34,wood);
+   ball(0,.92,.35,.17,.10,.10,n?'#cf6727':'#6485a9');
+   ball(.11,1.04,.36,.076,.085,.077,'#e1dab3');ball(.17,1.04,.4,.05,.024,.02,gold);
+  }else if(i===4){
+   box(0,.21,0,.61,.41,.42,'#81502d');
+   cyl(0,.49,0,.30,.13,steel);
+   for(let j=0;j<6;j++)cyl(.18*Math.sin(j*Math.PI/3),.56,.18*Math.cos(j*Math.PI/3),.065,.01,'#231b19');
+   cyl(0,.56,0,.055,.03,gold);
+   if(n){box(0,.24,.221,.28,.24,.02,'#8bd2d8');box(0,.24,.234,.032,.24,.02,wood);box(0,.24,.234,.28,.03,.02,wood)}
+   else ball(0,.22,.224,.117,.117,.025,'#e25a31');
+  }else if(i===5){
+   const paint=n?'#235fab':'#b83523';
+   box(0,.31,0,.47,.59,.31,paint);box(0,.73,0,.29,.045,.08,steel);
+   for(const s of [-1,1]){
+    box(s*.125,.67,0,.04,.14,.08,steel);
+    box(0,.3,.16,.032,.45,.02,steel,0,0,s*.72);
+   }
+   cyl(.19,.62,0,.053,.08,gold);
   }else{
    ball(0,.16,0,.47,.23,.33,'#777878');
    ball(.27,.12,.19,.16,.17,.15,'#878074');
@@ -25599,12 +25769,13 @@ function drawRelics(now){
   const {root,gem}=p.model??=buildRelic(i,k);
   root.visible=true;root.position.set(p.x,parkGround(p.x,p.z)+.035,p.z);
   root.rotation.y=Math.atan2(t.vector[0],t.vector[1]);
-  gem.visible=t.step===k;gem.rotation.y=now*.003;gem.position.y=(i===0?1.77:1)+.09*Math.sin(now*.004);
+  gem.visible=t.step===k;gem.rotation.y=now*.003;gem.position.y=(i===0||i===3?1.77:1)+.09*Math.sin(now*.004);
  }
 }
 
 function healthLimit(){return 6+Number(equipped.has('helm'))+2*Number(equipped.has('mail'))}
 function equipModel(){
+ brooch.visible=!!charm;if(charm)jewel.color.set(charmColors[charm]);
  for(const [id,pieces] of Object.entries(kitMeshes))for(const m of pieces)m.visible=equipped.has(id);
  curls.visible=!equipped.has('helm');
  sword.visible=equipped.has('sword')&&!riding&&!driver.mounted&&!busJourney.aboard&&!watchingDog;
@@ -25616,6 +25787,7 @@ function equipModel(){
  dirty=true;
 }
 function persistKit(){
+ purse.accepted=accepted.slice();purse.charm=charm;
  purse.trails=trails.map(t=>t.step);purse.gear=[...earned];purse.worn=[...equipped];purse.chapters=chapters.slice();purse.tracked=tracked;savePurse();
 }
 function wear(id,on){
@@ -25635,11 +25807,28 @@ const guildUI=(()=>{
  <span class="vitals"><strong>Рыжик</strong><span class="health"><i></i><small></small></span><span class="power"><i></i><small></small></span></span></button>
  <button id="trailCard"><b></b><span></span><em><i>↑</i><small></small></em></button>
  <div id="guildDock"><button data-pane="journal">${icon('journal')}<span>Задания</span><kbd>J</kbd></button>
- <button data-pane="bag">${icon('bag')}<span>Сумка</span><kbd>B</kbd></button>
+ <button data-pane="bag">${icon('bag')}<span>Герой и сумка</span><kbd>B</kbd></button>
  <button data-pane="shop">${icon('shop')}<span>Кузница</span><kbd>K</kbd></button>
  <span class="rankXP"><i></i></span><span class="balance">${icon('coin')}<b></b></span></div>`;
  document.body.append(bar,book);
  const select=q=>bar.querySelector(q);
+ // iOS can retain the landscape layout viewport while a modal is open.
+ const viewport=document.querySelector('meta[name=viewport]'),originalViewport=viewport.content;
+ let modalWidth=0;
+ function fitBook(){
+  if(!phoneMode||innerWidth===modalWidth)return;
+  modalWidth=innerWidth;
+  if(Math.abs(document.documentElement.clientWidth-modalWidth)>2||viewport.content!==originalViewport)
+   viewport.content=originalViewport.replace('width=device-width','width='+modalWidth);
+ }
+ book.addEventListener('close',()=>{
+  modalWidth=0;
+  if(viewport.content!==originalViewport)viewport.content=originalViewport;
+ });
+ // Resizing WebGL erases the frame behind the paused conversation.
+ window.addEventListener('resize',()=>{
+  if(book.open&&!renderer.getContext().isContextLost())weatherCycle.draw(camera);
+ });
  const compass=pocketAtlas(document.getElementById('open'));
  let portraitKit='';
  for(const b of bar.querySelectorAll('[data-pane]')){
@@ -25662,10 +25851,10 @@ const guildUI=(()=>{
   const place=target&&(trail||(target.path?target.group.position:{x:target.route[0][0],z:target.route[0][1]}));
   const dist=place?Math.round(nearAction(place)/streetMetre):0;
   const bearing=place?Math.round((Math.atan2(place.x-hero.position.x,hero.position.z-place.z)+yaw)*20)/20:0;
-  compass(place,trail?'•':chapters[tracked]?'?':'!');
-  const kit='worn:'+Number(equipped.has('helm'))+Number(equipped.has('mail'))+Number(equipped.has('cloak'));
+  compass(place,trail?'•':accepted[tracked]===chapters[tracked]?'?':'!');
+  const kit='worn:'+charm+':'+Number(equipped.has('helm'))+Number(equipped.has('mail'))+Number(equipped.has('cloak'));
   if(portraitKit!==kit){paintDwarf(select('.seal canvas'));portraitKit=kit}
-  const stamp=[dist,bearing,experience,kit,...trails.map(t=>t.step),heroLevel(),battle.hp,healthLimit(),Math.floor(energy),purse.coins,tracked,...chapters,earned.size,!!battle.foe,!!activeJob,!!parcelOwner,!!district].join('/');
+  const stamp=[dist,bearing,experience,kit,...accepted,...trails.map(t=>t.step),heroLevel(),battle.hp,healthLimit(),Math.floor(energy),purse.coins,tracked,...chapters,earned.size,!!battle.foe,!!activeJob,!!parcelOwner,!!district].join('/');
   if(stamp===lastStamp)return;
   lastStamp=stamp;
   const level=heroLevel(),base=12*(level-1)**2,next=12*level**2;
@@ -25679,7 +25868,7 @@ const guildUI=(()=>{
   }
   const s=sagas[tracked],ch=s?.chapters[chapters[tracked]],card=select('#trailCard');
   card.hidden=!!(battle.foe||district||activeJob||parcelOwner);
-  card.querySelector('b').textContent=trail?trails[tracked].title:ch?(chapters[tracked]?'?  ':'!  ')+ch.title:earned.size===6?'Страж Шебекино':'Доспехи стражи';
+  card.querySelector('b').textContent=trail?trails[tracked].title:ch?(accepted[tracked]===chapters[tracked]?'?  ':'!  ')+ch.title:earned.size===6?'Страж Шебекино':'Доспехи стражи';
   const text=trail?trails[tracked].label+' '+(trails[tracked].step+1)+'/2':ch?ch.name+' · '+ch.area:earned.size===6?'Комплект собран':'Кузница · '+earned.size+' из 6';
   card.querySelector('span').textContent=text;
   card.title=card.querySelector('b').textContent+' · '+text+' (J)';
@@ -25688,15 +25877,17 @@ const guildUI=(()=>{
    hint.firstChild.style.transform='rotate('+bearing+'rad)';hint.lastChild.textContent=dist+' м';
   }else card.querySelector('em').hidden=true;
  }
+ let cancelOffer=null;
  function dismiss(){
+  cancelOffer?.();cancelOffer=null;
   ++attempt;miniKey=null;if(book.open)book.close();
   clearInput();last=0;dirty=true;view.focus({preventScroll:true});
  }
  function paint(title,content,tab=''){
   ++attempt;miniKey=null;mode=tab;
   book.dataset.page=tab;
-  book.innerHTML=`<div class="bookTop">${icon(tab||'journal')}<b>${title}</b>${money()}<button class="dismiss" aria-label="Закрыть">×</button></div>
-  ${tab?'<nav>'+[['journal','Задания'],['bag','Сумка'],['shop','Кузница']].map(([key,title])=>'<button data-menu="'+key+'" aria-pressed="'+(key===tab)+'">'+title+'</button>').join('')+'</nav>':''}
+  book.innerHTML=`<div class="bookTop">${icon(tab==='pack'?'bag':tab||'journal')}<b>${title}</b>${money()}<button class="dismiss" aria-label="Закрыть">×</button></div>
+  ${tab?'<nav>'+[['journal','Задания'],['bag','Герой'],['pack','Рюкзак'],['shop','Кузница']].map(([key,title])=>'<button data-menu="'+key+'" aria-pressed="'+(key===tab)+'">'+title+'</button>').join('')+'</nav>':''}
   <section>${content}</section>`;
   book.querySelector('.dismiss').onclick=dismiss;
   for(const b of book.querySelectorAll('[data-menu]'))b.onclick=()=>open(b.dataset.menu);
@@ -25729,36 +25920,94 @@ const guildUI=(()=>{
   hero.rotation.y=(yaw=Math.atan2(dx,dz)+.35)+Math.PI;pitch=.1;zoom=4.4;
   loc.textContent=chapter.area;syncBardAtDestination();dirty=true;
  }
+ function packContents(){
+  const notes=sagas.map((s,i)=>{
+   const k=chapters[i],ch=s.chapters[k],t=trails[i];
+   if(!ch||(!k&&accepted[i]!==k))return '';
+   const clue=k===2&&t.step?t.lines[t.step-1]:'';
+   return `<button data-track="${i}">${icon('scroll')}<span><b>${k?s.chapters[k-1].item:ch.title}</b><small>${clue||ch.task}</small>
+   <small>${fieldTarget(i)?t.title+' · '+t.step+'/2':ch.name+' · '+ch.area}</small></span></button>`;
+  }).join('');
+  return `<h3>Оберег · ${charm?gearCatalog[charm][0]:'не выбран'}</h3>
+   <p>Можно носить один оберег. Нажми на него, чтобы надеть или снять.</p>
+   <div class="charms">${charmIds.map(id=>{
+    const i=sagas.findIndex(s=>s.prize===id);
+    return `<button data-charm="${id}" aria-pressed="${charm===id}">${item(id)}<em>${charm===id?'Надет':ownedCharms.has(id)?'Надеть':sagas[i].title+' ›'}</em></button>`;
+   }).join('')}</div>
+   <h3>Полевые записи</h3><div class="packNotes">${notes||'<p>Здесь появятся улики и вещи жителей.</p>'}
+   ${parcelOwner?'<p>'+parcelOwner.name+' · '+parcelOwner.parcel+'</p>':''}</div>
+   <h3>Провизия</h3><div class="provisions">${foodShops.slice(0,2).map(f=>'<button data-meal="'+f.key+'" '+(!purse[f.key]||battle.hp>=healthLimit()?'disabled':'')+'>'+f.item+' × '+purse[f.key]+' · +'+f.hp+' ОЗ</button>').join('')}</div>
+   <small>В бою нажми E, чтобы съесть припасы, когда потеряешь здоровье.</small>`;
+ }
+ function showPack(){
+  paint('Рюкзак Рыжика',packContents(),'pack');
+  for(const b of book.querySelectorAll('[data-charm]'))b.onclick=()=>{
+   const id=b.dataset.charm;
+   if(!ownedCharms.has(id)){showStory(sagas.findIndex(s=>s.prize===id));return}
+   charm=id===charm?null:id;equipModel();persistKit();tick();tone(523);showPack();
+  };
+  for(const b of book.querySelectorAll('[data-track]'))b.onclick=()=>pin(+b.dataset.track);
+  for(const b of book.querySelectorAll('[data-meal]'))b.onclick=()=>{
+   const f=foodShops.find(f=>f.key===b.dataset.meal);
+   if(purse[f.key]&&battle.hp>0&&battle.hp<healthLimit()){
+    purse[f.key]--;battle.hp=Math.min(healthLimit(),battle.hp+f.hp);
+    savePurse();syncHud();tick();showPack();
+   }
+  };
+ }
+ function pin(i){
+  if(chapters[i]>=3)return;
+  tracked=i;persistKit();tick();dismiss();
+  note('На карте · '+(fieldTarget(i)?trails[i].title:sagas[i].chapters[chapters[i]].name));
+ }
+ function showStory(i){
+  open('journal');
+  book.querySelector('[data-story="'+i+'"]')?.scrollIntoView({block:'center'});
+ }
+ function fitDoll(){
+  const canvas=book.querySelector('.mannequin');
+  let angle=0,frame=0;
+  const draw=()=>{frame=0;if(canvas.isConnected)paintDwarf(canvas,true,angle)};
+  draw();canvas.tabIndex=0;
+  canvas.title='Поверни Рыжика мышью, пальцем или стрелками';
+  function turn(dx){angle+=dx;if(!frame)frame=requestAnimationFrame(draw)}
+  let lastX=0;
+  canvas.onpointerdown=e=>{lastX=e.clientX;canvas.setPointerCapture(e.pointerId)};
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){turn((e.clientX-lastX)*.022);lastX=e.clientX}};
+  canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){turn(e.key==='ArrowLeft'?-.4:.4);e.preventDefault()}};
+ }
  function open(tab){
   if(dialog.open||photoActive||battle.faint||battle.foe||busJourney.aboard||driver.mounted||riding)return;
+  if(tab==='pack'){showPack();return}
   const full=earned.size===6;
   const cost=paid.reduce((sum,id)=>sum+(earned.has(id)?0:gearCatalog[id][2]),0);
-  const title=full?'Страж Шебекино':'Журнал заданий';
+  const title='Журнал заданий';
   if(tab==='journal'){
    const lead=full?'Ты собрал все шесть вещей. Шебекино под твоей защитой.':
     'Щит, плащ и руну ты получишь за помощь горожанам. '+(cost>purse.coins?'На покупки в кузнице не хватает '+(cost-purse.coins)+' мон.':cost?'Монет хватит на все покупки.':'');
-   paint(title,`<div class="objective"><b>Комплект стража · ${earned.size}/6</b><p>${lead}</p></div>
-    ${sagas.map((s,i)=>{
+   paint(title,`<div class="objective"><b>Доспехи · ${earned.size}/6　Обереги · ${ownedCharms.size}/3</b><p>${lead}</p></div>
+    ${sagas.map((s,i)=>({s,i})).sort((a,b)=>Number(chapters[a.i]===3)-Number(chapters[b.i]===3)).map(({s,i})=>{
      const k=chapters[i],ch=s.chapters[k],field=fieldTarget(i);
-     return `<article class="campaign ${tracked===i?'current':''}"><div class="prize">${icon(s.prize)}</div>
-      <div><h3>${s.title}</h3><small>${ch?'Глава '+(k+1)+' из 3':'Пройдено'} · ${gearCatalog[s.prize][0]}</small>
+     return `<article data-story="${i}" class="campaign ${tracked===i?'current':''}"><div class="prize">${icon(s.prize)}</div>
+      <div><h3>${ch?(accepted[i]===k?'? ':'! '):'✓ '}${s.title}</h3><small>${ch?'Глава '+(k+1)+' из 3':'Пройдено'} · ${gearCatalog[s.prize][0]}</small>
       ${ch?'<p>'+(field?trails[i].title+' · '+trails[i].step+'/2':ch.title+'<br>'+ch.name+' · '+ch.area)+'</p>':'<p>Завершено</p>'}</div>
-      ${ch?'<button data-go="'+i+'">'+(field?'К поиску':'К жителю')+'</button>':''}</article>`;
+      ${ch?'<div class="directions"><button data-go="'+i+'">'+(field?'К поиску':'К жителю')+'</button><button data-track="'+i+'">'+(tracked===i?'На карте':'Отследить')+'</button></div>':''}</article>`;
     }).join('')}
     <button class="errands">Городские поручения · ${finishedVisits.size+completedJobs.size}/14</button>`,tab);
+   for(const b of book.querySelectorAll('[data-track]'))b.onclick=()=>pin(+b.dataset.track);
    book.querySelector('.errands').onclick=()=>{dismiss();document.getElementById('open').click();[...placeFilters.children].find(b=>b.textContent==='Квесты').click()};
   }else{
    const shop=tab==='shop',ids=shop?paid:gearIds;
-   const keeps=sagas.flatMap((s,i)=>{const k=chapters[i];return k&&k<3?[s.chapters[k-1].item]:[]});
    const loot=ids.map(id=>{
     const price=gearCatalog[id][2],have=earned.has(id);
     const label=shop?(have?'Куплено':price+' мон.'):have?(equipped.has(id)?'Снять':'Надеть'):price?'В кузнице':sagas.find(s=>s.prize===id).title;
     return `<button class="slot ${equipped.has(id)?'worn':''}" title="${gearCatalog[id][0]} · ${gearCatalog[id][1]} · ${label}" data-item="${id}" ${shop&&(have||purse.coins<price)?'disabled':''}>${item(id)}<em>${label}</em></button>`;
    }).join('');
-   paint(shop?'Кузница Гордея':'Сумка Рыжика',`
-    <div class="objective"><b>${shop?'Снаряжение на заказ':'Надето · '+equipped.size+'/6'}</b><p>${shop?'Выбери вещь, чтобы купить и надеть. '+(cost>purse.coins?'До всех покупок не хватает '+(cost-purse.coins)+' мон.':''):'Здоровье '+battle.hp+'/'+healthLimit()+' · Обычный удар '+(equipped.has('sword')?2:1)+' · '+(equipped.has('shield')?'Щит':'Блок руками')}</p></div>
-    <div class="slots">${shop?'':'<canvas class="mannequin" width="360" height="360" aria-label="Рыжик в выбранном снаряжении"></canvas>'}${loot}</div>${shop?'':'<p class="cargo">В пути · '+(keeps.join(' · ')||'Нет квестовых предметов')+'<br>Запасы · Бургеры '+purse.burger+' · Курица '+purse.chicken+'</p>'}`,tab);
-   if(!shop)paintDwarf(book.querySelector('.mannequin'),true);
+   paint(shop?'Кузница Гордея':'Рыжик · Уровень '+heroLevel(),`
+    <div class="objective"><b>${shop?'Снаряжение на заказ':'Надето · '+equipped.size+'/6'}</b><p>${shop?'Выбери вещь, чтобы купить и надеть. '+(cost>purse.coins?'До всех покупок не хватает '+(cost-purse.coins)+' мон.':''):'Здоровье '+battle.hp+'/'+healthLimit()+' · Урон '+(1+Number(equipped.has('sword'))+Math.min(2,Math.floor((heroLevel()-1)/2)))+' · '+(equipped.has('shield')?'Щит':'Блок руками')}</p></div>
+    <div class="slots">${shop?'':'<canvas class="mannequin" width="360" height="360" aria-label="Повернуть Рыжика в выбранном снаряжении"></canvas>'}${loot}</div>${shop?'':'<button class="inspectPack">Оберег · '+(charm?gearCatalog[charm][0]:'нет')+' ›</button><small class="battleInfo">Три попадания или контрудар и удар заряжают раскат. Нажми руну (1) для удара без затрат силы с бонусом +2 к урону.</small>'}`,tab);
+   if(!shop)book.querySelector('.inspectPack').onclick=showPack;
+   if(!shop)fitDoll();
    for(const b of book.querySelectorAll('[data-item]'))b.onclick=()=>{
     const id=b.dataset.item,price=gearCatalog[id][2];
     if(shop){
@@ -25778,12 +26027,55 @@ const guildUI=(()=>{
   o.frequency.value=hz;gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.07,t+.015);
   gain.gain.exponentialRampToValueAtTime(.0001,t+.48);o.connect(gain);gain.connect(fxCtx.destination);o.start();o.stop(t+.5);
  }
+ function errand(actor,job,n){
+  const title=job?.title||'Передать '+n.parcel;
+  const goal=job?job.action+' · 0/2. В конце пути тебя ждёт '+job.helper.name+'.':n.ask;
+  const prize=job?4:3;
+  paint(title,`<div class="parchment offerSheet">
+    <div class="speaker"><canvas width="144" height="144" aria-hidden="true"></canvas>
+    <div><div class="kicker">${job?.area||n.place}</div><h3>${actor.name} · ${actor.role}</h3></div></div>
+    <p>${job?.ask||(isEvening?n.night:n.day)}</p>
+    <div class="questGoal"><b>Цель поручения</b>${goal}</div>
+    <div class="bounty"><span class="prize">${icon('coin')}</span><b>Награда · ${prize} мон.</b></div></div>
+    <div class="questButtons"><button data-accept>Принять · E</button><button data-decline>Отказаться</button></div>`);
+  paintDwarf(book.querySelector('.speaker canvas'),false,0,actor);
+  const token=attempt;
+  cancelOffer=()=>{conversationUntil=0;jobOffer=null;invitation=null;actor.actionGreeting=0};
+  book.querySelector('[data-decline]').onclick=dismiss;
+  miniKey=book.querySelector('[data-accept]').onclick=()=>{
+   if(token!==attempt||activeJob||parcelOwner)return;
+   if(job){activeJob=job;jobStep=0;saveJob()}
+   else{parcelOwner=n;saveVisits()}
+   dismiss();refreshWorldAction();
+  };
+ }
+ function offerQuest(i,k){
+  const story=sagas[i],ch=story.chapters[k],reward=gearCatalog[story.prize];
+  const known=k===2?trails[i].lines[1]:'';
+  paint(ch.title,`<div class="parchment offerSheet">
+   <div class="speaker"><canvas width="144" height="144" aria-hidden="true"></canvas>
+   <div><div class="kicker">${story.title} · ${k+1} из 3</div><h3>${ch.name} · ${ch.role}</h3></div></div>
+   <p>${ch.words}</p>
+   <div class="questGoal"><b>Цель задания</b>${ch.task}</div>
+   ${known?'<small>Из дневника · '+known+'</small>':''}
+   <div class="bounty"><span class="prize">${icon(story.prize)}</span><div><b>${k===2?'Награда':'В конце цепочки'} · ${reward[0]}</b><small>${reward[1]}</small>
+   <small>За эту главу · ${[4,6,6][k]} мон.${ch.item?' и '+ch.item:''}</small></div></div></div>
+   <div class="questButtons"><button data-accept>Принять · E</button><button data-decline>Отказаться</button></div>`);
+  paintDwarf(book.querySelector('.speaker canvas'),false,0,ch.actor);
+  const token=attempt;
+  book.querySelector('[data-decline]').onclick=dismiss;
+  miniKey=book.querySelector('[data-accept]').onclick=()=>{
+   if(token!==attempt||chapters[i]!==k)return;
+   accepted[i]=k;tracked=i;persistKit();tick();tone(440);page(i,k);
+  };
+ }
  function page(i,k){
   const s=sagas[i],ch=s.chapters[k];
   if(k!==chapters[i]){
    const next=s.chapters[chapters[i]];
    sayLocal(ch.name+' · '+(next?'Тебя ждёт '+next.name+'.':ch.result),4);return;
   }
+  if(accepted[i]!==k){offerQuest(i,k);return}
   const prev=s.chapters[k-1]?.item;
   paint(ch.title,`<div class="parchment"><div class="kicker">${s.title} · ${k+1} из 3</div>
    <h3>${ch.name} · ${ch.role}</h3><p>${ch.words}</p>${prev?'<small>В сумке · '+prev+'</small>':''}
@@ -25792,29 +26084,67 @@ const guildUI=(()=>{
   const trial=book.querySelector('#trial'),msg=book.querySelector('#advice'),token=attempt;
   function win(){
    if(attempt!==token||k!==chapters[i])return;
-   chapters[i]++;purse.coins+=[4,6,6][k];
-   if(k===2){earned.add(s.prize);wear(s.prize,true)}
-   tracked=k<2?i:chapters.findIndex(v=>v<3);
+   accepted[i]=-1;chapters[i]++;purse.coins+=[4,6,6][k];
+   if(k===2){
+    if(charmIds.includes(s.prize)){ownedCharms.add(s.prize);charm??=s.prize;equipModel()}
+    else{earned.add(s.prize);wear(s.prize,true)}
+   }
+   tracked=k<2?i:accepted.findIndex(v=>v>=0);
+   if(tracked<0)tracked=chapters.findIndex(v=>v<3);
    persistKit();tick();tone(784);
-   const next=sagas[tracked]?.chapters[chapters[tracked]],search=k===1;
+   const next=k<2?s.chapters[k+1]:null,search=k===1;
    paint('Задание выполнено',`<div class="parchment"><h3>${ch.name}</h3><p>${ch.result}</p></div>
     <div class="earned">${k===2?item(s.prize):icon('scroll')+'<b>'+ch.item+'</b>'}<strong>+${[4,6,6][k]} мон.</strong></div>
-    <button class="next">${search?'В путь · '+trails[i].title:next?'Дальше · '+next.name:'Открыть кузницу'}</button>`);
+    ${k===2?'<button data-claim>Посмотреть награду</button>':''}
+    <button class="next">${search?'В путь · '+trails[i].title:next?'Дальше · '+next.name:'В журнал'}</button>`);
    const advance=()=>{
     if(search){
      dismiss();const p=fieldTarget(i);
      yaw=Math.atan2(hero.position.x-p.x,hero.position.z-p.z)+.14;pitch=.18;zoom=4.6;hero.rotation.y=yaw+Math.PI;
-    }else if(next)travel(tracked);else open('shop');
+    }else if(next)travel(tracked);else open('journal');
    };
+   if(k===2)book.querySelector('[data-claim]').onclick=()=>open(charmIds.includes(s.prize)?'pack':'bag');
    book.querySelector('.next').onclick=advance;miniKey=advance;
   }
-  if(ch.choices){
+  if(ch.game==='pressure'){
+   let value=0;
+   trial.innerHTML='<div class="pump"><i></i></div><button>Насос +3</button><button>Клапан −2</button>';
+   const [pump,valve]=trial.querySelectorAll('button');
+   function adjust(delta){
+    const reset=value+delta>8;
+    value=reset?0:Math.max(0,value+delta);
+    trial.querySelector('.pump i').style.width=value*12.5+'%';
+    msg.textContent=reset?'Сработал сброс. Попробуй снова.':value+' / 8 · цель 7';
+    valve.disabled=value<2;
+    if(delta)tone(180+value*45);
+    if(value===7)win();
+   }
+   pump.onclick=()=>adjust(3);valve.onclick=()=>adjust(-2);adjust(0);
+  }else if(ch.game==='switch'){
+   let state=ch.start;
+   const pads=ch.labels.map((label,j)=>{
+    const b=document.createElement('button');trial.append(b);
+    b.onclick=()=>{
+     state^=[3,7,6][j];update();tone(260+j*90);
+     if(state===ch.target)win();
+    };
+    return b;
+   });
+   function update(){
+    pads.forEach((b,j)=>{
+     const lit=!!(state&(1<<j));
+     b.setAttribute('aria-pressed',String(lit));b.textContent=(lit?'● ':'○ ')+ch.labels[j];
+    });
+    msg.textContent='● включено    ○ выключено';
+   }
+   update();
+  }else if(ch.choices){
    ch.choices.forEach((v,n)=>{
     const b=document.createElement('button');b.textContent=v;trial.append(b);
     b.onclick=()=>{if(n===ch.answer)win();else{msg.textContent=ch.miss;b.disabled=true;tone(147)}};
    });
   }else if(ch.sequence){
-   const labels={melody:['Низкий','Средний','Высокий'],ribbons:['Багряная','Лазурная','Золотая'],beacons:['Левый','Средний','Правый'],lock:['Окунь','Щука','Ёрш']}[ch.game];
+   const labels={melody:['Низкий','Средний','Высокий'],ribbons:['Багряная','Лазурная','Золотая'],beacons:['Левый','Средний','Правый'],lock:['Окунь','Щука','Ёрш'],plumes:['Белый','Сизый','Рыжий'],reel:['Окно','Пёс','Мяч'],bus:['Красная','Белая','Синяя']}[ch.game];
    let count=0,playing=false,run=0;
    const pads=labels.map((v,n)=>{
     const b=document.createElement('button');b.textContent=v;b.dataset.note=n;trial.append(b);
@@ -25824,7 +26154,7 @@ const guildUI=(()=>{
      if(count===ch.sequence.length)win();
     };return b;
    });
-   if(ch.game!=='lock'){
+   if(k!==2||ch.game==='melody'){
     const play=document.createElement('button');play.textContent=ch.game==='melody'?'Послушать звон':ch.game==='beacons'?'Увидеть сигнал':'Показать узор';trial.append(play);
     function demo(){
      if(playing)return;
@@ -25839,11 +26169,11 @@ const guildUI=(()=>{
      pulse();
     }
     play.onclick=demo;miniKey=demo;
-   }else msg.textContent='Начни с ерша.';
+   }else msg.textContent=ch.game==='lock'?'Начни с ерша.':trails[i].lines[1];
   }else{
    trial.innerHTML='<div class="timing"><i></i></div><button></button>';
    const needle=trial.querySelector('i'),b=trial.querySelector('button');
-   b.textContent=({forge:'Ударить',cut:'Разрезать',fish:'Подтянуть'})[ch.game]+' · E';
+   b.textContent=({forge:'Ударить',cut:'Разрезать',fish:'Подтянуть',crank:'Повернуть'})[ch.game]+' · E';
    let hits=0,position=0,lastHit=0;
    const start=performance.now();
    function move(now){
@@ -25878,7 +26208,7 @@ const guildUI=(()=>{
    if(current&&fieldTarget(i)){
     add('search-'+i,'Уточнить путь',d,2.45,()=>{tracked=i;persistKit();sayLocal('Сначала осмотри обе метки. Иди по золотой стрелке.',4)},9);continue;
    }
-   add('chapter-'+i+'-'+k,(current?(k?'? ':'! '):'')+c.name+' · '+(current?sagas[i].chapters[k].title:c.role),
+   add('chapter-'+i+'-'+k,(current?(accepted[i]===k?'? ':'! '):'')+c.name+' · '+(current?sagas[i].chapters[k].title:c.role),
     d,2.45,()=>{conversationUntil=0;c.actionGreeting=performance.now()+3500;page(i,k)},current?21:6);
   }
  }
@@ -25887,12 +26217,17 @@ const guildUI=(()=>{
  for(const b of bar.querySelectorAll('[data-pane]'))b.onclick=()=>open(b.dataset.pane);
  book.oncancel=e=>{e.preventDefault();dismiss()};
  book.onclick=e=>{if(e.target===book)dismiss()};
- book.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+ // The focused choice can disappear on repaint. Capture only keys that
+ // started in an open dialog, before movement and world shortcuts.
+ window.addEventListener('keydown',e=>{
+  if(!book.open||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
   if(e.code==='KeyE'&&miniKey){e.stopPropagation();e.preventDefault();miniKey()}
-  else if(/^Digit[1-4]$/.test(e.code))book.querySelectorAll('#trial button')[Number(e.code.slice(-1))-1]?.click();
+  else if(/^(Digit|Numpad)[1-4]$/.test(e.code)){
+   e.stopPropagation();e.preventDefault();
+   book.querySelectorAll('#trial button')[Number(e.code.slice(-1))-1]?.click();
+  }
   else if(mode&&['KeyB','KeyJ','KeyK'].includes(e.code)){e.stopPropagation();dismiss()}
- });
+ },true);
  for(const [i,s] of sagas.entries()){
   const b=document.createElement('button');b.type='button';b.className='stop';
   b.innerHTML='<span>'+s.title+'</span><small>Цепочка · '+gearCatalog[s.prize][0]+'</small>';
@@ -25900,7 +26235,7 @@ const guildUI=(()=>{
   b.onclick=()=>{dialog.close();if(chapters[i]<3)travel(i);else open('journal')};
  }
  filterPlaces();tick();
- return {tick,open,actions,book};
+ return {tick,open,actions,book,errand,fitBook};
 })();
 
 requestAnimationFrame(frame);

@@ -621,3 +621,120 @@ body:has(#readParkGuide:not([hidden])) #trailCard{display:none}
  .phoneGame{--pad-side:max(8px,env(safe-area-inset-left));--action-side:max(8px,env(safe-area-inset-right));--stick-size:92px}
  #journey #guildDock button{width:33px}
 }
+
+/* Street offers share the E interaction. The detail sheet pauses the world. */
+body #worldAction[data-quest]{display:grid;grid-template-columns:37px 1fr;gap:2px 9px;border-width:2px;padding:8px 13px 9px 8px;background:linear-gradient(115deg,#452514,#251713 80%) padding-box,var(--rim) border-box}
+#worldAction[data-quest] kbd{grid-row:1/3;grid-column:1}
+#worldAction[data-quest]:before{content:attr(data-quest);grid-area:1/2;font:bold 13px Georgia;color:#ffd658}
+#worldAction[data-quest] span{grid-area:2/2;line-height:1.15}
+#chronicle .speaker,#chronicle .bounty{display:flex;align-items:center;gap:14px}
+#chronicle .speaker{margin:0 0 12px;border-bottom:1px solid #92552b75;padding:0 0 9px}
+.speaker canvas{width:72px;height:72px;border:4px solid transparent;border-radius:50%;box-shadow:var(--etched);background:radial-gradient(ellipse at 60% 70%,#638577,#213c42 65%,#0d1419) padding-box,var(--ring) border-box}
+#chronicle .speaker h3{margin:3px 0 0;font-size:21px}
+#chronicle .questGoal{padding:3px 0;font:17px/1.35 Georgia}
+#chronicle .questGoal b{display:block;color:#733319}
+#chronicle .offerSheet small{font:15px/1.3 Georgia}
+#chronicle .bounty{margin-top:12px;padding:10px 0 3px;border-top:1px solid #99552d7f}
+#chronicle .bounty b{color:#4b2514;font-size:17px}
+#chronicle .bounty small:last-child{font-style:italic}
+#chronicle .questButtons{display:flex;gap:12px;background:#1f1613;padding:10px 0 0;position:sticky;bottom:-1px}
+#chronicle .questButtons button{flex:1;min-height:40px}
+#chronicle .questButtons [data-decline],#chronicle .directions [data-track],#chronicle button[data-claim]{background:var(--iron) padding-box,var(--steel) border-box;color:#fae3b4}
+#chronicle button[data-claim]{width:100%}
+#chronicle .directions{display:grid;gap:6px;min-width:106px}
+#chronicle .directions button{padding:8px;font-size:15px}
+#chronicle .campaign.current [data-track]{color:#a7e7bd}
+#chronicle .campaign.current h3:before{display:none}
+#chronicle .campaign h3{line-height:1.2}
+#chronicle #trial button[aria-pressed=false]{background:var(--iron)}
+#chronicle #trial button[aria-pressed=true]{background:linear-gradient(#ffe197,#ebab39);color:#441e09;text-shadow:none}
+#chronicle nav{gap:3px}
+#chronicle .mannequin{cursor:grab;touch-action:none;pointer-events:auto}
+#chronicle .mannequin:active{cursor:grabbing}
+#chronicle .mannequin:focus-visible{outline:2px solid #f3c764}
+#chronicle .inspectPack{display:block;width:100%;margin:7px 0;padding:7px;background:linear-gradient(95deg,#182829,#213a3b,#182829)}
+#chronicle .battleInfo{text-align:center;color:#e5cc98;font:14px/1.3 Georgia}
+#chronicle[data-page=pack]{width:min(680px,95vw)}
+#chronicle[data-page=pack] section{padding:12px 16px 16px}
+#chronicle[data-page=pack] h3{display:flex;align-items:center;gap:8px;font-size:18px;margin:12px 0 5px}
+#chronicle[data-page=pack] h3:first-child{margin-top:0}
+#chronicle[data-page=pack] h3:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#af8b50,transparent)}
+#chronicle[data-page=pack] :is(p,small){color:#e5d6b3;font:15px/1.33 Georgia}
+#chronicle .charms{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+#chronicle .charms button{padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;background:radial-gradient(ellipse at 50% 0%,#42314c,#191622 75%);border-color:#795c82}
+#chronicle .charms button[aria-pressed=true]{background:radial-gradient(ellipse at 50% 0%,#37625a,#122124 75%);border-color:#90b793}
+#chronicle .charms button em{font:14px Georgia;color:#ffda8a;margin-top:auto}
+#chronicle .charms button[aria-pressed=true] em{color:#9df793}
+#chronicle .charms b{color:#f2d3ff}
+#chronicle .packNotes button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:#181416;border-width:0 0 1px;border-color:#805e37;box-shadow:none;padding:7px}
+.packNotes svg{width:36px;height:36px;flex-shrink:0}
+.provisions{display:flex;gap:6px;margin:7px 0}
+#chronicle .provisions button{flex:1;padding:7px 4px;font-size:15px}
+#chronicle .provisions button:disabled{background:var(--iron)}
+body #actions #rune[data-charge="3"]{border-color:#ffe781;box-shadow:0 0 9px #ffae46,inset 0 0 11px #d6662f;background:linear-gradient(#8a4019,#451508);color:#fff3b7}
+@media(max-height:500px){
+ #chronicle .speaker canvas{width:51px;height:51px}
+ #chronicle .speaker{margin-bottom:6px;padding-bottom:5px}
+ #chronicle .offerSheet .kicker{font-size:11px}
+ #chronicle .offerSheet h3{font-size:18px}
+ #chronicle .offerSheet p,#chronicle .questGoal{font:16px/1.26 Georgia}
+ #chronicle .questGoal b{display:inline;margin-right:8px}
+ #chronicle .bounty{margin-top:5px;padding-top:5px}
+ #chronicle .bounty .prize{width:43px;height:43px}
+ #chronicle .bounty small{font-size:14px}
+ #chronicle .questButtons{padding-top:6px}
+}
+@media(max-width:680px){
+ #chronicle .directions{grid-column:2;display:flex;gap:5px}
+ #chronicle .directions button{flex:1;padding:7px 3px;font-size:14px}
+ #chronicle .charms{grid-template-columns:1fr}
+ #chronicle .charms button{display:grid;grid-template-columns:46px 1fr;gap:4px 10px;text-align:left;padding:8px}
+ #chronicle .charms .loot{grid-row:1/3;width:46px;height:46px}
+ #chronicle .charms em{grid-column:2}
+ #chronicle nav button{font-size:14px;padding:8px 2px}
+ #chronicle .speaker canvas{width:58px;height:58px;flex-shrink:0}
+ #chronicle .speaker h3{font-size:18px}
+ #chronicle .offerSheet p{line-height:1.3;font-size:17px}
+ #chronicle .bounty .prize{align-self:center}
+ #chronicle .questButtons{gap:5px}
+ #chronicle .questButtons button{padding:8px 4px}
+ #chronicle .offerSheet .kicker{font-size:11px}
+ #chronicle[data-page=pack] section{padding:10px}
+ #chronicle .slot .loot{width:40px;height:40px}
+ #chronicle .slot .loot svg{width:34px;height:34px}
+ body #worldAction[data-quest]{max-width:57vw;font-size:14px}
+ body #worldAction[data-quest]:before{font-size:12px}
+}
+@media(max-width:370px){
+ #chronicle nav button{font-size:12px}
+ #chronicle .directions button{font-size:13px}
+}
+.pump{flex:1 0 100%;height:25px;border:2px solid #553621;position:relative;background:linear-gradient(90deg,#402c20 75%,#4a613e 75% 87.5%,#8d291f 87.5%);box-shadow:inset 0 0 6px #0008}
+.pump i{display:block;height:100%;background:linear-gradient(#ffdf64,#d77818);transition:width .14s}
+.pump:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),#ffe4a8 calc(12.5% - 2px) 12.5%)}
+/* The portrait already carries player health and energy. Keep only the foe below it. */
+body #fightbar{top:calc(var(--top) + var(--crest) + 10px);left:var(--left);padding:7px 10px;width:min(226px,47vw);font:14px/1.26 Georgia;background:linear-gradient(115deg,#3b211c,#181314) padding-box,var(--steel) border-box}
+#fightbar label:first-child,#fightbar #combatPower,#fightbar #skillState{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+#fightbar #foelife{height:9px;border:1px solid #2d160d;box-shadow:0 1px #8e6e43;margin-bottom:5px}
+#fightbar #foelife::-webkit-progress-value{background:linear-gradient(#e4864b,#a92a16 55%,#7d1d16)}
+#fightbar #foelife::-webkit-progress-bar{background:#160e0e}
+body #fightbar #combatTip{color:#ffdc94;font-size:13px}
+body:has(#fightbar:not([hidden])) .vitals .power{height:11px}
+body:has(#fightbar:not([hidden])) .vitals .power small{display:block}
+body #actions #rune.combat-command[data-charge="3"]:not([hidden]){--cmd-bg:#793619;--cmd-sub:#ffed9d;border-color:#ffd479}
+body #actions #strike.combat-command:not([hidden]){--cmd-bg:#71331d}
+body #actions :is(#guard,#dodge,#rune).combat-command[data-state="ready"]:not([hidden]){--cmd-bg:#233742;border-color:#d6aa63}
+body #actions #rune.combat-command[data-charge="3"][data-state="ready"]:not([hidden]){--cmd-bg:#793619}
+@media(max-height:500px){
+ body #fightbar{font-size:13px;width:185px}
+ #chronicle .battleInfo{font-size:13px;line-height:1.1}
+ #chronicle .inspectPack{margin:4px 0;padding:4px}
+ #chronicle .charms button{padding:6px;gap:3px}
+ #chronicle[data-page=pack] h3{margin:7px 0 2px}
+}
+.phoneGame body #fightbar{top:calc(var(--top) + var(--crest) + 10px)}
+@media(max-height:500px){
+ #chronicle[data-page=bag] section{padding-block:5px}
+ #chronicle[data-page=bag] .slot{padding-block:2px}
+ #chronicle[data-page=bag] .battleInfo{font-size:12px}
+}

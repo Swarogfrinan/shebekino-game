@@ -715,7 +715,7 @@ test('соседи на Кирова и площади помнят поруче
       const talk = approach(n, false);
       useWorldAction(talk.id);
       if (invitation !== n) throw Error(n.name);
-      useWorldAction(talk.id);
+      document.querySelector('#chronicle [data-accept]').click();
       if (parcelOwner !== n) throw Error(n.parcel);
       const handoff = approach(n, true);
       useWorldAction(handoff.id);
@@ -807,7 +807,7 @@ test('восемь уличных квестов доступны пешком, 
       if (!marks().includes('!')) throw Error(j.title);
       const id = 'resident-' + j.id;
       interact(id);
-      interact(id);
+      document.querySelector('#chronicle [data-accept]').click();
       for (let k=0;k<=200;k++) {
         const a=x+(u-x)*k/200,b=z+(v-z)*k/200;
         if (!actionStepAllowed(a,b)||!walkable(a,b)) throw Error(j.area+' '+k);
@@ -843,7 +843,7 @@ test('пустая сумка, три истории и экипировка н�
     guildUI.open('shop');
     if (!document.querySelector('[data-item=sword]').disabled) throw Error('Бесплатный клинок');
     document.querySelector('#chronicle .dismiss').click();
-    for (const [i,s] of sagas.entries()) {
+    for (const [i,s] of sagas.slice(0,3).entries()) {
       for (const [k,ch] of s.chapters.entries()) {
         const [x,z]=ch.at;
         hero.position.set(x,parkGround(x,z),z);
@@ -861,6 +861,7 @@ test('пустая сумка, три истории и экипировка н�
       chapters[i]=2;trails[i].step=2;
       if(fieldTarget(i)) throw Error('Не найдено');
       useWorldAction('chapter-'+i+'-2');
+      document.querySelector('#chronicle [data-accept]').click();
       const trial=document.querySelector('#trial');
       if(!trial) throw Error(s.title);
       const buttons=[...trial.querySelectorAll('button')];
@@ -935,4 +936,97 @@ test('мини-карта, портрет и сумка оставляют об�
   await expect.poll(async () => (await mapImage())!==before).toBe(true);
   await press('#open');
   await expect(page.locator('#placeSearch')).toBeVisible();
+});
+
+test('новые истории, отказ, обереги и раскат против гоблина', async ({ game, page }) => {
+  await game.open();
+  const outcome = await page.evaluate(() => {
+    const click=selector=>{
+      const b=document.querySelector('#chronicle '+selector);
+      if(!b)throw Error(selector);
+      b.click();
+    };
+    function near(i,k){
+      const ch=sagas[i].chapters[k], [x,z]=ch.at;
+      hero.position.set(x,parkGround(x,z),z);
+      for(let j=0;j<90;j++)updateGuild(.2);
+      if(!ch.actor.path)throw Error(ch.name);
+      updateWalker(ch.actor,.01);
+      if(k===1){
+        const [u,v]=trails[i].vector;
+        for(let j=0;j<=140;j++)if(!walkable(x+j*u/10,z+j*v/10))throw Error(ch.area);
+      }
+    }
+    const rewards=[];
+    for(const i of [3,4,5]){
+      near(i,0);
+      useWorldAction('chapter-'+i+'-0');
+      click('[data-decline]');
+      if(accepted[i]!==-1||chapters[i]!==0)throw Error('Отказ засчитан');
+      near(i,1);
+      chapters[i]=1;
+      useWorldAction('chapter-'+i+'-1');click('[data-accept]');
+      const pads=document.querySelectorAll('#trial button');
+      for(const j of [[1],[2],[0,0,1,0]][i-3])pads[j].click();
+      if(chapters[i]!==2)throw Error(sagas[i].title);
+      click('.dismiss');
+      for(let step=0;step<2;step++){
+        const point=fieldTarget(i);
+        hero.position.set(point.x,parkGround(point.x,point.z),point.z);
+        useWorldAction('relic-'+i+'-'+step);
+        if(trails[i].step!==step+1)throw Error('Пропала улика');
+      }
+      near(i,2);useWorldAction('chapter-'+i+'-2');click('[data-accept]');
+      const seq=document.querySelectorAll('#trial button');
+      for(const j of sagas[i].chapters[2].sequence)seq[j].click();
+      click('.dismiss');
+      useWorldAction('chapter-'+i+'-2');
+      rewards.push([purse.coins,ownedCharms.size]);
+    }
+    const choose=id=>{
+      guildUI.open('pack');click('[data-charm="'+id+'"]');click('.dismiss');
+      if(charm!==id||!brooch.visible)throw Error(id);
+    };
+    const foe=crowd[0];
+    hero.position.set(-128,parkGround(-128,-12),-12);foe.model.position.set(-128,.05,-11);
+    function attack(counter,runic=false){
+      battle.foe=foe;foe.state=counter?'recoil':'follow';foe.exposed=counter;
+      battle.lock=battle.slash=battle.parry=0;battle.combo=0;foe.hp=30;
+      heroAttack(runic);
+      return 30-foe.hp;
+    }
+    energy=100;battle.foe=foe;dodge();const left=energy;releaseBattle();
+    choose('lens');const bonus=attack(true);releaseBattle();
+    choose('wheel');battle.hp=3;attack(true);attack(false);
+    energy=0;paintCombatCommands(foe);
+    const charge=resolvePips,burstDamage=attack(false,true);
+    const answer={rewards,left,bonus,hp:battle.hp,charge,burstDamage,spent:resolvePips,energy};
+    releaseBattle();return answer;
+  });
+  expect(outcome).toEqual({rewards:[[12,1],[24,2],[36,3]],left:88,bonus:4,hp:4,charge:3,burstDamage:6,spent:0,energy:0});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('html')).toHaveClass(/\bgameReady\b/,{timeout:60000});
+  expect(await page.evaluate(()=>[charm,ownedCharms.size,brooch.visible])).toEqual(['wheel',3,true]);
+});
+
+test('письмо на Московской можно принять и пройти с клавиатуры', async ({ game, page }) => {
+  await game.open();
+  await page.evaluate(()=>{
+    const ch=sagas[3].chapters[0],[x,z]=ch.at;
+    hero.position.set(x,parkGround(x,z),z);
+    for(let n=0;n<80;n++)updateGuild(.2);
+    updateWalker(ch.actor,.01);
+    hero.position.copy(ch.actor.group.position);
+    refreshWorldAction();
+  });
+  await page.keyboard.press('e');
+  await expect(page.locator('[data-accept]')).toBeVisible();
+  await expect(page.locator('.speaker h3')).toContainText('Тася');
+  await page.keyboard.press('e');
+  await expect(page.locator('#trial button')).toHaveCount(3);
+  await page.keyboard.press('3');
+  await expect(page.locator('.next')).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(page.locator('#chronicle')).toBeHidden();
+  expect(await page.evaluate(()=>[chapters[3],purse.coins])).toEqual([1,4]);
 });
