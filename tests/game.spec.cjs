@@ -906,3 +906,33 @@ test('пустая сумка, три истории и экипировка н�
   await expect(page.locator('html')).toHaveClass(/\bgameReady\b/, {timeout:60000});
   expect(await state()).toEqual([6,4,3,6,false,true,true]);
 });
+
+test('мини-карта, портрет и сумка оставляют обзор и управление свободными', async ({ game, page, isMobile }) => {
+  await game.open();
+  const press = async selector => isMobile ? page.locator(selector).tap() : page.locator(selector).click();
+  for (const [width, height] of isMobile ? [[320,568],[390,844],[840,440]] : [[1280,720]]) {
+    await page.setViewportSize({width,height});
+    await expect(page.locator('#open canvas')).toBeVisible();
+    await expect(page.locator('#heroSeal canvas')).toBeVisible();
+    const covered = await page.evaluate(() => {
+      const buttons = document.querySelectorAll('#journey button, .tools button, #mobileControls > *');
+      return [...buttons].filter(b => {
+        const {x,y,width:w,height:h}=b.getBoundingClientRect();
+        if (!w || !h) return false;
+        return x<0 || y<0 || x+w>innerWidth || y+h>innerHeight ||
+          !b.contains(document.elementFromPoint(x+w/2,y+h/2));
+      }).map(b => b.id || b.dataset.pane);
+    });
+    expect(covered).toEqual([]);
+    await press('[data-pane=bag]');
+    await expect(page.locator('.mannequin')).toBeVisible();
+    await expect(page.locator('[data-item]')).toHaveCount(6);
+    await press('#chronicle .dismiss');
+  }
+  const mapImage = () => page.evaluate(() => document.querySelector('#open canvas').toDataURL());
+  const before = await mapImage();
+  await page.evaluate(() => { yaw+=1; dirty=true; });
+  await expect.poll(async () => (await mapImage())!==before).toBe(true);
+  await press('#open');
+  await expect(page.locator('#placeSearch')).toBeVisible();
+});

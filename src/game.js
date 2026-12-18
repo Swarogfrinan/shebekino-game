@@ -25395,6 +25395,8 @@ view.addEventListener('webglcontextrestored',()=>{dirty=true;last=0});
 // Hand-drawn icon set shared by the action bar, the equipment bag and the journal.
 function guildIcon(id){
  const paths={
+ boot:'<path fill="#985032" d="M22 6 39 9 31 25 36 32Q46 30 45 39L22 40 14 32 19 25Z"/><path fill="#f1b351" d="M19 5 41 8 39 14 17 10ZM18 20 34 22 32 27 16 24ZM15 30 23 37 45 36 45 41 21 42 12 35Z"/><path d="M25 25Q15 9 2 11Q9 20 13 20L5 19Q9 26 18 27L10 28Q15 33 25 25" fill="#e1faff"/><path d="m8 15 13 8m-8 0 7 2" stroke="#62869a"/>',
+ fist:'<path fill="#9a4c26" d="M8 16 35 6 41 21 36 32 40 39 21 46 16 36 7 31Z"/><path fill="#efb76a" d="m9 20-2-7 3-4 5 1 4 9-5 5ZM19 19l-4-11 5-4 4 2 4 11-5 3ZM28 17 24 6l5-3 4 3 3 10-4 3ZM36 16l-3-9 5-1 5 8-3 5Z"/><path fill="#d78542" d="M10 33 4 23 8 17l15-3q4 5-1 8l-7 2q6 0 7 8"/><path d="m16 35 21-7 4 7-22 8Z" fill="#9faeba"/><path stroke="#fef4bd" d="M19 36 36 30M10 20 21 17"/>',
  coin:'<circle cx="24" cy="24" r="20" fill="#ab6014"/><circle cx="24" cy="22" r="17" fill="#ffce46" stroke="#fff299"/><path d="M24 8 34 22 24 36 14 22Z" fill="#db851a"/><path d="M24 12 30 22 24 29 18 22Z" fill="#fff394"/>',
  sword:'<path d="m8 37 23-25 13-9-5 15-24 23" fill="#d2eaf5"/><path d="M43 5 35 18 16 34 13 32" fill="#678da7"/><path d="M6 22 27 42 21 43 4 27ZM15 32 6 42" fill="#edb64b" stroke="#eeba54" stroke-width="4"/><circle cx="15" cy="33" r="4" fill="#46cfde"/>',
  shield:'<path d="M4 10 24 3 44 10 40 31 24 45 8 31Z" fill="#eab95d"/><path d="M9 14 24 8 39 14 36 29 24 39 12 29Z" fill="#246378"/><path d="M24 9 36 15 34 28 24 37Z" fill="#183554"/><path d="M24 12 28 21 34 23 27 26 24 34 21 26 14 23 21 21Z" fill="#f3cf76"/>',
@@ -25409,23 +25411,130 @@ function guildIcon(id){
  };
  return '<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="#382121" stroke-width="1.5" stroke-linejoin="round">'+paths[id]+'</svg>';
 }
-function dwarfSeal(){
- return `<svg viewBox="0 0 100 100" aria-hidden="true">
- <defs><radialGradient id="dale"><stop stop-color="#6fb1ab"/><stop offset="1" stop-color="#142d40"/></radialGradient>
- <linearGradient id="fire" x2=".2" y2="1"><stop stop-color="#ffad44"/><stop offset=".56" stop-color="#bb4c13"/><stop offset="1" stop-color="#602618"/></linearGradient></defs>
- <circle cx="50" cy="50" r="50" fill="url(#dale)"/>
- <path fill="#18565b" stroke="#b2854b" stroke-width="4" d="M0 94Q1 60 50 62T100 96"/>
- <path fill="url(#fire)" stroke="#51251c" stroke-width="3" d="M16 45 9 34 18 30 13 15 33 18 39 5 51 9 68 3 66 13 87 17 80 25 92 32 82 44 84 68 73 66 70 82 59 78 47 97 38 82 27 86 23 68 15 72Z"/>
- <path fill="#f6b276" stroke="#763d22" stroke-width="2" d="M24 32 40 23 68 25 76 34 72 56 50 68 26 53Z"/>
- <path stroke="#6b2a1e" fill="#fff4d8" stroke-width="2" d="M28 37 46 40Q37 53 28 37M72 37 54 40Q63 53 72 37"/>
- <g fill="#183238"><circle cx="38" cy="41" r="3.7"/><circle cx="62" cy="41" r="3.7"/></g>
- <path fill="#732715" d="M23 36 30 28 48 36 46 42 30 36ZM77 36 70 28 52 36 54 42 70 36Z"/>
- <path fill="#462020" d="M29 59Q50 46 71 59L51 73Z"/>
- <path fill="#ffcf89" d="M41 59Q51 56 62 60Q50 69 41 59"/>
- <path fill="url(#fire)" stroke="#853412" stroke-width="2" d="M50 52C30 40 30 63 15 55Q21 76 50 57Q77 76 85 55C70 63 66 40 50 52"/>
- <ellipse cx="50" cy="49" rx="12" ry="8" fill="#db7545" stroke="#7f3924" stroke-width="2"/>
- <path fill="none" stroke="#ffbd66" stroke-width="3" stroke-linecap="round" d="m45 46 6-1M30 21 40 17M50 18 57 13M29 59 36 55M63 55 71 59M42 70 48 82M57 71 54 77"/>
- <path fill="#ffce63" stroke="#6a3017" stroke-width="2" d="M41 80H57V87H41Z"/></svg>`;
+// Take one portrait per change of kit. Render a clone so the live pose, lights
+// and the shadow budget of the city stay untouched.
+function paintDwarf(canvas,full=false){
+ const size=canvas.width,studio=new T.Scene(),doll=body.clone();
+ doll.rotation.set(0,0,0);doll.position.set(0,0,0);
+ for(const limb of arms){
+  const copy=doll.children[body.children.indexOf(limb)];
+  if(copy)copy.rotation.set(-.26,0,0);
+ }
+ const half=full?1.19:.507,center=full?.94:1.415;
+ const lens=new T.OrthographicCamera(-half,half,half,-half,.1,12);
+ lens.position.set(full?1.55:-1.1,center+.36,4);lens.lookAt(0,center,0);
+ studio.add(doll,new T.HemisphereLight(0xffedda,0xe6a075,1.48));
+ for(const [color,power,x,y,z] of [[0xffe6bc,2.4,-3,4,4],[0x9fe5ff,3.8,3,2,-2]]){
+  const light=new T.DirectionalLight(color,power);light.position.set(x,y,z);studio.add(light);
+ }
+ const target=new T.WebGLRenderTarget(size,size);
+ target.texture.colorSpace=T.SRGBColorSpace;
+ const prev=renderer.getRenderTarget(),pending=renderer.shadowMap.needsUpdate;
+ const rgba=new Uint8Array(size*size*4),color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
+ try{
+  renderer.shadowMap.needsUpdate=false;renderer.setClearColor(0,0);
+  renderer.setRenderTarget(target);renderer.render(studio,lens);
+  renderer.readRenderTargetPixels(target,0,0,size,size,rgba);
+ }finally{
+  renderer.setRenderTarget(prev);renderer.setClearColor(color,alpha);
+  renderer.shadowMap.needsUpdate=pending;target.dispose();
+ }
+ const ctx=canvas.getContext('2d'),im=ctx.createImageData(size,size),stride=size*4;
+ for(let i=0;i<size;i++)im.data.set(rgba.subarray(i*stride,(i+1)*stride),(size-1-i)*stride);
+ ctx.putImageData(im,0,0);
+}
+
+// North comes from the atlas transform. Spin a cached piece of the survey
+// under the needle, redrawing geometry only when crossing its inner margin.
+function pocketAtlas(button){
+ const map=document.createElement('canvas'),tile=document.createElement('canvas');
+ map.width=map.height=256;tile.width=tile.height=576;
+ button.title='Места и карта';button.setAttribute('aria-label',button.title);
+ button.replaceChildren(map);
+ const g=map.getContext('2d'),t=tile.getContext('2d');
+ const pts=list=>list.map(p=>[p.x,p.z]);
+ const roads=[...shoreRoadData.roads,quayExpansion.returnLane,...quayExpansion.roads.map(r=>r.route),
+  [[-196,-34],[-196,34.7],[107,34.7]],[[105,-67],[105,61]],[[153,-49],[153,7]],[[-62,-67],[142,-67]],pts(marksSamples),[[-1,-65],[-1,24]],
+  ...leninBranches.map(r=>pts(r.line)),...museumRoads.map(r=>r.line),...museumDistrictRoads.map(r=>r.route),
+  ...easternTownRoads.map(r=>r.line),pts(crossSamples)];
+ const avenues=[[...moscowV33.mapLine.slice().reverse(),...easternTown.moscowExtension.filter(p=>p[0]<-55)],
+  pts(avenueSamples),pts(pugaSamples),...riverRoads.map(([id])=>riverPaths[id])];
+ const paths=[...shoreRoadData.walks,...marksYards.map(r=>r.line),...riverFoot.map(([id])=>riverPaths[id]),
+  ...parkTrails.map(route=>route.map(([x,z])=>{const p=forestToCity(x,z);return [p.x,p.z]}))];
+ const north=Math.atan2(easternTown.transform.s,-easternTown.transform.c);
+ let tx=Infinity,tz=Infinity,stamp='',lastPaint=-Infinity;
+ function trace(points){
+  for(const [x,z] of points)t.lineTo(x,z);
+ }
+ function patch(points,fill){
+  t.beginPath();trace(points);t.closePath();t.fillStyle=fill;t.fill();
+ }
+ function rebuild(x,z){
+  tx=x;tz=z;
+  t.setTransform(3,0,0,3,288-x*3,288-z*3);
+  t.fillStyle='#88904f';t.fillRect(x-96,z-96,192,192);
+  patch(pts(forestOutline),'#486440');
+  patch([[-147,-32],[-94,-32],[-94,-3.6],[-147,-3.6]],'#e4c487');
+  for(const {outline,holes} of measuredWater){
+   t.beginPath();
+   for(const ring of [outline,...holes]){t.moveTo(...ring[0]);trace(ring);t.closePath()}
+   t.lineWidth=2;t.strokeStyle='#c6b779';t.stroke();t.fillStyle='#387783';t.fill('evenodd');
+  }
+  t.lineJoin=t.lineCap='round';
+  for(const [lines,w,c] of [[paths,1.65,'#c7ae70'],[roads,5.6,'#765938'],[roads,4,'#eed294'],[avenues,9,'#87633c'],[avenues,7,'#f3db9f']]){
+   t.beginPath();for(const line of lines)if(line.length){t.moveTo(...line[0]);trace(line)}
+   t.lineWidth=w;t.strokeStyle=c;t.stroke();
+  }
+  const lots=new Set();
+  for(let i=x-98;i<x+104;i+=8)for(let j=z-98;j<z+104;j+=8)for(const b of around(i,j))lots.add(b);
+  for(const b of lots){
+   const w=b.localWidth??b.w,d=b.localDepth??b.d;
+   if(w<1.6||d<1.4||b.h<2.8)continue;
+   t.save();t.translate(b.x,b.z);t.rotate(-Math.atan2(b.plotSin??0,b.plotCos??1));
+   t.fillStyle='#38241591';t.fillRect(-w+.7,-d+1,2*w,2*d);
+   t.lineWidth=.68;t.strokeStyle='#542f1f';t.fillStyle=b.h>6?'#a95b37':'#bd7745';
+   t.fillRect(-w,-d,2*w,2*d);t.strokeRect(-w,-d,2*w,2*d);
+   patch([[-w,-d],[w,-d],[w*.66,0],[-w*.66,0]],'#edba72');
+   patch([[-w,d],[w,d],[w*.66,0],[-w*.66,0]],'#803d27');t.restore();
+  }
+  patch(palaceSurveyLot.outline,'#ae572f');
+  // Fine, world-locked pigment grain.
+  for(let i=Math.floor(x-96);i<x+96;i+=2)for(let j=Math.floor(z-96);j<z+96;j+=2){
+   const n=Math.sin(234*i+327*j)*983.17;
+   t.fillStyle=n%1>0?'#ffe9a316':'#301b0915';t.fillRect(i,j,n%2,1.3);
+  }
+ }
+ const shade=g.createRadialGradient(128,128,64,128,128,128);
+ shade.addColorStop(0,'#0000');shade.addColorStop(.85,'#2f1e1230');shade.addColorStop(1,'#0c0907d9');
+ return (place,mark)=>{
+  const now=performance.now();
+  if(now-lastPaint<66)return;
+  lastPaint=now;
+  const {x,z}=hero.position;
+  const key=[Math.round(x*4),Math.round(z*4),Math.round(yaw*80),Math.round(place?.x),Math.round(place?.z),mark,!!district].join('/');
+  if(stamp===key)return;
+  stamp=key;
+  if(Math.abs(x-tx)>46||Math.abs(z-tz)>46)rebuild(x,z);
+  g.save();g.translate(128,128);g.rotate(yaw);
+  g.drawImage(tile,(tx-x)*3-288,(tz-z)*3-288);g.restore();
+  g.fillStyle=shade;g.fillRect(0,0,256,256);
+  g.save();g.translate(128,128);g.rotate(north+yaw);
+  for(let i=0;i<32;i++){
+   g.fillStyle=i%8?'#fff1c78c':'#fff6bc';g.fillRect(-1.5,-127,3,i%8?6:13);g.rotate(Math.PI/16);
+  }
+  g.restore();
+  function label(angle,r,text,color,size){
+   const u=128+Math.sin(angle)*r,v=128-Math.cos(angle)*r;
+   g.font='bold '+size+'px Georgia';g.textAlign='center';g.textBaseline='middle';
+   g.lineWidth=7;g.lineJoin='round';g.strokeStyle='#211508';g.strokeText(text,u,v);
+   g.fillStyle=color;g.fillText(text,u,v);
+  }
+  label(north+yaw,104,'С','#fff2c4',24);
+  if(place&&!district)label(yaw+Math.atan2(place.x-x,z-place.z),clamp(Math.hypot(place.x-x,place.z-z)*3,42,87),mark,'#ffec27',46);
+  g.beginPath();g.moveTo(128,105);g.lineTo(144,144);g.lineTo(128,136);g.lineTo(112,144);g.closePath();
+  g.lineWidth=6;g.strokeStyle='#162321';g.stroke();g.fillStyle='#efffff';g.fill();
+  g.beginPath();g.moveTo(128,108);g.lineTo(142,142);g.lineTo(128,135);g.fillStyle='#44ccd6';g.fill();
+ };
 }
 const gearCatalog={
  sword:['Клинок кузнеца','+1 к урону каждого удара',12],
@@ -25501,7 +25610,7 @@ function equipModel(){
  sword.visible=equipped.has('sword')&&!riding&&!driver.mounted&&!busJourney.aboard&&!watchingDog;
  guardShield.visible=equipped.has('shield');
  cloak.visible=equipped.has('cloak');
- swordTouch.textContent=equipped.has('sword')?'Меч':'Удар';
+ swordTouch.innerHTML=guildIcon(equipped.has('sword')?'sword':'fist');
  swordTouch.setAttribute('aria-label',sword.visible?'Взмахнуть мечом':'Удар кулаком');
  guardBtn.querySelector('.cmd-name').firstChild.nodeValue=guardShield.visible?'Щит':'Блок';
  dirty=true;
@@ -25522,15 +25631,24 @@ const guildUI=(()=>{
  const paid=gearIds.filter(id=>gearCatalog[id][2]);
  const bar=document.createElement('div'),book=document.createElement('dialog');
  bar.id='journey';book.id='chronicle';book.setAttribute('aria-label','Путь Рыжика');
- bar.innerHTML=`<button id="heroSeal" aria-label="Герой и снаряжение"><span class="seal">${dwarfSeal()}<b></b></span>
+ bar.innerHTML=`<button id="heroSeal" aria-label="Герой и снаряжение"><span class="seal"><canvas width="144" height="144" aria-hidden="true"></canvas><b></b></span>
  <span class="vitals"><strong>Рыжик</strong><span class="health"><i></i><small></small></span><span class="power"><i></i><small></small></span></span></button>
  <button id="trailCard"><b></b><span></span><em><i>↑</i><small></small></em></button>
  <div id="guildDock"><button data-pane="journal">${icon('journal')}<span>Задания</span><kbd>J</kbd></button>
  <button data-pane="bag">${icon('bag')}<span>Сумка</span><kbd>B</kbd></button>
  <button data-pane="shop">${icon('shop')}<span>Кузница</span><kbd>K</kbd></button>
- <span class="balance">${icon('coin')}<b></b></span></div>`;
+ <span class="rankXP"><i></i></span><span class="balance">${icon('coin')}<b></b></span></div>`;
  document.body.append(bar,book);
  const select=q=>bar.querySelector(q);
+ const compass=pocketAtlas(document.getElementById('open'));
+ let portraitKit='';
+ for(const b of bar.querySelectorAll('[data-pane]')){
+  b.title=b.querySelector('span').textContent+' ('+b.querySelector('kbd').textContent+')';
+  b.setAttribute('aria-label',b.title);
+ }
+ runTouch.setAttribute('aria-label','Бег');runTouch.innerHTML=icon('boot');
+ music.title='Звук';dayButton.title=dayButton.title||'Сменить время суток';
+
  let attempt=0,mode='',miniKey=null,lastStamp='',touchGate=0;
  // Safari may retarget the original touch click to the newly opened answer.
  book.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touchGate=0},true);
@@ -25544,10 +25662,16 @@ const guildUI=(()=>{
   const place=target&&(trail||(target.path?target.group.position:{x:target.route[0][0],z:target.route[0][1]}));
   const dist=place?Math.round(nearAction(place)/streetMetre):0;
   const bearing=place?Math.round((Math.atan2(place.x-hero.position.x,hero.position.z-place.z)+yaw)*20)/20:0;
-  const stamp=[dist,bearing,...trails.map(t=>t.step),heroLevel(),battle.hp,healthLimit(),Math.floor(energy),purse.coins,tracked,...chapters,earned.size,!!battle.foe,!!activeJob,!!parcelOwner,!!district].join('/');
+  compass(place,trail?'•':chapters[tracked]?'?':'!');
+  const kit='worn:'+Number(equipped.has('helm'))+Number(equipped.has('mail'))+Number(equipped.has('cloak'));
+  if(portraitKit!==kit){paintDwarf(select('.seal canvas'));portraitKit=kit}
+  const stamp=[dist,bearing,experience,kit,...trails.map(t=>t.step),heroLevel(),battle.hp,healthLimit(),Math.floor(energy),purse.coins,tracked,...chapters,earned.size,!!battle.foe,!!activeJob,!!parcelOwner,!!district].join('/');
   if(stamp===lastStamp)return;
   lastStamp=stamp;
-  select('.seal b').textContent=heroLevel();
+  const level=heroLevel(),base=12*(level-1)**2,next=12*level**2;
+  select('.seal b').textContent=level;
+  select('.rankXP i').style.width=(level>=10?100:100*(experience-base)/(next-base))+'%';
+  select('#heroSeal').title='Рыжик · Уровень '+level+' · Опыт '+experience+(level<10?' / '+next:'')+' · Снаряжение (B)';
   select('.balance b').textContent=purse.coins;
   for(const [cls,v,max] of [['health',battle.hp,healthLimit()],['power',Math.floor(energy),100]]){
    select('.'+cls+' i').style.width=100*v/max+'%';
@@ -25558,6 +25682,7 @@ const guildUI=(()=>{
   card.querySelector('b').textContent=trail?trails[tracked].title:ch?(chapters[tracked]?'?  ':'!  ')+ch.title:earned.size===6?'Страж Шебекино':'Доспехи стражи';
   const text=trail?trails[tracked].label+' '+(trails[tracked].step+1)+'/2':ch?ch.name+' · '+ch.area:earned.size===6?'Комплект собран':'Кузница · '+earned.size+' из 6';
   card.querySelector('span').textContent=text;
+  card.title=card.querySelector('b').textContent+' · '+text+' (J)';
   if(place){
    const hint=card.querySelector('em');hint.hidden=false;
    hint.firstChild.style.transform='rotate('+bearing+'rad)';hint.lastChild.textContent=dist+' м';
@@ -25569,7 +25694,8 @@ const guildUI=(()=>{
  }
  function paint(title,content,tab=''){
   ++attempt;miniKey=null;mode=tab;
-  book.innerHTML=`<div class="bookTop"><b>${title}</b>${money()}<button class="dismiss" aria-label="Закрыть">×</button></div>
+  book.dataset.page=tab;
+  book.innerHTML=`<div class="bookTop">${icon(tab||'journal')}<b>${title}</b>${money()}<button class="dismiss" aria-label="Закрыть">×</button></div>
   ${tab?'<nav>'+[['journal','Задания'],['bag','Сумка'],['shop','Кузница']].map(([key,title])=>'<button data-menu="'+key+'" aria-pressed="'+(key===tab)+'">'+title+'</button>').join('')+'</nav>':''}
   <section>${content}</section>`;
   book.querySelector('.dismiss').onclick=dismiss;
@@ -25607,16 +25733,16 @@ const guildUI=(()=>{
   if(dialog.open||photoActive||battle.faint||battle.foe||busJourney.aboard||driver.mounted||riding)return;
   const full=earned.size===6;
   const cost=paid.reduce((sum,id)=>sum+(earned.has(id)?0:gearCatalog[id][2]),0);
-  const title=full?'Страж Шебекино':'Путь Рыжика';
+  const title=full?'Страж Шебекино':'Журнал заданий';
   if(tab==='journal'){
    const lead=full?'Ты собрал все шесть вещей. Шебекино под твоей защитой.':
-    'Собери комплект стража. '+(cost>purse.coins?'Для кузницы нужно ещё '+(cost-purse.coins)+' мон. ':cost?'Денег на кузницу хватает. ':'')+'Щит, плащ и руну выдают за помощь горожанам.';
+    'Щит, плащ и руну ты получишь за помощь горожанам. '+(cost>purse.coins?'На покупки в кузнице не хватает '+(cost-purse.coins)+' мон.':cost?'Монет хватит на все покупки.':'');
    paint(title,`<div class="objective"><b>Комплект стража · ${earned.size}/6</b><p>${lead}</p></div>
     ${sagas.map((s,i)=>{
      const k=chapters[i],ch=s.chapters[k],field=fieldTarget(i);
      return `<article class="campaign ${tracked===i?'current':''}"><div class="prize">${icon(s.prize)}</div>
-      <div><h3>${s.title}</h3><small>${s.chapters.map((q,m)=>m<k?'✓':m+1).join(' ─ ')} · ${gearCatalog[s.prize][0]}</small>
-      ${ch?'<p>'+(field?trails[i].title+' · '+trails[i].step+'/2':ch.title+' · '+ch.name+'<br>'+ch.area)+'</p>':'<p>Завершено</p>'}</div>
+      <div><h3>${s.title}</h3><small>${ch?'Глава '+(k+1)+' из 3':'Пройдено'} · ${gearCatalog[s.prize][0]}</small>
+      ${ch?'<p>'+(field?trails[i].title+' · '+trails[i].step+'/2':ch.title+'<br>'+ch.name+' · '+ch.area)+'</p>':'<p>Завершено</p>'}</div>
       ${ch?'<button data-go="'+i+'">'+(field?'К поиску':'К жителю')+'</button>':''}</article>`;
     }).join('')}
     <button class="errands">Городские поручения · ${finishedVisits.size+completedJobs.size}/14</button>`,tab);
@@ -25627,11 +25753,12 @@ const guildUI=(()=>{
    const loot=ids.map(id=>{
     const price=gearCatalog[id][2],have=earned.has(id);
     const label=shop?(have?'Куплено':price+' мон.'):have?(equipped.has(id)?'Снять':'Надеть'):price?'В кузнице':sagas.find(s=>s.prize===id).title;
-    return `<button class="slot ${equipped.has(id)?'worn':''}" data-item="${id}" ${shop&&(have||purse.coins<price)?'disabled':''}>${item(id)}<em>${label}</em></button>`;
+    return `<button class="slot ${equipped.has(id)?'worn':''}" title="${gearCatalog[id][0]} · ${gearCatalog[id][1]} · ${label}" data-item="${id}" ${shop&&(have||purse.coins<price)?'disabled':''}>${item(id)}<em>${label}</em></button>`;
    }).join('');
    paint(shop?'Кузница Гордея':'Сумка Рыжика',`
     <div class="objective"><b>${shop?'Снаряжение на заказ':'Надето · '+equipped.size+'/6'}</b><p>${shop?'Выбери вещь, чтобы купить и надеть. '+(cost>purse.coins?'До всех покупок не хватает '+(cost-purse.coins)+' мон.':''):'Здоровье '+battle.hp+'/'+healthLimit()+' · Обычный удар '+(equipped.has('sword')?2:1)+' · '+(equipped.has('shield')?'Щит':'Блок руками')}</p></div>
-    <div class="slots">${loot}</div>${shop?'':'<p class="cargo">В пути · '+(keeps.join(' · ')||'Нет квестовых предметов')+'<br>Запасы · Бургеры '+purse.burger+' · Курица '+purse.chicken+'</p>'}`,tab);
+    <div class="slots">${shop?'':'<canvas class="mannequin" width="360" height="360" aria-label="Рыжик в выбранном снаряжении"></canvas>'}${loot}</div>${shop?'':'<p class="cargo">В пути · '+(keeps.join(' · ')||'Нет квестовых предметов')+'<br>Запасы · Бургеры '+purse.burger+' · Курица '+purse.chicken+'</p>'}`,tab);
+   if(!shop)paintDwarf(book.querySelector('.mannequin'),true);
    for(const b of book.querySelectorAll('[data-item]'))b.onclick=()=>{
     const id=b.dataset.item,price=gearCatalog[id][2];
     if(shop){
