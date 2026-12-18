@@ -1075,6 +1075,7 @@ test('тротуары жилых кварталов и проход у «Айс
   await expect(page.locator('#worldAction')).toHaveAttribute('data-action', /^bench-/);
   await page.keyboard.press('KeyE');
   await expect(page.locator('#worldAction')).toHaveAttribute('data-action', 'stand');
+  await expect.poll(() => page.evaluate(() => Math.cos(yaw-hero.rotation.y))).toBeGreaterThan(.8);
   await page.keyboard.press('KeyE');
   await walkTo(page, {x:-322.5, z:-242.5});
   await game.screenshot('michurina-court');

@@ -17891,6 +17891,7 @@ function drawMichurinaCourt(){
   rotatePlot({x,z,angle,y:lawn(x,z)},()=>{
    box(0,.021,.24,2.52,.083,1.47,'#b3a793');
    bench(0,0);
+   actionBenches.at(-1).seatView={turn:.53,pitch:.10,zoom:2.55};
    cyl(1.11,.25,.52,.123,.45,'#485747');
    cyl(1.11,.48,.52,.131,.044,'#222822');
   });
@@ -25237,7 +25238,8 @@ function benchSit(b) {
  riding={kind:'bench',anchor:V(b.x,parkGround(b.x,b.z)+.09,b.z),returnPoint:hero.position.clone(),view:{pitch,yaw,zoom}};
  const angle=(b.benchTurn||0)+Math.atan2(b.plotSin||0,b.plotCos??1);
  hero.position.copy(riding.anchor);hero.position.y+=.49*(1-heroScale);hero.rotation.y=angle;
- yaw=angle+2.55;pitch=.12;zoom=3.7;sword.visible=false;dirty=true;
+ const seat=b.seatView??{turn:2.55,pitch:.12,zoom:3.7};
+ yaw=angle+seat.turn;pitch=seat.pitch;zoom=seat.zoom;sword.visible=false;dirty=true;
 }
 function actionOpponent() {
  const local=walkingInForest()?rootsInOrder:crowd;
