@@ -1092,7 +1092,7 @@ function steelChair(x,z){const steel='#b3b6ab';for(let s of [-1,1]){
 /* shebekino-moscow-v10-facades */
 const moscowV10Cafe={"x":-53.9,"z":-7.1,"angle":0,"scaleX":1,"scaleY":1,"scaleZ":1};
 const moscowV10Post={"x":-77.9,"z":-10.45,"angle":0,"scaleX":0.79};
-const moscowV10Neighbors={"201776867":{"x":-19,"z":-10.1,"w":18,"d":7.3,"number":"13"},"201776757":{"x":14.375,"z":-13.5,"w":19.75,"d":5.8,"number":"11"},"201776793":{"x":59,"z":-12.9,"w":26.4,"d":6.8,"number":"9"}};
+const moscowV10Neighbors={"201776867":{"x":-19,"z":-10.1,"w":18,"d":7.3,"number":"13"},"201776757":{"x":14.75,"z":-13.5,"w":19,"d":5.8,"number":"11"},"201776793":{"x":59,"z":-12.9,"w":26.4,"d":6.8,"number":"9"}};
 // Keep the plan and the collision hull in sync with the longer shop row.
 {
  const id='201776757',b=moscowQuarter.houses.find(p=>p.id===id);
@@ -11660,10 +11660,13 @@ for(let m=32;m<avenueLength-9;m+=13.7){
   }else if(Math.floor(m)%3!==0){
    const q=leninAt(m,side*(leninOuterEdge*leninProfileFactor(m)+.83));
    if(kosmosWalkHeight(q.x,q.z)!==null||obstructsShopEntry(q,.48))continue;
+   // The camera looking across Lenina at No. 33 sits on the opposite verge.
+   // Keep the entire sight line open when the pavement width changes.
+   if(Math.hypot(q.x+158.84,q.z+178.64)<1.65)continue;
    const [across,front]=leninLocal(civicSignSite,q.x,q.z);
    if(Math.abs(across)<4.35 && front> -1.10 && front<2.1)continue;
    if(!Object.values(leninSurvey.addresses).some(a=>a.outline&&townPolygonGap(q.x,q.z,a.outline)<1.40))
-    if(![[-257.4595,-286.4194],[-222.2473,-265.1599],[-292.7767,-307.4648],[-159.1062,-178.4911],[-107.341,-97.477]]
+    if(![[-257.4595,-286.4194],[-222.2473,-265.1599],[-292.7767,-307.4648],[-107.341,-97.477]]
         .some(([x,z])=>Math.hypot(q.x-x,q.z-z)<.30))tree(q.x,q.z,3.25+(m%3)*.46);
   }
  }
@@ -22640,7 +22643,10 @@ function updateCamera(){
  const marketYard=coveredMarketYard(p.x,p.z);if(marketYard){loc.textContent=marketYard.title;return}
  if(shoreSurfaceAt(p.x,p.z,.12)!==null){loc.textContent=p.z<32&&p.x<-114?'Сквер у Московской':'Набережная улица';return}
  if(inEasternTown(p.x,p.z)){loc.textContent=easternTown.branches.find(r=>r.name&&townLineGap(p.x,p.z,r.line)<2.8)?.name||'Харьковская улица';return}if(p.z>=173&&p.x<-150){const road=nearMarketSideRoad(p.x,p.z,.8);if(road){loc.textContent=road.name||'У Ржевского шоссе';return}}if(p.z>80){loc.textContent="Набережная Нежеголи";return}if(p.z>58){loc.textContent="Парк на Нежеголи";return}
- if(promenadeLayout.groundAt(p.x,p.z)!==null){loc.textContent='Набережная Нежеголи';return}
+ if(promenadeLayout.groundAt(p.x,p.z)!==null){
+  // The mapped footpath crosses the avenue at the House of Trade.
+  loc.textContent=nearAvenue(p.x,p.z,leninOuterEdge)?'Улица Ленина':'Набережная Нежеголи';return
+ }
  if(inMuseumDistrict(p.x,p.z)){
   const road=getMuseumRoad(p.x,p.z,.8);
   loc.textContent=railUpperHeight(p.x,p.z,p.y)>1.5?'Путепровод 14К-3':road?.name||
