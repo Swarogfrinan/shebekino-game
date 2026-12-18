@@ -1026,7 +1026,10 @@ test('письмо на Московской можно принять и про
     hero.position.set(x,parkGround(x,z),z);
     for(let n=0;n<80;n++)updateGuild(.2);
     updateWalker(ch.actor,.01);
-    hero.position.copy(ch.actor.group.position);
+    // The resident's rig offsets its origin while walking. Start on the
+    // player's floor so closing the dialog cannot produce a settling frame.
+    const point = ch.actor.group.position;
+    hero.position.set(point.x,parkGround(point.x,point.z),point.z);
     refreshWorldAction();
   });
   await page.keyboard.press('e');
