@@ -1183,3 +1183,41 @@ test('входы на Пугачёва и Ленина соединены с т�
   await game.place('pugaStreet');
   await game.place('leninShop78');
 });
+
+test('проход у ДК и оба выезда со двора Кирова, 18 остаются свободными', async ({ game, page }) => {
+  await game.open();
+  const blocked = await page.evaluate(() => {
+    const failures = [];
+    function check(name, path) {
+      for (let i = 1; i < path.length; i++) {
+        const [u,v] = path[i-1], [a,b] = path[i];
+        const steps = Math.ceil(Math.hypot(a-u,b-v)*12);
+        for (let j = 0; j <= steps; j++) {
+          const {x,z} = doorView(yard18, u+(a-u)*j/steps, v+(b-v)*j/steps);
+          if (!walkable(x,z)) {
+            failures.push({name,x,z});
+            return;
+          }
+        }
+      }
+    }
+    check('вдоль № 18', [[23.45,-6],[23.41,-.35],[18.62,1.58],[-1.46,1.75],[-1.4,-6]]);
+    check('вдоль № 20', [[-1.46,1.75],[-1.61,13.8]]);
+    for (let i = 0; i < 6; i++) {
+      const u = .08+(i+.5)*19.07/6;
+      check('№ 18, подъезд '+(i+1), [[u,2.1],[u,.39]]);
+    }
+    for (let i = 0; i < 4; i++) {
+      const v = 7.92-i*2.96;
+      check('№ 20, подъезд '+(i+1), [[-1.5,v],[-3.05,v]]);
+    }
+    for (const z of [-18.5,-18.1,-17.7]) {
+      for (let x = -149.5; x <= -147.5; x += .1) {
+        if (!walkable(x,z)) failures.push({name:'ДК',x,z});
+      }
+    }
+    if (walkable(-148.64,-11)) failures.push('ограда у ДК');
+    return failures;
+  });
+  expect(blocked).toEqual([]);
+});
