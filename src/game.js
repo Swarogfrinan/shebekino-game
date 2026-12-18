@@ -471,10 +471,10 @@ const marksJunction=leninAt(marksJunctionM);
 const marksBend=new T.Path();
 marksBend.moveTo(marksJunction.x,marksJunction.z);
 marksBend.bezierCurveTo(marksJunction.x-3,marksJunction.z,-101,-62.4,-107,-62.6);
-marksBend.bezierCurveTo(-116,-63.3,-123,-65.4,-129.3,-65.1);
-marksBend.bezierCurveTo(-137.5,-64.36,-140.18,-61.1,-142.86,-56.4);
+marksBend.bezierCurveTo(-116,-63.0,-123,-63.75,-129.3,-63.2);
+marksBend.bezierCurveTo(-137.3,-62.5,-140.15,-60.45,-142.86,-56.4);
 marksBend.bezierCurveTo(-145.89,-51.1,-147.55,-48.7,-153.25,-48.46);
-marksBend.bezierCurveTo(-159.35,-48.17,-167.6,-48.38,-173,-48.38);
+marksBend.bezierCurveTo(-159.35,-48.17,-167.6,-48.38,-175.5,-48.38);
 const karlMarxRoad=surveyedSideRoad(marksBend.getSpacedPoints(90).map(p=>[p.x,p.y]));
 const workshopMouth=leninSurvey.mouths.find(m=>m.way==='60228856');
 Object.assign(workshopMouth,{m:marksJunctionM,line:karlMarxRoad.points.slice(0,8)});
@@ -504,7 +504,7 @@ function streetPlot(sample,m,offset) {
 }
 
 // A façade's local +Z always points towards the street.
-const marksCornerSite={x:-103.55,z:-50.05,angle:0,scaleX:7.1/11.3,scaleY:.68,scaleZ:1.5};
+const marksCornerSite={x:-101.25,z:-53.01,angle:Math.PI/2,scaleX:6.95/11.3,scaleY:.68,scaleZ:7/5.8};
 const serviceFacade={x:-156,z:-57.7,angle:0,scaleX:1,scaleY:1,scaleZ:1};
 function serviceWorldOffset(x,z) {
  // These offsets are in world units. The site passed to doorView is deliberately
@@ -2419,7 +2419,7 @@ function tree(x,z,h=6){
  solid(x,z,h*.052,h*.052,h,false)
 }
 for(let [x,z,h] of [[-36,-21.7,8],[-41,10,7],[-26,-33,8],[1,-29,6],[20,-42,7],[39,-41,8],[-9,-42,9],[-37,-42,8],[75,-35,7],[-62,27.2,6.6],[4,23,8]])tree(x,z,h);
-for(let i=0;i<45;i++){let x=-120+i*5.8;const plantingZ=-74-random()*8,h=7+random()*4;if(i!==6&&i!==7)tree(i===15?-29.6:i===4?-115:i===5?-111.2:x,i===4?-71.8:i===5?-79.0:plantingZ,h);if(i%2)tree(x,61+random()*6,7+random()*3)}
+for(let i=0;i<45;i++){let x=-120+i*5.8;const plantingZ=-74-random()*8,h=7+random()*4;if(i!==6&&i!==7)tree(i===15?-29.6:i===4?-115:i===5?-111.2:x,i===4?-73.1:i===5?-79.0:plantingZ,h);if(i%2)tree(x,61+random()*6,7+random()*3)}
 for(let x=-87;x<100;x+=29){let z=-23;cyl(x,3.6,z,.14,7.2,'#8d8b7e');box(x,7.08,z,1.28,.11,.12,'#766c60');
  if(x+29<100)for(let k of [-.48,.48])for(let j=0;j<4;j++){const y=t=>7.19-1.0*4*t*(1-t);beam(V(x+k+29*j/4,y(j/4),z),V(x+k+29*(j+1)/4,y((j+1)/4),z),.014,'#596061')}}
 // Stage the photographed public façade at the end of the shortened promenade.
@@ -2963,7 +2963,7 @@ floor(-196,-2,6.2,67,.035,roadTex,6);
 frontage(-211,14,true,()=>townRow(15,2,'#cdbda0',3));
 frontage(-209,-15,false,()=>townRow(18,1,'#c9b5a2',0));
 floor(-222,0,90,116,-.041,grassTex,4);
-for(let i=0;i<15;i++){tree(-223-(i%3)*3,-43+i*6.2,6.7+i%4);if(i%2===0)tree(-185+i*2.85,-45+(i%3)*2+(i===6||i===12?2.6:0),7.3+i%3)}
+for(let i=0;i<15;i++){tree(-223-(i%3)*3,-43+i*6.2,6.7+i%4);if(i%2===0)tree(-185+i*2.85,i>=4&&i<=12?-36.8:-45+(i%3)*2,7.3+i%3)}
 
 // Architectural details seen from the crossroads and the side of the square.
 function decorateHall(){
@@ -3174,7 +3174,10 @@ function surveyedMoscowHouse(number,floors,palette,balconies){
 
 avenue(-113.75,34.7,199.5,false,6.0);avenue(73.25,34.7,76.5,false,6.0);
 avenue(105,-31.12,76.76,true,6.5);avenue(105,47.39,40.22,true,6.5);
-avenue(39.25,-67,202.5,false,5.7);avenue(-173,-40,60,true,5.6);
+avenue(39.25,-67,202.5,false,5.7);
+const marksLane=[[-175.5,-61],[-175.5,-24]];
+approachRibbon(marksLane,-2.16,2.16,.154,paveTex);
+approachRibbon(marksLane,-1.39,1.39,.161,roadTex);
 for(const [x,z,w,f,i] of [[77,48,15,2,2],[124,48,17,2,0],[153,48,18,1,1],[128,-52,19,2,1],[153,-53,15,1,0]]){
  if(inMeasuredWater(x,z+(z>0||z<-42?3.35:-3.35)))continue;
  frontage(x,z,z>0||z<-42,()=>townRow(w,f,['#c6bf9d','#c4a88c','#c5c9ba','#cfbdae','#bdba9a'][i],i))
@@ -3996,7 +3999,11 @@ function printerWorkshop(){
   board(2.28,'АРХИТЕКТУРНОЕ БЮРО «ГОРОД»','#ebe6d9','#38434a','bold 71px Arial',2.52,.43);
   // A small sign inside the recess repeated the Faberlic name on the 2018 photograph.
   shopSign(.74,1.75,-.07,.72,.24,'faberlic','#963d5d','#fff3e8');
-  floor(0,1.80,15.9,3.6,.175,paveTex,3.5);
+  // Green fascia above the recessed entrance. The lettering is the in-game place name.
+  box(.08,3.59,.204,5.25,.68,.26,'#385149');
+  faceSign(.08,3.59,.344,5.16,.60,'Заправка картриджей','#095649','#fffdf0');
+  enamelAddress(3.43,3.26,.162,'Карла Маркса','7',1.27,.34);
+  floor(-1.07,2.52,12.32,5.08,.175,paveTex,3.5);
   // The spruce is outside the walking corridor. Variable boughs soften its silhouette.
   const pineColors=['#3c594c','#486952','#557559','#617d61'];
   cyl(-8.14,2.56,.36,.13,4.92,'#776b57');
@@ -4053,55 +4060,88 @@ placeSideFacade(serenaSite,()=>{
 
 // Keep the forecourt fixed. Both entrances face it, with the school on the Bogdan street axis.
 const kosmosPlazaSite=plot(97.9,8.35),kosmosLevel=.53;
-const schoolFourWidth=6.95,schoolWallHeight=4.18;
+const schoolWallHeight=4.95;
 const schoolEave=kosmosLevel+schoolWallHeight,icebergScaleY=2.98;
 function forecourtSite(u,v){return {...doorView(kosmosPlazaSite,u,v),angle:kosmosPlazaSite.angle}}
 const schoolFourFront=forecourtSite(.82,.48),kosmosFront=forecourtSite(7.7,0);
-function drawSurveyedSchool(){
- // Fit the existing wing plan to the street facade. Its first edge is the frontage.
+// The entrance on the forecourt leads to the main doors on the park side.
+const schoolFrame={...doorView(schoolFourFront,-.58,0),angle:schoolFourFront.angle};
+const schoolPlan=(()=>{
  const [a,b]=riverSurvey.school,span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  const ux=(b[0]-a[0])/span,uz=(b[1]-a[1])/span;
- const outline=riverSurvey.school.map(([x,z])=>{
+ return riverSurvey.school.map(([x,z])=>{
   const dx=x-a[0],dz=z-a[1];
-  const p=doorView(schoolFourFront,schoolFourWidth*((dx*ux+dz*uz)/span-.5),-.322*(-dx*uz+dz*ux));
-  return [p.x,p.z]
+  const p=doorView(schoolFrame,-18.35+.87*(dz*ux-dx*uz),-1.45-.87*(dx*ux+dz*uz));
+  return [p.x,p.z];
  });
- const outlineShape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
- const wall=texturedWall('#c6c8cf','stucco',2.75);
- const roof=mat('#577c99');
- const body=new T.ExtrudeGeometry(outlineShape,{depth:schoolEave-.037,bevelEnabled:false});
+})();
+const schoolPortal={...doorView(schoolFrame,-9.088,-5.75),angle:schoolFrame.angle+Math.PI/2-.011};
+function drawSurveyedSchool(){
+ const outline=schoolPlan,shape2=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z)));
+ const body=new T.ExtrudeGeometry(shape2,{depth:schoolEave,bevelEnabled:false});
  body.clearGroups();
- shape(body,wall,0,.037,0,1,1,1,-Math.PI/2);
- shape(new T.ShapeGeometry(outlineShape),roof,0,schoolEave+.007,0,1,1,1,-Math.PI/2);
- const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
- const x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2;
- solid(x,z,Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),schoolEave);
- solids.at(-1).outline=outline;
- for(let i=2;i<outline.length;i++){
+ shape(body,texturedWall('#c4c7bf','stucco',2.75),0,0,0,1,1,1,-Math.PI/2);
+ shape(new T.ShapeGeometry(shape2),mat('#476789'),0,schoolEave+.005,0,1,1,1,-Math.PI/2);
+ museumBuildingCollision({outline},schoolEave+.74);
+ const stone='#eee8d8',frame='#e2e4dd',slate='#495e6d',blue='#42698c';
+ for(let i=1;i<outline.length;i++){
   const [a,b]=outline[i-1],[u,v]=outline[i],len=Math.hypot(u-a,v-b);
-  if(len<2)continue;
-  const dx=(u-a)/len,dz=(v-b)/len;
-  const nx=-dz,nz=dx;
-  const side=inTownPolygon((a+u)/2+.12*nx,(b+v)/2+.12*nz,outline)?-1:1;
-  const site={x:(a+u)/2+.035*nx*side,z:(b+v)/2+.035*nz*side,angle:Math.atan2(nx*side,nz*side)};
-  rotatePlot(site,()=>{
-   const courses=Math.max(2,Math.floor(len/1.26));
-   for(let j=0;j<courses;j++){
-    const xx=(j+.5)*len/courses-len/2;
-    for(const y of [kosmosLevel+1.07,kosmosLevel+3.03]){
-     box(xx,y,.014,.67,1.05,.08,'#e1e3e3');
-     pane(xx,y,.064,.56,.91,windowMats[(j+i)%6]);
-     box(xx,y,.085,.029,.94,.033,'#f3ede4');
-     box(xx,y+.19,.088,.59,.038,.033,'#f3ede4');
-     box(xx,y-.54,.069,.71,.043,.115,'#a8a9ab')
+  const nx=(b-v)/len,nz=(u-a)/len;
+  const side=inTownPolygon((a+u)/2+.05*nx,(b+v)/2+.05*nz,outline)?-1:1;
+  rotatePlot({x:(a+u)/2,z:(b+v)/2,angle:Math.atan2(nx*side,nz*side)},()=>{
+   box(0,.29,.012,len+.01,.58,.07,'#77838a');
+   for(const [h,d] of [[.59,.12],[2.91,.145],[schoolEave-.15,.19],[schoolEave,.26]])
+    box(0,h,.024,len+.04,.105,d,stone);
+   box(0,schoolEave+.065,.06,len+.08,.08,.23,blue);
+   if(len<1.6)return;
+   const n=i===16?5:Math.max(1,Math.floor(len/1.1)),bay=len/n;
+   for(let j=0;j<=n;j++){
+    const x=(j-n/2)*bay;
+    if(j===0||j===n||i===16||j%3===0){
+     box(x,2.96,.053,.13,4.78,.11,stone);
+     for(const y of [.72,5.19])box(x,y,.081,.22,.21,.17,frame);
+    }
+    if(j===n)continue;
+    const c=x+bay*.5,w=Math.min(.82,bay-.34);
+    for(const y of [1.73,4.08]){
+     if(i===16&&j===2&&y<2)continue;
+     box(c,y,.04,w+.13,1.56,.078,slate);
+     pane(c,y,.086,w,1.45,windowMats[(j+3*i)%6]);
+     for(const offset of [-.5,0,.5])box(c+offset*w,y,.098,.039,1.47,.042,frame);
+     box(c,y+.36,.099,w,.051,.041,frame);
+     box(c,y-.78,.105,w+.21,.083,.194,stone);
+     box(c,y+.8,.094,w+.18,.1,.152,stone);
+     if(i===16||i===17||i===22){
+      for(let k=0;k<7;k++){
+       const p=t=>V(c+(w+.15)*(t/7-.5),y+.86+.16*Math.sin(t*Math.PI/7),.125);
+       beam(p(k),p(k+1),.044,stone);
+      }
+     }
     }
    }
-   box(0,.32,.008,len,.64,.09,'#777e83');
-   box(0,kosmosLevel+2.03,.026,len,.087,.112,'#ece8d9');
-   for(const u of [-len/2+.065,len/2-.065])cyl(u,schoolEave/2,.095,.044,schoolEave,'#677480');
-   box(0,schoolEave-.04,.065,len+.06,.17,.14,'#68849c');
   });
  }
+ // Pitched standing-seam roofs over the two classroom wings and the link.
+ rotatePlot(schoolFrame,()=>{
+  for(const [x,z,w,d] of [[-16.98,-8.12,13.33,2.75],[-10.31,-8.85,11.86,2.41],[-7.91,-12.56,4.47,2.24],[-13.6,-9.21,2.42,4.16]]){
+   const rise=.72,half=d/2+.15,run=w/2+.14;
+   for(const side of [-1,1]){
+    const length=Math.hypot(half,rise),pitch=Math.atan2(rise,half);
+    box(x+side*half/2,schoolEave+.08+rise/2,z,length,.084,2*run,blue,0,0,-side*pitch);
+    for(let j=-Math.floor(run/.52);j<=Math.floor(run/.52);j++)
+     beam(V(x,schoolEave+.865,z+j*.52),V(x+side*half,schoolEave+.136,z+j*.52),.013,'#6483a2');
+    const tri=new T.BufferGeometry();
+    tri.setAttribute('position',new T.Float32BufferAttribute([0,rise,0,-half,0,0,half,0,0],3));
+    tri.computeVertexNormals();
+    shape(tri,mat(stone),x,schoolEave+.08,z+side*(run-.04),1,1,1,0,side<0?Math.PI:0);
+   }
+   box(x,schoolEave+.83,z,.13,.11,run*2+.06,slate);
+   if(w>5)for(const dz of [-w*.31,w*.31]){
+    box(x,schoolEave+.79,z+dz,.36,.91,.54,'#a0988a');
+    box(x,schoolEave+1.25,z+dz,.46,.09,.63,slate);
+   }
+  }
+ });
 }
 drawSurveyedSchool();
 
@@ -4564,13 +4604,13 @@ function marksPavementStart(side){
 localMarksRibbon(-2.78,2.78,.197,marksRoad,.1,marksLength,marksAt);
 for(const side of [-1,1]){
  const start=marksPavementStart(side);
- localMarksRibbon(side*2.75,side*marksEdge,.207,marksPave,start,marksLength-2.85,marksAt);
+ localMarksRibbon(side*2.75,side*marksEdge,.207,marksPave,start,marksLength-2.12,marksAt);
  let from=start;
  for(const m of marksCrossings){
   if(m-1.11>from)localMarksRibbon(side*2.73,side*2.87,.222,'#c7c2b4',from,m-1.11,marksAt);
   from=m+1.11;
  }
- localMarksRibbon(side*2.73,side*2.87,.222,'#c7c2b4',from,marksLength-2.85,marksAt);
+ localMarksRibbon(side*2.73,side*2.87,.222,'#c7c2b4',from,marksLength-2.12,marksAt);
 }
 for(const m of marksCrossings){
  const site=marksAt(m);
@@ -4589,11 +4629,22 @@ for(let m=18;m<marksLength-4;m+=8.7){
 const marksDoorApron=[[-156.85,-52.8],[-156.85,-55],[-157.12,-57.7]];
 approachRibbon(marksDoorApron,-1.23,1.23,.215,leninPavers);
 floor(-151.95,-55.65,5.6,3.68,.189,gravelTex,3.2);
+function marksWorkshopFloor(x,z){
+ if(x< -164||x> -149||z< -59.8||z> -52.55)return null;
+ const u=x-serviceFacade.x,v=z-serviceFacade.z;
+ if(Math.abs(u)<2.55&&v<=.505)return .305;
+ if(Math.abs(u+.04)<2.52&&v<=1.14)return v<.592?.26:v<.865?.22:.204;
+ if(townLineGap(x,z,marksDoorApron)<=1.23)return .22;
+ if(Math.abs(x+151.95)<=2.8&&Math.abs(z+55.65)<=1.84)return .194;
+ if(townLineGap(x,z,karlMarxRoad.points)<marksEdge+.18)return .212;
+ if(Math.abs(u+1.07)<=6.16&&Math.abs(v-2.52)<=2.54)return .18;
+ return null;
+}
 
 // Two playable courtyard passages, landscaped for the game.
 const marksYards=[
  {line:[[-122.25,-70.21],[-122.3,-73.8],[-122.75,-77.4],[-126.4,-79.75]],width:1.55},
- {line:[[-160.0,-43.88],[-160.1,-42.2],[-161.75,-39.55],[-165.15,-38.5]],width:1.45}
+ {line:[[-163.88,-43.88],[-163.88,-42.2],[-163.86,-39.1],[-165.15,-37.9]],width:1.10}
 ];
 for(const y of marksYards)approachRibbon(y.line,-y.width/2,y.width/2,.186,gravelTex);
 function inMarksYard(x,z){
@@ -6545,7 +6596,7 @@ function marksCornerHouse(){
   for(const x of [-4.48,.04,2.38])windowAt(x,1.59,1.01,'#e3d8bf');
   rotatePlot({x:a,z:-3.90,angle:Math.PI/2},()=>{
     for(const x of [-.90,1.08])for(const y of [1.61,4.57])windowAt(x,y,.92);
-    enamelAddress(.06,2.91,.132,'Ленина','2',1.56,.43);
+    enamelAddress(.06,2.91,.132,'Карла Маркса','1',1.56,.43);
   });
   const panels='#e4e0d4',edge='#b1aca1';
   function balcony(x,z,orientation,width){
@@ -6586,7 +6637,7 @@ function marksCornerHouse(){
   }
   for(const y of [.72,1.08])box(entry+.65,y,.92,2.38,.043,.041,'#424844');
   for(let i=0;i<3;i++)box(entry+2.02+i*.19,.22-i*.06,.48,.21,.068,.80,'#736d5e');
-  enamelAddress(-4.42,2.86,.165,'Карла Маркса','1',1.72,.44);
+  enamelAddress(-4.42,2.86,.165,'Ленина','2',1.72,.44);
 }
 
 placeSideFacade(marksCornerSite,marksCornerHouse);
@@ -6986,9 +7037,28 @@ const bogdanToThirteen=[parkLeninApproach.at(-1),[-143.1,-68.3],[-145.3,-67.35],
  [-153.8,-66.2],[-158.1,-65.7],[-163.7,-65.6],[-167,-64.7]];
 const bogdanStreetLine=[...parkLeninApproach,...bogdanToThirteen.slice(1)];
 const bogdanAxis=surveyedLine(bogdanStreetLine);
+// The old outlines crossed Karl Marx Street. Keep all three shop bays
+// and the winged houses on the Bogdan side of the bend.
+const marksInfill={
+ '8':[[-130.1,-68.23],[-132.5,-68.15],[-134.62,-67.82],[-136.58,-67.11],
+      [-137.05,-68.47],[-134.98,-69.26],[-132.61,-69.72],[-130.18,-69.82]],
+ '10':[[-138.12,-68.48],[-140.95,-66.46],[-141.23,-65.55],[-140.54,-65.61],
+       [-139.35,-66.26],[-138.85,-66.6],[-138.55,-66.38],[-137.32,-67.09],[-137.84,-67.76]],
+ '12':[[-147.93,-61.35],[-148.15,-63.15],[-144.95,-65.19],[-143.94,-63.59],
+       [-145.3,-62.71],[-144.86,-62.02],[-146.48,-60.98],[-146.94,-61.75]]
+};
+for(const lot of bogdanHomes){
+ const ring=marksInfill[lot.number];
+ if(ring)lot.outline=[...ring,ring[0]];
+}
+const marksLot=leninSurvey.addresses['4/27'];
+Object.assign(marksLot.site,{x:-112,z:-68.78,angle:.07,w:6.28,d:2.67});
+marksLot.outline=[[-.5,0],[.5,0],[.5,-1],[-.5,-1],[-.5,0]].map(([u,v])=>{
+ const p=doorView(marksLot.site,u*marksLot.site.w,v*marksLot.site.d);return [p.x,p.z];
+});
 const shopBend=bogdanHomes.find(lot=>lot.number==='8').outline;
 const bogdanSquare=[shopBend[7],shopBend[6],shopBend[5],shopBend[4],
- [-140.1,-62.9],[-143.20,-64.25],[-148.36,-60.65],[-149.5,-65.5],[-147.65,-69.15],
+ [-139.7,-66.99],[-143.20,-65.52],[-148.36,-65.05],[-149.5,-65.5],[-147.65,-69.15],
  [-144.45,-71.12],[-142,-70.7],[-138.6,-73.0],[-135.0,-73.65]];
 const bogdanJunction=bogdanAxis.sample(5);
 const bogdanBounds=bogdanStreetLine.reduce((b,[x,z])=>({
@@ -8253,23 +8323,40 @@ const tradeGlass=tex(512,320,(g,w,h)=>{
  light.addColorStop(0,'#758997');light.addColorStop(.48,'#92a2a3');light.addColorStop(.68,'#586e70');light.addColorStop(1,'#38474a');
  g.fillStyle=light;g.fillRect(0,0,w,h);
  g.fillStyle='#536769';g.beginPath();g.moveTo(0,h);
- for(let i=0;i<=w;i+=3){const v=.69-.045*Math.cos(i*.083)-.045*Math.sin(i*.039)-.061*Math.sin(i*.016);g.lineTo(i,h*v)}
+ for(let i=0;i<=w;i+=3){const v=.74-.012*Math.cos(i*.113)-.008*Math.sin(i*.31)-.019*Math.sin(i*.024);g.lineTo(i,h*v)}
  g.lineTo(w,h);g.fill();
+ g.fillStyle='rgba(212,224,225,.09)';
+ for(let i=0;i<5;i++){
+  const y=188+9*Math.sin(i*2.7);
+  g.fillRect(i*107,y,105,46);
+  g.fillStyle='rgba(43,58,65,.25)';
+  for(let k=0;k<4;k++)g.fillRect(i*107+9+k*24,y+8,15,21);
+  g.fillStyle='rgba(212,224,225,.09)';
+ }
  g.fillStyle='rgba(239,234,216,.11)';g.beginPath();g.moveTo(25,0);g.lineTo(120,0);g.lineTo(86,h);g.lineTo(0,h);g.fill();
 });
 const tradePane=new T.MeshStandardMaterial({map:tradeGlass,roughness:.37,metalness:.16});
 function tradeElevation(w,d,h){
- const frame='#cfc8ba',base='#84746b',rail='#566268',ink='#a53b36';
+ const frame='#e6dfcd',base='#887970',rail='#526267',ink='#bb3529';
  function bay(x,span,door){
   box(x,2.52,.083,span,4.0,.13,'#484e4d');
   pane(x,2.52,.16,span-.065,3.91,tradePane);
-  for(const yy of [.87,2.20,3.44,4.44])box(x,yy,.197,span,.048,.045,rail);
-  for(const s of [-1,1])box(x+s*span*.20,2.53,.20,.044,3.94,.04,'#a8b1ac');
+  // Two floors behind one continuous screen. Keep the concrete spandrel behind the piers.
+  for(const yy of [.63,1.99,2.43,2.70,4.02,4.44])box(x,yy,.196,span,.039,.045,rail);
+  box(x,2.565,.203,span,.22,.07,'#84908c');
+  for(const s of [-1,1])box(x+s*span/6,2.53,.20,.047,3.94,.06,'#c7ccc7');
+  box(x,.61,.29,span,.075,.29,'#c9c4b8');
   if(door){
    // The double doors rise from the same landing used by the stair profile.
-   evenGlazing(x,1.94,.27,Math.min(span-.13,2.52),2.60,true);
-   box(x,3.37,.59,span+.13,.15,.96,'#574d47');
-   evenLetter(x,3.37,1.08,span-.04,.25,'Дом торговли','#fff5dc',{bg:'#5f544c'});
+   evenGlazing(x,1.435,.302,span-.16,1.60,true);
+   box(x,2.32,.90,span+.32,.16,1.60,'#514843');
+   box(x,2.35,1.68,span+.37,.26,.085,'#64534a');
+   evenLetter(x,2.35,1.73,span+.16,.23,'Дом торговли','#fff5dc');
+   for(const side of [-1,1]){
+    const u=x+side*(span/2-.078);
+    box(u,1.43,.34,.11,1.60,.23,frame);
+    beam(V(u,2.91,.29),V(u,2.42,1.51),.019,rail);
+   }
   }
  }
  function row(length,count,doorIndex=-1){
@@ -8278,15 +8365,23 @@ function tradeElevation(w,d,h){
   for(let k=0;k<=count;k++){
    const x=-length/2+k*gap;
    box(x,2.42,.34,post,4.88,.69,frame);
+   box(x,.36,.35,post+.03,.52,.71,base);
+   box(x,4.48,.35,post+.04,.105,.71,'#cec9ba');
    for(const y of [.98,1.84,2.70,3.56,4.42])box(x,y,.692,post,.014,.014,'#bab5a8');
   }
   box(0,h-.23,.33,length+.25,.56,.71,frame);
+  box(0,h+.056,.355,length+.37,.072,.77,'#8e928b');
+  box(0,h-.445,.695,length+.25,.039,.072,'#b3ab9d');
   box(0,.35,.27,length+.10,.58,.55,base);
  }
  row(w,5,2);
+ // Collision follows the window line, with a deeper return at each projecting pier.
+ solid(0,.10,w,.20,4.56);
+ for(let i=0;i<=5;i++)solid((i/5-.5)*w,.44,.57,.52,4.51);
  for(const side of [-1,1]){
   const sideDepth=d*.70;
-  rotatePlot({x:side*w/2,z:-sideDepth/2,angle:side*Math.PI/2},()=>row(sideDepth,3));
+  rotatePlot({x:side*w/2,z:-sideDepth/2,angle:side*Math.PI/2,scaleZ:.45},()=>row(sideDepth,3));
+  solid(side*(w/2+.074),-sideDepth/2,.148,sideDepth,4.56);
   box(side*(w/2+.033),2.35,-d*.85,.062,1.33,.81,'#7f7970');
   pane(side*(w/2+.07),2.35,-d*.85,.69,1.19,tradePane,side*Math.PI/2);
  }
@@ -8297,7 +8392,13 @@ function tradeElevation(w,d,h){
   beam(V(x,h+.64,.15),V(x,h,-.48),.024,'#716e64');
  }
  box(0,h+.25,.17,signWidth+.1,.036,.055,'#615e50');
- evenLetter(0,h+.55,.215,signWidth,.66,'ДОМ ТОРГОВЛИ',ink);
+ // Individually spaced red letters on the open roof frame.
+ const letters=tex(1024,84,(g,w,h)=>{
+  g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font='900 83px Arial';
+  const line='ДОМ ТОРГОВЛИ';
+  for(let i=0;i<line.length;i++)g.fillText(line[i],(i+.5)*w/line.length,h*.52);
+ });
+ pane(0,h+.50,.227,signWidth,.67,new T.MeshBasicMaterial({map:letters,transparent:true,depthWrite:false}));
  const boardX=w/2-.08;
  for(const [j,label,background] of [[0,'МУССОН','#38577b'],[1,'ДИКСАЛ','#66788b'],[2,'АПТЕКА','#55735b']]){
   box(boardX,3.54-j*.44,.71,1.1,.38,.085,'#dbd6ca');
@@ -8308,8 +8409,8 @@ function tradeElevation(w,d,h){
  for(let i=0;i<4;i++){const top=.57-i*.115;box(0,top/2,1.79+i*.31,w*.39,top,.34,'#b59d89')}
  for(const s of [-1,1]){
   const x=s*w*.202;
-  beam(V(x,1.22,1.50),V(x,.74,2.84),.038,'#68685e');
-  for(const [z,y] of [[1.52,.89],[2.80,.59]])cyl(x,y/2+.14,z,.031,y,'#807f72');
+  beam(V(x,1.18,1.50),V(x,.73,2.84),.038,'#68685e');
+  for(const [z,y] of [[1.52,1.18],[2.18,.95],[2.80,.74]])cyl(x,(y+.16)/2,z,.031,y-.16,'#807f72');
  }
 }
 var tradeLanding;
@@ -8319,10 +8420,11 @@ function tradeStepAt(x,z){
  const pad=Math.abs(u)<=t.w/2+.17&&v>=-.10&&v<=5.10;
  if(v>=.37&&v<=1.71&&Math.abs(u)<=t.w*.265)return .635*t.scaleY;
  if(v>1.71&&v<=2.89&&Math.abs(u)<=t.w*.195){
-  const step=Math.min(3,Math.floor((v-1.65)/.31));
+  const step=Math.min(3,Math.floor((v-1.64)/.31));
   return (.575-.115*step)*t.scaleY;
  }
- if(pad||townLineGap(x,z,tradeApproachPath)<.69)return .158;
+ if(pad)return .179*t.scaleY+.005;
+ if(townLineGap(x,z,tradeApproachPath)<.69)return .158;
  return null;
 }
 function tradeFrontage(lot,reach){
@@ -8428,7 +8530,13 @@ const evenPavers=tex(128,96,(g,w,h)=>{
 const evenLeninLots=[{"number":"12","type":"favorite","m":49.25,"offset":-8.5,"width":6.0,"depth":3.8},{"number":"28","type":"flats","m":56.3,"offset":-9.05,"width":7.6,"depth":4.05,"floors":5,"yardSide":-1},{"number":"50","type":"magnit","m":101.5,"offset":-8.75,"width":5.7,"depth":3.1},{"number":"58","type":"flats","m":127,"offset":-10,"width":8.3,"depth":4.5,"floors":5,"yardSide":-1},{"number":"62","type":"trade","m":163.25,"offset":-15,"width":16,"depth":12},{"number":"68А","type":"five","m":187.5,"offset":-10,"width":8,"depth":3.8,"yardSide":1},{"number":"74","type":"flats","m":211,"offset":-8.5,"width":10.8,"depth":4.7,"floors":5,"yardSide":-1},{"number":"78","type":"magnit","m":229,"offset":-10,"width":6.6,"depth":4.2},{"number":"82","type":"larisa","m":236.5,"offset":-10,"width":6.2,"depth":3.8}].map(lot=>{
  const address=leninSurvey.addresses[lot.number];
  const site=leninAddressPlot(lot.number,lot.width,lot.depth);
- if(lot.type==='trade')site.scaleY=.85;
+ if(lot.type==='trade'){
+  site.scaleX=.65;
+  site.scaleY=1;
+  lot.depth=14;
+  site.w=lot.width*site.scaleX;
+  site.d=lot.depth*site.scaleZ;
+ }
  if(lot.number==='28')site.scaleY=.64;
  return {...lot,m:address.m,offset:address.n,site};
 });
@@ -9797,7 +9905,7 @@ function drawBogdanRoadside(){
  for(const [side,stations] of [[1,[5.7,8.8,12.4,15.3,18.3,23.5,26.8,30.4,35,37.5]],[-1,[6.0,9.2,15.0,16.7,19.5,23.6,27.7,30.8]]]){
   for(const [i,m] of stations.entries())broadleaf(m,side*(bogdanRoadHalf+.47+.09*Math.sin(m)),(m>=8&&m<=20?4.69:3.65)+.65*Math.sin(i+side),i*1.7);
  }
- for(const [m,n,h,seed] of [[38.7,2.57,3.8,4],[42.9,-2.80,4.4,8],[45.2,-4.1,3.9,2]]){
+ for(const [m,n,h,seed] of [[38.7,2.57,3.8,4],[42.9,-2.80,4.4,8],[45.2,-1.75,3.9,2]]){
   const p=point(m,n),rx=.52,rz=.43;
   shape(stem,'#c9c4b5',p.x,.20,p.z,rx,.082,rz);shape(stem,'#849265',p.x,.243,p.z,rx*.94,.027,rz*.94);
   broadleaf(m,n,h,seed);
@@ -9862,7 +9970,7 @@ function drawBogdanRoadside(){
   broadleaf(m,n,h,seed);
  }
  // Cars in the square are set back against the shop walls, clear of the lane to the park.
- for(const [m,n,turn,paint] of [[41.0,-4.65,.18,'#8e887e'],[44.7,1.74,-.45,'#a4a8a0']]){
+ for(const [m,n,turn,paint] of [[41.94,-1.94,.18,'#8e887e'],[44.7,1.74,-.45,'#a4a8a0']]){
   const p=point(m,n);
   rotatePlot({...p,angle:Math.atan2(-p.dz,p.dx)+turn,scaleX:.51,scaleY:.52,scaleZ:.48},()=>car(0,0,paint));
  }
@@ -10305,57 +10413,36 @@ function kosmosKiosk(){
  solid(0,0,1.16,.78,1.54);
 }
 function drawSchoolFourFront(){
- const w=schoolFourWidth,d=1.01,h=schoolWallHeight;
- function elevation(bays){
-  const W=bays*72,H=252;
-  const skin=tex(W,H,(g)=>{
-   const tint=g.createLinearGradient(0,0,0,H);
-   tint.addColorStop(0,'#c7c9c4');tint.addColorStop(.58,'#bfc4bf');tint.addColorStop(.61,'#b2bab8');tint.addColorStop(1,'#b8bfbb');
-   g.fillStyle=tint;g.fillRect(0,0,W,H);
-   for(let j=0;j<bays;j++){
-    const x=36+j*72,l=j*72+1;
-    g.fillStyle='#b7bab3';g.fillRect(l,27,8,H-29);g.strokeStyle='#9da49f';g.lineWidth=.85;
-    for(let i=0;i<4;i++){g.beginPath();g.moveTo(l+2*i+1,28);g.lineTo(l+2*i+1,H-4);g.stroke()}
-    for(const dx of [-3,8]){g.beginPath();g.ellipse(l+dx,21,5,7,0,0,7);g.stroke();g.beginPath();g.arc(l+dx,21,2.4,0,5.3);g.stroke()}
-    for(const y of [63,175]){
-     const glass=g.createLinearGradient(0,y,0,y+45);glass.addColorStop(0,'#81918f');glass.addColorStop(.6,'#a4b8b8');glass.addColorStop(1,'#879797');
-     g.strokeStyle='#625d5b';g.lineWidth=3.1;g.fillStyle=glass;g.beginPath();g.moveTo(x-11,y+43);g.lineTo(x-11,y+8);g.arc(x,y+8,11,Math.PI,0);g.lineTo(x+11,y+43);g.closePath();g.fill();g.stroke();
-     g.lineWidth=1.5;g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.moveTo(x,y+9);g.lineTo(x,y+42);
-     g.moveTo(x-7,y+1);g.lineTo(x,y+9);g.lineTo(x+7,y+1);g.stroke();
-    }
-    const fold=g.createLinearGradient(l+17,0,l+35,0);fold.addColorStop(0,'#59656500');fold.addColorStop(.50,'#59656528');fold.addColorStop(.62,'#eef2ed37');fold.addColorStop(1,'#ffffff00');
-    g.fillStyle=fold;g.beginPath();g.moveTo(l+13,0);g.bezierCurveTo(l+34,99,l+8,174,l+21,H);g.lineTo(l+37,H);g.bezierCurveTo(l+14,171,l+43,95,l+21,0);g.fill();
-   }
-   g.fillStyle='#d5d6cd';g.fillRect(0,2,W,4);
-  });
-  return new T.MeshLambertMaterial({map:skin});
- }
- const front=elevation(9),end=elevation(2);
- rotatePlot({...schoolFourFront,y:kosmosLevel},()=>{
-  // The school wing already supplies the wall and its collision outline.
-  pane(0,h/2,.017,w,h,front);
-  for(const s of [-1,1])pane(s*(w/2+.011),h/2,-d/2,d,h,end,s*Math.PI/2);
-  hippedRoof(w,d,h,.56,'#577c99');box(0,h-.01,-d/2,w+.15,.085,d+.16,'#c4c6bb');
-  // Narrow seams follow the front roof pitch, disappearing below the raised attic.
-  for(let i=0;i<47;i++){
-   const x=(i/46-.5)*w,reach=Math.min(1,(w/2+.15-Math.abs(x))/(d*.41));
-   beam(V(x,h+.018,.196),V(x,h+.56*reach,-d*.5*reach),.009,'#466986');
+ const cream='#eee6d4',steel='#33536b',blue='#42698c';
+ rotatePlot({...schoolPortal,y:.105},()=>{
+  for(const s of [-1,1]){
+   box(s*.9,2.71,.13,.23,5.37,.28,cream);
+   for(const y of [.31,2.41,5.15])box(s*.9,y,.15,.34,.19,.32,cream);
+   beam(V(s*.77,1.66,.15),V(s*.77,2.09,.82),.034,steel);
   }
-  box(0,h+.15,-.065,2.82,.31,.16,'#b9b7a9');box(0,h+.31,-.064,2.90,.050,.19,'#9b9d92');
-  for(let j=0;j<21;j++)box(Math.sin(j*19.7)*1.31,h+.07+(j%4)*.044,.019,.04+(j%3)*.035,.035,.01,'#a7a696');
-  for(const x of [-2.57,2.22]){box(x,h+.50,-d/2,.25,.49,.25,'#a1a094');box(x,h+.76,-d/2,.31,.049,.29,'#7c8079')}
-  for(let i=0;i<=9;i++){
-   const x=w*(i/9-.5);
-   box(x,h/2,.041,.073,h-.12,.092,'#dedfd5');
-   box(x,h-.16,.07,.131,.17,.14,'#ebe9db');
-   for(const y of [.53,2.38])if(i<9)box(x+w/18,y,.072,.46,.052,.13,'#e1e3d9');
+  insetDoor(0,.11,1.34,2.07,steel);
+  box(0,2.15,.42,2.12,.139,1.01,blue);
+  streetPlaque(0,2.51,.19,1.61,.3,'ШКОЛА № 4',cream,steel);
+  for(const s of [-1,1])beam(V(s*1.41,5.29,.21),V(0,6.03,.21),.095,cream);
+  box(0,5.31,.16,2.92,.17,.27,cream);
+  const pediment=new T.BufferGeometry();
+  pediment.setAttribute('position',new T.Float32BufferAttribute([-1.41,5.29,.17,1.41,5.29,.17,0,6.03,.17],3));
+  pediment.computeVertexNormals();shape(pediment,mat(blue),0,0,0,1,1,1);
+  cyl(0,5.61,.24,.25,.085,steel,Math.PI/2);
+  cyl(0,5.61,.29,.21,.027,cream,Math.PI/2);
+  beam(V(0,5.61,.313),V(.12,5.66,.313),.016,steel);
+  beam(V(0,5.61,.313),V(-.06,5.76,.313),.014,steel);
+ });
+ rotatePlot(schoolFourFront,()=>{
+  for(const side of [-1,1]){
+   const x=side*1.32;
+   box(x,1.53,0,.31,2.11,.34,cream);
+   box(x,2.61,0,.41,.13,.42,blue);
+   ball(x,2.79,0,.134,.15,.134,cream);
+   solid(x,0,.31,.34,2.9,false);
   }
-  box(0,2.08,.056,w,.073,.128,'#f1ecdf');
-  box(0,.105,.052,w,.21,.115,'#737d80');
-  for(const x of [-.54,.54])box(x,.801,.20,.106,1.602,.17,'#e7e3d7');
-  insetDoor(0,.115,.86,1.52,'#465b63');
-  box(0,1.64,.23,1.36,.108,.62,'#537489');
-  streetPlaque(0,1.91,.132,1.44,.229,'ШКОЛА № 4','#e4e6df','#354655');
+  box(0,2.47,0,2.65,.095,.13,steel);
+  streetPlaque(0,2.54,.09,1.87,.34,'ШКОЛА № 4',blue,cream);
  });
 }
 function bogdanGarden(pavers,lawn){
@@ -10446,23 +10533,6 @@ function drawLeninPromenade(pavers,lawn){
   solid(0,0,.18,.18,6.42,false);
  });
 }
-function kosmosPedestrian(coat,short=false){
- const scale=short?.73:1,pants='#4e5658',skin='#c39f86';
- for(const side of [-1,1]){
-  const u=scale*.071*side,v=side*.035;
-  beam(V(u,.10*scale,v),V(u*1.12,.51*scale,0),.052*scale,pants);
-  ball(u,.06*scale,v+.03,.062*scale,.048*scale,.11*scale,'#444a48');
-  beam(V(side*.135*scale,.86*scale,0),V(side*.19*scale,.57*scale,.032),.051*scale,coat);
- }
- ball(0,.68*scale,0,.165*scale,.28*scale,.114*scale,coat);
- ball(0,1.02*scale,.01,.097*scale,.131*scale,.10*scale,skin);
- ball(0,1.087*scale,-.012,.104*scale,.079*scale,.11*scale,short?'#a58257':'#54534b');
- ball(0,.91*scale,.015,.087*scale,.036*scale,.084*scale,short?'#8f644c':'#666259');
- beam(V(-.06*scale,.85*scale,.083),V(.106*scale,.60*scale,.073),.013*scale,'#514c43');
- ball(.125*scale,.58*scale,.07,.066*scale,.096*scale,.037*scale,'#655548');
- for(const side of [-1,1])ball(side*.19*scale,.55*scale,.035,.038*scale,.047*scale,.039*scale,skin);
- ball(0,1.018*scale,.100*scale,.024*scale,.026*scale,.031*scale,skin);
-}
 function kosmosSquare(){
  const {left,right,front,back}=kosmosPlaza;
  const paving=tex(256,256,(g,w,h)=>{
@@ -10514,9 +10584,6 @@ function kosmosSquare(){
    for(let j=0;j<2;j++)box(0,.47+j*.10,.19,1.38,.071,.045,'#87715c');
    box(.89,.22,.33,.18,.42,.18,'#c7ab55');box(.89,.434,.33,.13,.01,.13,'#5d6554');
   });
- }
- for(const [u,v,color,short,angle] of [[-2.95,2.7,'#785653',false,.8],[-2.65,2.86,'#b19055',true,1.7],[1.68,4.40,'#52666c',false,-.55],[2.0,4.45,'#856955',false,.7]]){
-  at(u,v,angle,()=>kosmosPedestrian(color,short));
  }
  for(const [u,v,h] of [[2.62,.26,3.14],[3.46,-3.93,3.65]]){
   const p=doorView(kosmosFront,u,v);
@@ -10623,7 +10690,6 @@ function kosmosRoadDetails(){
  for(const [m,n,color] of [[83.55,-2.14,'#8e5956'],[108.0,2.09,'#878d81'],[114.4,-2.05,'#666e70']]){
   const p=plot(m,n);rotatePlot({...p,y:.24,scaleX:.35,scaleY:.35,scaleZ:.35},()=>moscowParkedCar(0,0,color,m>103,0));
  }
- rotatePlot({...plot(86.82,-3.13),y:.24},()=>kosmosPedestrian('#6a7074'));
 }
 function drawKosmosQuarter(){
  drawKosmosCinema();kosmosSquare();drawSchoolFourFront();kosmosRoadDetails();
@@ -11029,14 +11095,14 @@ function marksPlantBed(x,z,width,depth,angle,seed){
  });
 }
 marksPlantBed(-124.62,-75.5,2.72,.87,-.1,2);
-marksPlantBed(-163.5,-41.55,3.15,1.04,-.40,6);
-for(const [x,z,angle] of [[-126.55,-76.64,.07],[-164.8,-42.65,-.42]]){
+marksPlantBed(-161.1,-43.26,3.15,.77,0,6);
+for(const [x,z,angle] of [[-126.55,-76.64,.07],[-166.3,-43.33,0]]){
  rotatePlot({x,z,angle},()=>{
   for(const xx of [-1.6,0,1.6]){box(xx,.49,0,.071,.74,.071,'#686d61');ball(xx,.89,0,.061,.061,.061,'#888a73')}
   for(const yy of [.31,.64])box(0,yy,0,3.2,.044,.044,'#767e6a');
  });
 }
-const marksLampStations=[[14,-1],[35,1],[52,-1],[79,-1]];
+const marksLampStations=[[14,-1],[33,1],[52,-1],[79,-1]];
 for(const [m,side] of marksLampStations){
  const q=marksAt(m,side*5.25);
  if(solids.some(b=>insideFootprint(b,q.x,q.z,.23)))continue;
@@ -15320,6 +15386,28 @@ function drawStationRoadPaint(){
 }
 drawStationQuarter();
 // Шебекино, Центральная площадь, 2. OSM way 160393852.
+const adminHall=civicQuarter.houses.find(b=>b.id==='160393852');
+const adminFront=(()=>{
+ const [a,b,c,d]=adminHall.outline;
+ const length=Math.hypot(d[0]-a[0],d[1]-a[1]);
+ const tx=(d[0]-a[0])/length,tz=(d[1]-a[1])/length;
+ const widen=(p,q)=>[p[0]+tx*q,p[1]+tz*q];
+ const first=widen(a,-1.34);
+ adminHall.outline=[first,widen(b,-1.34),widen(c,1.34),widen(d,1.34),first];
+ const scale=(length+2.68)/8;
+ return {x:(a[0]+d[0])/2,z:(a[1]+d[1])/2,angle:Math.atan2(-tz,tx),
+  scaleX:scale,scaleZ:scale,y:.204};
+})();
+function adminPorchLevel(x,z){
+ if(Math.abs(x-adminFront.x)>3||Math.abs(z-adminFront.z)>3)return null;
+ const [u,v]=leninLocal(adminFront,x,z);
+ if(v<0||v>.68)return null;
+ let rise;
+ if(Math.abs(u)<=.91)rise=v<=.42?.156:v<=.55?.104:.052;
+ else if(u>.91&&u<=2.09&&v<=.41)rise=.156-.148*(u-.91)/1.18;
+ else return null;
+ return adminFront.y+rise*adminFront.scaleX+.005;
+}
 function drawCivicAdministration(building, y) {
   const ring = building.outline.slice(0, -1);
   const [originX, originZ] = ring.reduce((best, point) =>
@@ -15346,9 +15434,9 @@ function drawCivicAdministration(building, y) {
   const { length, tx, tz, nx, nz } = sides[0];
   const [frontX, frontZ] = corners[0];
   const scale = length / 8;
-  const eave = 2.32 * scale;
-  const ridgeHeight = eave + .55 * scale;
-  const pedimentHeight = .50 * scale;
+  const eave = 3.64 * scale;
+  const ridgeHeight = eave + .64 * scale;
+  const pedimentHeight = .59 * scale;
   const overhang = .070 * scale;
   const cornice = .049 * scale;
 
@@ -15405,9 +15493,10 @@ function drawCivicAdministration(building, y) {
       for (let floor = 0; floor < 3; floor++) {
         for (let bay = 0; bay < bayCount; bay++) {
           if (front && floor === 2 && bay === 5) continue;
-          const u = (bay + .5) / bayCount;
+          const flank = front && floor === 2 && Math.abs(bay-5) === 1;
+          const u = (bay + .5) / bayCount + (flank ? (bay-5)*.0125 : 0);
           const central = front && bay >= 3 && bay <= 7 && floor === 0;
-          const width = (central ? .52 : .47) / bayCount;
+          const width = (flank ? .35 : central ? .52 : .47) / bayCount;
           const height = floor === 0 ? .164 : .150;
           const v = [.116, .415, .712][floor];
           const left = u - width / 2;
@@ -15419,7 +15508,7 @@ function drawCivicAdministration(building, y) {
           fill(glass, left + frame, v + .008, glassWidth, height - .015);
           // Pale slatted blinds show through alternating panes.
           const blindWidth = glassWidth * (front || (bay + floor) % 4 !== 1 ? .98 : .45);
-          const blindHeight = height * (front && floor === 0 ? .90 : (bay + floor * 2) % 3 === 1 ? .57 : .88);
+          const blindHeight = height * ((bay + 2 * floor) % 3 === 1 ? .27 : .53);
           fill('#e8e7df', left + frame, v + .010, blindWidth, blindHeight);
           for (let slat = .022; slat < blindHeight; slat += .017) {
             fill('#797d7448', left + frame, v + slat, blindWidth, .004);
@@ -15434,19 +15523,19 @@ function drawCivicAdministration(building, y) {
           fill('#4c4a4166', u + .003, .019, .004, .963);
           fill('#e2e0d4', u, .011, .004, .960);
         }
-        fill('#696558', .462, .685, .076, .274);
-        fill(cream, .467, .691, .066, .269);
-        fill('#503d2c', .479, .755, .042, .203);
-        for (const u of [.481, .501]) {
-          fill('#895835', u, .761, .018, .191);
-          fill('#5d422e', u + .002, .770, .014, .094);
-          fill('#4a5555', u + .003, .776, .012, .075);
-          fill('#6d492e', u + .002, .872, .014, .065);
-          fill('#aa764b', u + .004, .880, .010, .046);
+        fill('#5d4c40', .448, .698, .104, .26);
+        for (const u of [.452,.502]) {
+          fill('#955f39', u,.703,.046,.249);
+          fill('#523f31', u+.003,.714,.040,.144);
+          fill('#485e64', u+.006,.72,.034,.131);
+          fill('#60422e', u+.004,.87,.038,.071);
+          fill('#815232', u+.007,.875,.032,.060);
         }
-        fill('#b4a078', .494, .850, .011, .007);
-        fill('#775346', .453, .783, .011, .024);
-        fill('#775346', .536, .783, .011, .024);
+        for(const u of [.421,.559]){
+          fill('#eee1c0',u-.002,.756,.025,.065);
+          fill('#764335',u,.76,.021,.057);
+          for(let k=0;k<4;k++)fill('#e1c59c',u+.004,.771+k*.009,.013,.003);
+        }
       }
     }
 
@@ -15593,40 +15682,56 @@ function drawCivicAdministration(building, y) {
       entryQuad([a, low, inner], [b, low, inner], [b, low, outer], [a, low, outer], bottom);
     }
   }
-  slab(-.56, .56, .647, .786, 0, .323, swatches.canopy, swatches.canopyTop, swatches.canopyUnder);
-  for (let step = 0; step < 3; step++) {
-    const depth = .456 - step * .086;
-    slab(-.744, .744, step * .034, (step + 1) * .034, 0, depth, swatches.riser, swatches.tread);
+  // The cornices, third-floor pilasters and sills project beyond the painted wall.
+  const {fascia:lime,soffit:shade,metal,canopyTop:cap,tread,riser}=swatches;
+  for(const [h,depth] of [[.375,.049],[1.26,.072],[2.415,.093],[3.55,.105]]){
+    for(const [a,b] of h<1?[[-4,-.47],[.47,4]]:[[-4,4]]){
+      slab(a,b,h-.041,h,0,depth,lime,cap,shade);
+      slab(a,b,h-.064,h-.041,0,depth*.72,shade);
+    }
   }
-  for (const s of [-.429, .429]) {
-    slab(s - .012, s + .012, .102, .647, .250, .275, swatches.metal);
-    entryQuad([s + .012, .102, .250], [s - .012, .102, .250],
-      [s - .012, .647, .250], [s + .012, .647, .250], swatches.metal);
+  for(let i=3;i<=8;i++){
+    const u=8*(i/11-.5);
+    slab(u-.124,u+.124,2.414,3.535,0,.068,lime);
+    for(const h of [2.414,3.48])slab(u-.154,u+.154,h,h+.055,0,.093,lime,cap,shade);
   }
-
-  // The ramp runs right from the top landing, viewed from the plaza.
-  const rampStart = .744, rampEnd = 1.63, rampDepth = .248;
-  entryQuad([rampStart, .102, rampDepth], [rampEnd, .008, rampDepth],
-    [rampEnd, .008, 0], [rampStart, .102, 0], swatches.tread);
-  entryQuad([rampStart, 0, rampDepth], [rampEnd, 0, rampDepth],
-    [rampEnd, .008, rampDepth], [rampStart, .102, rampDepth], swatches.riser);
-  const railHeight = .16, railDepth = rampDepth - .018;
-  entryQuad([rampStart, .102 + railHeight, railDepth], [rampEnd, .008 + railHeight, railDepth],
-    [rampEnd, .020 + railHeight, railDepth], [rampStart, .114 + railHeight, railDepth], swatches.metal);
-  for (const t of [0, .5, 1]) {
-    const s = rampStart + t * (rampEnd - rampStart), h = .102 - .094 * t;
-    entryQuad([s - .007, h, railDepth], [s + .007, h, railDepth],
-      [s + .007, h + railHeight, railDepth], [s - .007, h + railHeight, railDepth], swatches.metal);
+  for(let i=0;i<11;i++)for(let j=0;j<3;j++){
+    if(i===5&&j===2)continue;
+    const flank=j===2&&Math.abs(i-5)===1,r=flank?.166:.215;
+    const u=8*((i+.5)/11-.5)+(flank?(i-5)*.10:0),h=3.64*(1-[.280,.565,.862][j]);
+    slab(u-r,u+r,h-.031,h,0,.057,lime,cap,shade);
   }
-
-  for (const [i, s] of [-.35, 0, .35].entries()) {
-    const raised = .998 - i * .006;
-    entryQuad([s - .005, .785, .225], [s + .005, .785, .225],
-      [s + .005, raised + .012, .225], [s - .005, raised + .012, .225], swatches.metal);
-    const cloth = [[s, raised - .114, .225], [s + .110, raised - .128, .267],
-      [s + .110, raised - .020, .267], [s, raised, .225]];
-    entryQuad(...cloth, flagTiles[i], wallUV);
-    entryQuad(...[...cloth].reverse(), flagTiles[i], [...wallUV].reverse());
+  for(const sign of [-1,1]){
+    const u=sign*.445;
+    slab(u-.029,u+.029,.156,1.117,0,.051,lime,cap);
+    const grip=sign*.036;
+    slab(grip-.009,grip+.009,.476,.64,.001,.038,metal,metal,metal);
+  }
+  slab(-.69,.69,1.123,1.207,0,.47,lime,cap,shade);
+  slab(-.71,.71,1.207,1.227,0,.486,cap,cap);
+  for(let i=0;i<3;i++){
+    slab(-.91,.91,i*.052,(i+1)*.052,0,.68-i*.13,riser,tread);
+  }
+  for(const u of [-.598,.598]){
+    slab(u-.019,u+.019,.156,1.123,.35,.388,metal);
+    entryQuad([u+.019,.156,.35],[u-.019,.156,.35],[u-.019,1.123,.35],[u+.019,1.123,.35],metal);
+  }
+  // Match the stair and ramp heights used by adminPorchLevel.
+  const left=.91,right=2.09,depth=.41;
+  entryQuad([left,.156,depth],[right,.008,depth],[right,.008,0],[left,.156,0],tread);
+  entryQuad([left,0,depth],[right,0,depth],[right,.008,depth],[left,.156,depth],riser);
+  entryQuad([left,.48,depth],[right,.332,depth],[right,.354,depth],[left,.502,depth],metal);
+  for(const t of [0,.5,1]){
+    const u=left+1.18*t,h=.156-.148*t;
+    slab(u-.009,u+.009,h,h+.34,depth-.019,depth,metal);
+  }
+  for(const [i,u] of [-.445,0,.445].entries()){
+    const top=1.617-i*.009;
+    slab(u-.006,u+.006,1.222,top+.014,.366,.378,metal);
+    const cloth=[[u,top-.14,.375],[u+.197,top-.156,.432],
+      [u+.197,top-.016,.432],[u,top,.375]];
+    entryQuad(...cloth,flagTiles[i],wallUV);
+    entryQuad(...[...cloth].reverse(),flagTiles[i],[...wallUV].reverse());
   }
 
   const geometry = new T.BufferGeometry();
@@ -15975,14 +16080,15 @@ function drawCivicCitySign(){
 // The west-southwest face of the monument is local +Z, in the v14–v20 town grid.
 function drawCivicMonument(x, z, y) {
   const angle = 170.4 * Math.PI / 180;
-  const slabWidth = 2.08;
-  const slabDepth = 1.84;
+  const slabWidth = 1.96;
+  const slabDepth = 1.73;
   const slabTop = 0.14;
   const shaftTop = 1.38;
   const soles = 1.465;
   const figureHeight = 1.85;
 
-  rotatePlot({ x, z, y, angle }, () => {
+  const scale=1.24;
+  rotatePlot({x,z,y,angle,scaleX:scale,scaleY:scale,scaleZ:scale}, () => {
     // Small-scale, deterministic granite grain. No reference image enters the scene.
     const size = 64;
     const grain = new Uint8Array(size * size * 4);
@@ -16043,7 +16149,11 @@ function drawCivicMonument(x, z, y) {
       stoneBlock(.006, slabTop, sideWidth - .002, slabDepth, sideWidth - .002, slabDepth,
         side * (middleWidth + sideWidth) / 2);
     }
-    stoneBlock(slabTop, shaftTop, .88, .85, .83, .80);
+    stoneBlock(slabTop,.207,1.064,1.034);
+    stoneBlock(.207,.255,1.064,1.034,.96,.93);
+    stoneBlock(.255,shaftTop-.07,.90,.87,.83,.80);
+    stoneBlock(shaftTop-.07,shaftTop-.021,.857,.827);
+    stoneBlock(shaftTop-.021,shaftTop,.857,.827,.812,.782);
     box(0, (shaftTop + soles) / 2, 0, .752, soles - shaftTop, .715, castBase);
 
     const points = [], indices = [], colours = [];
@@ -16869,7 +16979,8 @@ function drawKirovClinic(building, y) {
 
 // Супермаркет на Луговой, 1. Контур модели хранится в world-data.js.
 function drawKirovIceberg(building, y) {
-  const ring = building.outline.slice();
+  const [ox,oz]=building.outline[2];
+  const ring=building.outline.map(([x,z])=>[ox+(x-ox)/icebergFit,oz+(z-oz)/icebergFit]);
   if (ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1]) ring.pop();
   const area = ring.reduce((sum, [x, z], i) => {
     const [qx, qz] = ring[(i + 1) % ring.length];
@@ -17182,7 +17293,7 @@ function drawKirovIceberg(building, y) {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.computeVertexNormals();
   const material = new T.MeshStandardMaterial({ map, roughness: .88 });
-  shape(geometry, material, originX, y, originZ, 1, icebergScaleY, 1);
+  shape(geometry, material, originX, y, originZ, icebergFit, icebergScaleY, icebergFit);
   return { top: y + height.vent*icebergScaleY };
 }
 
@@ -17688,7 +17799,7 @@ civicQuarter.green.push(...kirovQuarter.green);
 // Keep the camera clear of the last letter of the city sign.
 Object.assign(civicQuarter.stops.find(s=>s.id==='civicAdmin'),
  doorView({x:civicQuarter.monument[0],z:civicQuarter.monument[1],angle:civicSignSite.angle},1.53,4.35,.157),
- {pitch:.085,zoom:5.8});
+ {pitch:-.062,zoom:5.8});
 Object.assign(civicQuarter.stops.find(s=>s.id==='civicSquare'),doorView(civicSignSite,0,2.25),{pitch:.09,zoom:3.0});
 const [[ax,az],[bx,bz]]=gloryAlley.route;
 Object.assign(kirovQuarter.stops.find(s=>s.id==='kirovAlley'),{yaw:Math.atan2(ax-bx,az-bz),pitch:.14,zoom:3.5});
@@ -17712,6 +17823,13 @@ fitStreetFronts(civicQuarter.roads,{
 });
 // Single shared lane between the school and the cinema, past the shop steps.
 const lugovaya=civicQuarter.roads.find(r=>r.id==='60228861');
+// The footpath follows the service wall, never crossing the shop.
+const icebergSidewalk=civicQuarter.roads.find(r=>r.id==='1548573420');
+const icebergSideBend=[[17.43,-9.51],[15.89,-13.84],[15.51,-14.93],[13.62,-16.67],[11.03,-22.87]];
+icebergSidewalk.route.splice(1,0,...icebergSideBend.map(([u,v])=>{
+ const p=doorView(schoolFourFront,u,v);return [p.x,p.z];
+}));
+icebergSidewalk.refs?.splice(1,0,...icebergSideBend.map(()=>null));
 const cinemaLane=[-5.3,-4,-2,0,1.4].map(v=>{
  const p=doorView(kosmosFront,-2.91,v);return [p.x,p.z];
 });
@@ -17948,6 +18066,7 @@ function drawMichurinaCourt(){
 }
 
 function civicFloor(x,z){
+ const porch=adminPorchLevel(x,z);if(porch!==null)return porch;
  const memorial=moscowFlameSurface?.surfaceAt(x,z);if(memorial!=null)return memorial;
  const exterior=cafeExteriorFloor(x,z);
  if(exterior!==null)return exterior;
@@ -18044,27 +18163,31 @@ function civicPathsLight(){
 }
 // Use the same surveyed entrance edge as the shop mesh.
 const icebergLot=civicQuarter.houses.find(b=>b.id==='201776890');
-// Keep the corner and the survey bearings. Set the shop back to give
-// the school wing, service lane and cars their own space.
-const lugovayaShift={x:1.24,z:-.86};
-icebergLot.outline=icebergLot.outline.map(([x,z])=>[x+lugovayaShift.x,z+lugovayaShift.z]);
+// Fit way 201776890 between the path from the square and the neighbouring block.
+const icebergFit=.64;
+const icebergCentre=doorView(schoolFourFront,13.9,-12.6);
+const icebergSource=doorView(schoolFourFront,0,-11.714);
+icebergLot.outline=icebergLot.outline.map(([x,z])=>[
+ icebergCentre.x+(x-icebergSource.x)*icebergFit,
+ icebergCentre.z+(z-icebergSource.z)*icebergFit
+]);
 const icebergDoor=(()=>{
  const [a,b]=icebergLot.outline.slice(2,4);
- return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,angle:Math.atan2(a[1]-b[1],b[0]-a[0])};
+ return {scaleX:icebergFit,scaleZ:icebergFit,x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,angle:Math.atan2(a[1]-b[1],b[0]-a[0])};
 })();
-const icebergWalk=[[-104.8,-90.5],...[[3.96,2.4],[3.96,.6],[3.96,-4.93],[2.25,-5.17]].map(([u,v])=>{
+const icebergWalk=[[-104.8,-90.5],...[[3.96,2.4],[3.96,.6],[3.96,-5.98],[7.35,-6.21],[11.52,-6.19],[15.69,-6.11]].map(([u,v])=>{
  const p=doorView(schoolFourFront,u,v);return [p.x,p.z];
 }),...[2.15,1.06].map(v=>{
  const p=doorView(icebergDoor,0,v);return [p.x,p.z];
 })];
-Object.assign(civicQuarter.stops.find(s=>s.id==='kirovIceberg'),doorView(icebergDoor,-6.7,1.65,Math.atan2(-6.7,1.65)),{pitch:.17,zoom:2.45});
+Object.assign(civicQuarter.stops.find(s=>s.id==='kirovIceberg'),doorView(icebergDoor,-4.2,5.8,Math.atan2(-4.2,5.8)),{pitch:-.19,zoom:3.2});
 const icebergBase=districtHouseGround(icebergLot,civicGrade);
 function icebergYardGrade(x,z){
  const [u,v]=leninLocal(icebergDoor,x,z);
  const approach=Math.max(.211,civicGrade(x,z)+.201);
  // Keep the remaining parking bay level. Meet the uphill path beyond the cars.
  const apron=icebergBase+.023;
- const rise=T.MathUtils.smoothstep(v,2.4,4.5);
+ const rise=T.MathUtils.smoothstep(Math.max(v,Math.abs(u)-.9),2.4,4.5);
  return T.MathUtils.lerp(apron,approach,rise);
 }
 function icebergTerrain(x,z,grade){
@@ -18075,7 +18198,7 @@ function icebergTerrain(x,z,grade){
  return T.MathUtils.lerp(Math.min(grade,icebergBase-.08),grade,T.MathUtils.smoothstep(edge,.4,3.4));
 }
 function icebergWalkHeight(x,z){
- if(x< -106||x> -91||z< -102||z> -89)return null;
+ if(x< -107||x> -80||z< -100||z> -82)return null;
  const [u,v]=leninLocal(icebergDoor,x,z);
  if(Math.abs(u)<=2.48&&v>=0&&v<=.92){
   const step=Math.min(5,1+Math.floor((.92-v)/.158));
@@ -18091,7 +18214,7 @@ function drawIcebergApproach(){
   drawMuseumDistrictRibbon({axis:surveyedLine(path)},left,right,rise,material,false,false,graded,[]);
  };
  const yard=[0,1,2.4,2.7,3,3.25].map(v=>{const p=doorView(icebergDoor,0,v);return [p.x,p.z]});
- ribbon(yard,-3.15,1.35,0,roadTex);
+ ribbon(yard,-3.15*icebergFit,1.35*icebergFit,0,roadTex);
  ribbon(icebergWalk,-.47,.47,.018,leninPavers);
  const apron={...icebergDoor,y:icebergBase+.023};
  rotatePlot(apron,()=>{
@@ -18115,7 +18238,7 @@ function drawIcebergApproach(){
  });
  for(const side of [-1]){
   const p=doorView(icebergDoor,side*2.08,1.81);
-  rotatePlot({...p,y:apron.y,angle:icebergDoor.angle,scaleX:.38,scaleY:.38,scaleZ:.38},
+  rotatePlot({...p,y:apron.y,angle:icebergDoor.angle,scaleX:.38*icebergFit,scaleY:.38,scaleZ:.38*icebergFit},
    ()=>moscowParkedCar(0,0,side<0?'#735451':'#526a70',false,0));
  }
 }
@@ -18388,7 +18511,9 @@ function drawAdministrationGardens(){
 function drawCivicQuarter(){
  // Keep the 3 m terrain triangles beneath the existing road and blend back into the hillside.
  drawMeasuredTerrain(civicQuarter.grid,(x,z)=>{
-  const grade=leninJunctionGrade(x,z,civicGrade(x,z),.115);
+  const base=leninJunctionGrade(x,z,civicGrade(x,z),.115);
+  const edge=Math.max(-181-x,x+98,-66-z,z+21);
+  const grade=T.MathUtils.lerp(Math.min(base,.115),base,T.MathUtils.smoothstep(edge,0,6));
   const gap=bogdanRoadGap(x,z,9);
   const streetGrade=T.MathUtils.lerp(Math.min(grade,.115),grade,T.MathUtils.smoothstep(gap,5.2,9))+.14*residentialLawn(x,z);
   const alleyGap=entranceAlley.distance(x,z);
@@ -18449,7 +18574,7 @@ function drawCivicQuarter(){
   }
   const build=civicFacades[b.id];
   if(!build){drawMuseumDistrictBuilding(b,index,civicGrade,civicRoads);continue}
-  const y=districtHouseGround(b,civicGrade),lower=Math.min(y,...b.outline.map(p=>civicGrade(...p)))-.09;
+  const y=b===adminHall?adminFront.y:districtHouseGround(b,civicGrade),lower=Math.min(y,...b.outline.map(p=>civicGrade(...p)))-.09;
   const path=new T.Shape(b.outline.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z)));
   const foundation=new T.ExtrudeGeometry(path,{depth:y-lower+.019,bevelEnabled:false});foundation.clearGroups();
   shape(foundation,'#8e8879',0,lower,0,1,1,1,-Math.PI/2);
@@ -18526,50 +18651,67 @@ rotatePlot({...icebergDoor,y:icebergBase,scaleY:icebergScaleY/2.12},()=>{
   solid(u,-7.96,.1,.1,.66,false);
  }
 });
-const schoolCourt=doorView(schoolFourFront,-5.45,-5.25);
-const schoolGarden=doorView(schoolFourFront,-6.8,-7.65);
-civicQuarter.stops.push({id:'schoolGarden',name:'Школьный двор',address:'Ленина, 19 · за школой № 4',...schoolGarden,yaw:schoolFourFront.angle+.73,pitch:.10,zoom:3.1});
-
-const shopCourt=doorView(icebergDoor,.7,-8.6);
-// Take the path around the loading ramp, keeping both doors accessible.
 const courtPoint=(u,v)=>doorView(schoolFourFront,u,v);
+const schoolCourt=courtPoint(-6.08,-5.75);
+const schoolGarden=courtPoint(-4.22,-12.56);
+civicQuarter.stops.push({id:'schoolGarden',name:'Школьный двор',address:'Ленина, 19 · школьный парк и игровые площадки',...schoolGarden,yaw:schoolFourFront.angle-2.72,pitch:.265,zoom:3.17});
+const shopCourt=doorView(icebergDoor,.7,-8.8);
 const yardPaths=[
- [courtPoint(-4.26,-.37),courtPoint(-4.26,-4.55),schoolCourt,courtPoint(-6.48,-9.6),courtPoint(-6.55,-12.4),courtPoint(-5.65,-14.5),shopCourt],
- [shopCourt,doorView(icebergDoor,5.8,-8.6),doorView(icebergDoor,5.8,-1.8)],
- [schoolCourt,courtPoint(-1.48,-4.82),courtPoint(-1.48,-3.92)],
- [schoolCourt,courtPoint(-8.5,-5.25)]
+ [courtPoint(0,.1),courtPoint(0,-1.62),courtPoint(-2.2,-4.42),schoolCourt,courtPoint(-6.08,-10.65),courtPoint(-5.95,-15.58),courtPoint(-2.98,-15.99),courtPoint(.77,-15.99),courtPoint(.77,-6.17),courtPoint(3.96,-5.98)],
+ [shopCourt,courtPoint(10.27,-13.93),courtPoint(10.58,-12.0),courtPoint(12.03,-7.79),courtPoint(11.52,-6.19)],
+ [schoolCourt,doorView(schoolPortal,0,.45)],
+ [schoolCourt,courtPoint(-6.08,-1.12),courtPoint(-6.48,1.67)],
+ [courtPoint(-6.08,-7.72),courtPoint(-4.46,-7.72),courtPoint(-4.46,-9.45)],
+ [courtPoint(-2.2,-4.42),courtPoint(.77,-6.17)]
 ].map(line=>line.map(p=>[p.x,p.z]));
-function schoolPathGrade(x,z){return Math.max(.072,civicGrade(x,z)+.012)}
+function schoolPathGrade(x,z){
+ const [u,v]=leninLocal(schoolFourFront,x,z);
+ const ramp=T.MathUtils.smoothstep(v,-3.4,-.54);
+ if(u>6)return civicGrade(x,z)+.172;
+ if(u>1.3)return T.MathUtils.lerp(Math.max(.072,civicGrade(x,z)+.012),icebergYardGrade(x,z)-.014,T.MathUtils.smoothstep(u,1.3,3.55));
+ return T.MathUtils.lerp(Math.max(.072,civicGrade(x,z)+.012),.49,ramp*(1-T.MathUtils.smoothstep(-u,2,6)));
+}
 for(const [i,path] of yardPaths.entries()){
  const surface=mapped(i===1?roadTex:leninPavers).clone();surface.side=T.DoubleSide;
- const width=i===1?.79:.46;
+ const width=i===1?.35:.46;
  drawMuseumDistrictRibbon({axis:surveyedLine(path)},-width,width,.032+i*.003,surface,false,false,(_,x,z)=>schoolPathGrade(x,z),[]);
 }
 rotatePlot(schoolFourFront,()=>{
  const frame='#345d62',ivory='#e5ded0',oak='#9c623d';
- // Rear vestibule on the long classroom wing.
- box(-1.48,.93,-3.445,1.08,1.78,.14,ivory);
- for(const x of [-1.69,-1.27]){
-  box(x,.88,-3.53,.404,1.57,.061,frame);
-  box(x,1.2,-3.57,.322,.66,.038,'#839caa');
-  box(x,.78,-3.59,.18,.045,.045,ivory);
+ // The playground has its own soft surfaces off the paths.
+ for(const [x,z,w,d] of [[-3.77,-2.16,2.45,1.86],[-1.89,-7.11,2.88,1.61]]){
+  box(x,.064,z,w,.09,d,'#ab7456');
+  for(const s of [-1,1])box(x,.11,z+s*(d/2-.022),w,.04,.05,ivory);
  }
- box(-1.48,1.84,-3.71,1.48,.095,.8,'#486580');
- for(const x of [-2.08,-.88])cyl(x,.93,-3.99,.034,1.83,frame);
- box(-1.48,.118,-3.76,1.35,.174,.67,'#a8a398');
- for(const u of [-8.58,-6.45]){
-  for(let i=0;i<5;i++){
-   box(u,.423,-4.07+i*.081,1.35,.05,.072,oak);
-   if(i<3)box(u,.54+i*.091,-3.73,1.35,.069,.056,oak);
-  }
-  for(const s of [-1,1]){
-   box(u+s*.51,.237,-3.9,.064,.39,.33,frame);
-   box(u+s*.51,.6,-3.695,.055,.47,.057,frame);
-  }
-  solid(u,-3.9,1.38,.42,.76,false);
+ const blue='#317487',red='#c05a37',yellow='#e5ae49';
+ for(const x of [-4.78,-2.76]){
+  for(const s of [-1,1])beam(V(x,.11,-2.16+s*.7),V(x,1.92,-2.16),.052,blue);
+  box(x,.71,-2.16,.065,.09,1.02,yellow);
+ }
+ beam(V(-4.95,1.92,-2.16),V(-2.59,1.92,-2.16),.061,red);
+ for(const x of [-4.19,-3.35]){
+  for(const s of [-1,1])beam(V(x+.23*s,1.9,-2.16),V(x+.23*s,.49,-2.07),.016,frame);
+  box(x,.49,-2.07,.54,.07,.29,yellow);
+ }
+ solid(-3.77,-2.16,2.11,1.42,2,false);
+ for(const x of [-2.97,-2.29])for(const z of [-7.48,-6.74])cyl(x,1.02,z,.043,1.82,blue);
+ box(-2.63,1.01,-7.11,.83,.09,.86,oak);
+ shape(unitCone,red,-2.63,2.12,-7.11,.76,.53,.76);
+ for(let i=0;i<5;i++)box(-3.03,.21+i*.175,-7.11,.082,.063,.67,yellow);
+ for(const s of [-1,1]){
+  box(-2.63,1.48,-7.11+s*.376,.68,.39,.05,yellow);
+  beam(V(-2.26,1.15,-7.11+s*.26),V(-.93,.27,-7.11+s*.26),.056,red);
+ }
+ box(-1.59,.59,-7.11,1.64,.073,.53,yellow,0,0,-.585);
+ solid(-2.04,-7.11,2.23,.86,2.39,false);
+ for(const x of [-4.92,-2.41]){
+  for(let i=0;i<4;i++)box(x,.433,-.44+i*.085,1.27,.05,.077,oak);
+  for(let i=0;i<3;i++)box(x,.55+i*.1,-.12,1.27,.084,.059,oak);
+  for(const s of [-1,1])box(x+s*.46,.25,-.27,.074,.42,.33,frame);
+  solid(x,-.29,1.28,.39,.82,false);
  }
  // Low school fence with openings beside the footpath.
- for(const [a,b,v] of [[-12.4,-5.52,-1.65],[-12.4,-7.78,-13.75]]){
+ for(const [a,b,v] of [[-18.6,-7.45,.32],[-5.58,-1.48,.05],[1.48,3.15,.05],[-5.63,-.52,-14.99]]){
   const n=Math.ceil((b-a)/1.26),w=(b-a)/n;
   for(let j=0;j<=n;j++){
    const x=a+w*j;
@@ -18582,7 +18724,7 @@ rotatePlot(schoolFourFront,()=>{
   solid((a+b)/2,v,b-a,.08,1,false);
  }
  // Painted practice court and hoops, with free space along both sidelines.
- const cx=-9.96,cz=-9.51;
+ const cx=-3.13,cz=-11.66;
  box(cx,.055,cz,4.36,.108,6.83,'#738e82');
  for(const side of [-1,1]){
   box(cx+side*1.94,.114,cz,.035,.01,6.32,ivory);
@@ -18609,7 +18751,7 @@ rotatePlot(schoolFourFront,()=>{
   const p=j=>V(cx+.63*Math.cos(j*Math.PI/12),.122,cz+.63*Math.sin(j*Math.PI/12));
   beam(p(i),p(i+1),.017,ivory);
  }
- for(const [x,z] of [[-11.31,-3.35],[-7.61,-2.62],[-13.19,-7.2],[-13.31,-12.65],[-6.98,-13.64]]){
+ for(const [x,z] of [[-7.64,-2.01],[-1.62,-1.14],[1.74,-2.35],[2.4,-4.38],[-.21,-8.94],[-.21,-11.22],[-.32,-14.3],[-12.5,-1.33],[-14,-3.2],[-13.65,-6.04]]){
   cyl(x,1.34,z,.103,2.68,'#766650');solid(x,z,.21,.21,2.5,false);
   for(let j=0;j<7;j++){
    const u=x+.64*Math.cos(j*2.4),v=z+.64*Math.sin(j*2.4),h=2.32+.215*j;
@@ -18617,7 +18759,7 @@ rotatePlot(schoolFourFront,()=>{
    ball(u,h,v,.77,.94,.75,['#62844a','#809b54','#587b44'][j%3]);
   }
  }
- for(const [x,z] of [[-10,-2.39],[-6.24,-2.43],[-3.32,-3.37],[-4.03,-6.25]]){
+ for(const [x,z] of [[-7.58,-3.12],[-7.61,-6.91],[-4.22,-3.49],[2.06,-3.38]]){
   box(x,.13,z,1.28,.17,.48,'#988472');
   for(let j=0;j<8;j++){
    const u=x-.51+j*.147;
@@ -18832,7 +18974,7 @@ const belgorodRoad=(()=>{
    faceSign(0,2.44,.05,3.7,.78,title,'#eeeade','#303532');
   });
  }
- townSign(16,'БЕЛГОРОД →',Math.PI/2);
+ townSign(16,'БЕЛГОРОД ↑',Math.PI/2);
  townSign(cityEntry,'БЕЛГОРОД',Math.PI/2);
  townSign(hamletFrom,'РЖАВЕЦ',Math.PI/2,-halfWidth(hamletFrom)-1.9);
  townSign(hamletTo,'РЖАВЕЦ',-Math.PI/2,halfWidth(hamletTo)+5.2);
@@ -19091,6 +19233,122 @@ const belgorodRoad=(()=>{
   return 'Трасса Шебекино — Белгород';
  }
  return {start,groundAt,length,startX,center,grade,placeName,museumAt,metresFromExit,hamletStop,inHamlet,onMedian,hamletDeparture,hamletRideHint};
+})();
+// Connect the north end of the Moskovskaya bridge to the open end of 14К-3.
+// Between those surveyed ends the bends around the fictional office are game geometry.
+const towerRoad=(()=>{
+ const bridge=riverPaths['147109225'],highway=museumDistrictRoads.find(r=>r.id==='1004345736');
+ const [end,next]=highway.route;
+ const approach=[end[0]+(end[0]-next[0])*1.7,end[1]+(end[1]-next[1])*1.7];
+ const bend=new T.CatmullRomCurve3([
+  [226,5],[226,-38],[242,-131],[230,-215],[188,-322],[140,-408],
+  [48,-503],[-78,-579],[-183,-679],[-296,-752],[-430,-793],[-495,-788],approach,end
+ ].map(([x,z])=>V(x,0,z)));
+ const route=[bridge[0],[163,27],[171,27.8],[178,28],[188,28],[203,28]];
+ for(let i=1;i<=12;i++){
+  const a=i*Math.PI/24;
+  route.push([203+23*Math.sin(a),5+23*Math.cos(a)]);
+ }
+ for(const p of bend.getSpacedPoints(Math.ceil(bend.getLength()/6)).slice(1))route.push([p.x,p.z]);
+ const court=[[153,1],[168,1],[171,1.4],[174,2.7],[176.3,5],[177.6,8],[178,11],
+              [178,18],[178.4,21],[179.7,24],[182,26.3],[185,27.6],[188,28]];
+ const road=railRoute({route}),spur=railRoute({route:court});
+ const smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
+ function width(x,z){
+  const city=lerp(1.45,2.8,smooth(x,bridge[0][0],166));
+  return lerp(lerp(city,2.7,smooth(-z,30,130)),highway.width,smooth(-x,490,575));
+ }
+ function grade(x,z){
+  if(x<-520)return lerp(0,museumDistrictGrade(x,z),smooth(-x,520,563));
+  return .054*(1-smooth(-z,32,115));
+ }
+ // The surface query and the renderer use the same centre lines and taper.
+ // Keep the expensive route lookup out of the rest of the city.
+ const segments=new Map();
+ for(let i=1;i<route.length;i++){
+  const a=route[i-1],b=route[i];
+  for(let u=Math.floor((Math.min(a[0],b[0])-5)/32);u<=Math.floor((Math.max(a[0],b[0])+5)/32);u++)
+   for(let v=Math.floor((Math.min(a[1],b[1])-5)/32);v<=Math.floor((Math.max(a[1],b[1])+5)/32);v++){
+    const key=u*128+v;
+    if(!segments.has(key))segments.set(key,[]);
+    segments.get(key).push([a,b]);
+   }
+ }
+ function groundAt(x,z){
+  if(z>33||x<end[0]-3||(x<145&&z> -380))return null;
+  if(inRailBounds(spur,x,z)&&townLineGap(x,z,court)<=3.18)return .203;
+  const near=segments.get(Math.floor(x/32)*128+Math.floor(z/32));
+  if(!near)return null;
+  const w=width(x,z);
+  let gap=Infinity;
+  for(const [a,b] of near)gap=Math.min(gap,distanceToSegment(x,z,a,b));
+  return gap<=w*1.32?grade(x,z)+(gap<=w?.16:.106):null;
+ }
+ const asphalt=mapped(roadTex),gravel=mapped(gravelTex),paint=mat('#ece6d4');
+ road.widthAt=width;
+ const draw=(axis,l,r,y,m)=>drawMuseumDistrictRibbon(axis,l,r,y,m,false,false,(_,x,z)=>grade(x,z),[]);
+ // Ground extends past the fog at the outer edge of the old terrain.
+ floor(-93,-708,1120,576,-1.9,grassTex,5.6);
+ // Subdivide across the verge so the sloping bank cannot cover the carriageway.
+ const verge={axis:surveyedLine(route.slice(18))},grass=mapped(grassTex);
+ const strips=[-42,-8,-4,0,4,8,42];
+ for(let i=1;i<strips.length;i++)draw(verge,strips[i-1],strips[i],-.09,grass);
+ draw(road,-1.32,-1,.1,gravel);
+ draw(road,1,1.32,.1,gravel);
+ draw(road,-1,0,.152,asphalt);
+ draw(road,0,1,.152,asphalt);
+ draw(spur,-3.18,3.18,.093,gravel);
+ draw(spur,-2.62,2.62,.141,asphalt);
+ const edge={axis:surveyedLine(route.slice(5)),widthAt:width};
+ for(const side of [-1,1])draw(edge,side-.016,side+.016,.16,paint);
+ const a=road.axis;
+ for(let m=4;m<a.length-2;m+=7){
+  const p=a.sample(m);
+  if(p.x>172&&p.x<191&&p.z>24)continue;
+  const u=a.sample(m-1.25),v=a.sample(m+1.25);
+  box(p.x,grade(p.x,p.z)+.166,p.z,2.5,.008,.088,paint,0,Math.atan2(-p.dz,p.dx),Math.atan2(grade(v.x,v.z)-grade(u.x,u.z),2.5));
+ }
+ for(let m=a.stations[17]+48;m<a.length-90;m+=13){
+  const side=Math.sin(m*13)>0?1:-1;
+  for(let i=0;i<3;i++){
+   const p=a.sample(m+i*3,side*(8+9*Math.sin(m+i)**2));
+   drawMuseumPine(p.x,p.z,-.09,4+2.6*Math.cos(m+i)**2,.32+.43*Math.sin(m-i)**2);
+  }
+  const center=a.sample(m);
+  for(const dir of [-1,1]){
+   const p=a.sample(m,dir*(width(center.x,center.z)+.61));
+   box(p.x,.39,p.z,.12,.76,.12,'#e6e1d3');
+   box(p.x,.62,p.z,.125,.13,.125,'#39454a');
+  }
+ }
+ function sign(x,z,y,angle,title){
+  rotatePlot({x,z,y,angle},()=>{
+   for(const dx of [-1.34,1.34]){
+    cyl(dx,1.38,0,.056,2.78,'#838e87');solid(dx,0,.12,.12,2.75,false);
+   }
+   box(0,2.53,0,4.6,1.08,.12,'#e8ebde');
+   faceSign(0,2.53,.066,4.47,.96,title,'#235782','#ffffff');
+  });
+ }
+ sign(176,-1.7,0,-Math.PI/2,'БЕЛГОРОД →');
+ sign(177.8,31.9,0,Math.PI,'← БЕЛГОРОД');
+ sign(201,32.8,0,-Math.PI/2,'БЕЛГОРОД ↑');
+ sign(220.6,-14,0,0,'ШЕБЕКИНО ↑');
+ for(const m of [a.length*.50,a.length-15]){
+  const q=a.sample(m,5.2);
+  sign(q.x,q.z,grade(q.x,q.z),Math.atan2(-q.dx,-q.dz),'БЕЛГОРОД ↑');
+ }
+ const back=highway.axis.sample(11,-5.2);
+ sign(back.x,back.z,museumDistrictGrade(back.x,back.z),Math.atan2(back.dx,back.dz),'ШЕБЕКИНО ↑');
+ // On the first few metres of the old approach the road is below the town floor.
+ function bikeGround(x,z){
+  const y=groundAt(x,z);
+  if(y!==null)return y;
+  if(inRailBounds(highway,x,z)&&townLineGap(x,z,highway.route)<=highway.width)
+   return bridgeApproachGrade(highway,x,z)+.162;
+  return null;
+ }
+ return {route,court,groundAt,bikeGround};
 })();
 // A walkable atlas scene, separate from the shortened driving prototype.
 const maslovaChurch=(()=>{
@@ -19450,7 +19708,7 @@ const stops=[
  {id:'leninFreedom',name:'Ленина у Свободы',address:'Прогулка к супермаркету «Айсберг» на Луговой',...(()=>{const p=leninAt(68.9,-1.80),q=leninAt(77);return {x:p.x,z:p.z,yaw:Math.atan2(p.x-q.x,p.z-q.z),pitch:.035,zoom:3.2}})()},
  {id:'cartridges',name:'Заправка картриджей',address:'Карла Маркса, 7 · белая Nissan Serena у входа в кабинет',...serviceLanding,yaw:serviceFacade.angle,pitch:-.075,zoom:4.7},
  {id:'grill',name:'Куры гриль',address:'Киоск у музея · курица с вертела',...grillArrival,pitch:.10,zoom:4.4},
- {id:'schoolFour',name:'МБОУ СОШ № 4',address:'Ленина, 19 · серая школа с синей крышей',...doorView(schoolFourFront,0,3.3),pitch:.04,zoom:3.4},
+ {id:'schoolFour',name:'МБОУ СОШ № 4',address:'Ленина, 19 · серая школа с синей крышей',...doorView(schoolPortal,-.83,5.67,-.146),pitch:-.212,zoom:2.59},
  {id:'parish',name:'Храм «Всех скорбящих Радость»',address:'Ленина, 60А · храм и церковная лестница',...doorView(parishSite,0,parishWalkLength),yaw:parishSite.angle,pitch:-.38,zoom:13.8},
  {id:'likeFlor',name:'LikeFlor',address:'Цветочный магазин · Московская, 21',x:-161.5,z:-8.65,yaw:.05,pitch:-.09,zoom:4.85},
  {id:'flowers13',name:'Цветы на Московской',address:'Букеты в доме № 13',...moscowQuarter.floral},
@@ -19490,7 +19748,7 @@ const stops=[
   const stop=leninShopStop(q.m,q.offset,names[q.type],q.number);
   if(q.type==='trade'){
    const p=leninSidewalk(q.m-1.38,-1);
-   return {...stop,x:p.x,z:p.z,yaw:Math.atan2(p.x-q.site.x,p.z-q.site.z),pitch:-.105,zoom:4.7};
+   return {...stop,x:p.x,z:p.z,yaw:q.site.angle-.38,pitch:-.202,zoom:3.76};
   }
   return stop;
  }),
@@ -19516,6 +19774,7 @@ function setTowerLens(open){
  if(towerLens===open)return;
  towerLens=open;camera.fov=open?78:52;camera.updateProjectionMatrix();dirty=true
 }
+stops.push({id:'towerRide',name:'От башни на «Урале»',address:'От «Эндюранса» к трассе на Белгород через путепровод',x:157,z:1,yaw:-Math.PI/2,pitch:.16,zoom:5.7});
 function arrive(i,trailView=null){if(busJourney.aboard)exitBus(true);leaveBike(true);leaveSeat();
  const pin=stops[i],stop=pin.portrait&&innerWidth<innerHeight?{...pin,...pin.portrait}:pin;
  if(stop.id==='hoy'||stop.id==='bard'){
@@ -19531,7 +19790,7 @@ const filterNames=['Все','Квесты','Город','Парк и дворы'
 const placeEntries=[];let currentFilter='Все';
 const normalizeQuery=str=>str.toLocaleLowerCase('ru').replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim();
 function placeType(s){
- if(s.id==='belgorodRide'||s.id==='rzhavetsRide')return 'Транспорт';
+ if(s.id==='towerRide'||s.id==='belgorodRide'||s.id==='rzhavetsRide')return 'Транспорт';
  if(['cityBusStation','cityBusPlatform','cityBusHall'].includes(s.id))return 'Транспорт';
  if(['cityMarket','clothesMarket','marketBlueRows','marketWhiteRows','stationSputnik','rzhevHotel','railLarisa','railLarisaDoor','quayShop'].includes(s.id))return 'Заведения';
  if(s.id==='stationPond')return 'Парк и дворы';
@@ -19593,7 +19852,7 @@ for(const [i,s] of stops.entries()){
  const address=document.createElement('small');address.textContent=s.address;b.append(title,address);
  b.onclick=()=>{
   inspecting=false;releaseBattle();battle.faint=0;arrive(i);dialog.close();syncBardAtDestination();
-  if(s.id==='belgorodRide'||s.id==='rzhavetsRide'){
+  if(s.id==='towerRide'||s.id==='belgorodRide'||s.id==='rzhavetsRide'){
    bike.root.position.set(s.x,parkGround(s.x,s.z),s.z);
    bike.root.rotation.y=s.yaw-Math.PI;
    hero.position.set(s.x+.8,bike.root.position.y,s.z+.9);
@@ -21165,6 +21424,7 @@ function walkable(x,z,surfaceOnly=false){
  if(parkWaterLink.blocks(x,z)||lowRiverFort(x,z)||stationPondAt(x,z))return false;
  const riverFloor=riverBridgeGround(x,z);
  if(riverFloor===null&&inMeasuredWater(x,z))return false;
+ if(towerRoad.groundAt(x,z)!==null)return clear();
  if(x>400){
   const permitted=x>1100&&(inCafe(x,z)||inStationHall(x,z)||Math.abs(x-serviceX)<3.20&&Math.abs(z)<4.10||Math.abs(x-officeX)<7.58&&Math.abs(z)<7.28||Math.abs(x-iceX)<15.95&&Math.abs(z)<24.76);
   return permitted&&clear()
@@ -21209,7 +21469,8 @@ function updateCamera(){
  const offset=V(Math.sin(yaw)*Math.cos(orbitPitch),Math.sin(orbitPitch),Math.cos(yaw)*Math.cos(orbitPitch));
  const stationRoom=inStationHall(p.x,p.z),indoor=inCafe(p.x,p.z)||stationRoom;
  const interiorView=indoor&&!inspecting;
- const fov=district==='service'||stationRoom||inGrocery(p.x,p.z)?(innerWidth/innerHeight<.9?100:72):district==='office'||district==='ice'?(innerWidth/innerHeight<.9?77:66):interiorView?(innerWidth/innerHeight<.9?76:66):towerLens?78:architectureView&&innerWidth/innerHeight<.9?(architectureView==='artsSchool'?103:Math.hypot(p.x-serviceDoor.x,p.z-serviceDoor.z)<5?96:72):52;
+ const fov=architectureView&&Math.hypot(p.x-tradeLanding.x,p.z-tradeLanding.z)<5.5
+  ?(innerWidth/innerHeight<.9?110:63):district==='service'||stationRoom||inGrocery(p.x,p.z)?(innerWidth/innerHeight<.9?100:72):district==='office'||district==='ice'?(innerWidth/innerHeight<.9?77:66):interiorView?(innerWidth/innerHeight<.9?76:66):towerLens?78:architectureView&&innerWidth/innerHeight<.9?(architectureView==='artsSchool'?103:Math.hypot(p.x-serviceDoor.x,p.z-serviceDoor.z)<5?96:72):52;
  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
  const shoulder=interiorView?.56:0,sideX=Math.cos(yaw),sideZ=-Math.sin(yaw);
  let back=indoor?Math.min(zoom,4.05,(3.42-focus.y)/Math.max(.01,offset.y)):zoom;
@@ -21229,8 +21490,8 @@ function updateCamera(){
   camera.lookAt(p.x-Math.sin(yaw),1.61+p.y-Math.tan(pitch),p.z-Math.cos(yaw));
  }else if(architectureView&&Math.hypot(p.x-serviceDoor.x,p.z-serviceDoor.z)<5){
   const narrow=camera.aspect<.9;
-  camera.position.set(narrow?-152:-158.0,narrow?2.45:2.24,narrow?-47:-46.6);
-  camera.lookAt(narrow?-152.22:-154.1,narrow?2.20:2.64,-58.6)
+  camera.position.set(narrow?-156.45:-158.0,narrow?2.45:2.24,narrow?-47:-46.6);
+  camera.lookAt(narrow?-155.98:-154.1,narrow?2.20:2.64,-58.6)
 
  }
  if(listeningView){
@@ -21262,6 +21523,7 @@ function updateCamera(){
   loc.textContent=belgorodRoad.placeName(belgorodRoad.startX-p.x);
   return;
  }
+ if(towerRoad.groundAt(p.x,p.z)!==null){loc.textContent='Выезд на 14К-3';return}
  if(driver.mounted){loc.textContent='За рулём «Урала»';return}
  if(Math.hypot(p.x-bike.root.position.x,p.z-bike.root.position.z)<2.65){loc.textContent='Мотоцикл «Урал»';return}
  if(architectureView==='artsSchool'||artsSchoolWalkSurface?.(p.x,p.z)!=null){loc.textContent='Детская школа искусств';return}
@@ -21313,11 +21575,44 @@ function skinPart(group,geo,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
  const b=rigBatches.get(geo);b.nodes.push(n);b.colors.push(new T.Color(color));return n
 }
 function softShadow(group,w,d,y){
- const shadowMesh=new T.Mesh(sheet,contact);shadowMesh.rotation.x=-Math.PI/2;shadowMesh.scale.set(w,d,1);shadowMesh.position.y=y;group.add(shadowMesh)
+ const shadowMesh=new T.Mesh(sheet,contact);shadowMesh.rotation.x=-Math.PI/2;shadowMesh.scale.set(w,d,1);shadowMesh.position.y=y;group.add(shadowMesh);return shadowMesh
+}
+// On the street one model unit is roughly a metre. Portraits use the
+// unscaled local rig, and the same effective scale drives feet and signs.
+function makeStreetWalker(spec,index){
+ const style=index%7,child=spec.child||(!spec.trade&&['Витя','Соня'].includes(spec.name));
+ const scale=streetMetre*(child?.78:clamp(spec.scale??1,.91,1.10));
+ const c=makeWalker({...spec,scale,street:true,style,child},index);
+ const {head,torso,hair}=c;
+ head.scale.set(child?1.12:[1,.94,1.08,1.02,.96,1.06,1][style],child?1.1:1+(style%3-1)*.045,1);
+ torso.scale.x=[.97,1.05,1.12,.93,1,.95,1.08][style];
+ if(spec.long||style===3){
+  for(const s of [-1,1])skinPart(head,unitBall,hair,.117*s,-.026,-.058,.047,.127,.072);
+  if(style%2)skinPart(head,unitBall,hair,0,.022,-.164,.083,.086,.076);
+ }else if(!spec.cap){
+  skinPart(head,unitBall,hair,-.056,.095,.081,.082,.041,.045,0,0,.27);
+ }
+ if(style===1||style===5||spec.name==='Галя'){
+  const frame='#43352f';
+  for(const side of [-1,1]){
+   skinPart(head,unitBall,frame,.052*side,.021,.143,.044,.036,.009);
+   skinPart(head,unitBall,'#e3dbbe',.052*side,.021,.15,.035,.028,.007);
+   skinPart(head,unitBall,'#372d29',.049*side,.021,.156,.014,.017,.007);
+   skinPart(head,unitBox,frame,.119*side,.025,.073,.012,.013,.164,0,side*-.3);
+  }
+  skinPart(head,unitBox,frame,0,.029,.155,.037,.011,.014);
+ }
+ if(!spec.trade&&!spec.bag){
+  for(const y of [.98,1.08,1.18])skinPart(torso,unitBall,'#e2cb94',-.027,y,.153,.015,.015,.009);
+ }
+ return c
 }
 function makeWalker(spec,index){
  const group=pivot(actorRoot);group.scale.setScalar(spec.scale);
- const torso=pivot(group),jacket=spec.coat,pants=spec.pants,skin=spec.skin,hair=spec.hair;
+ // Keep accessories in the original coordinates. The waist turns around
+ // the hips, leaving the planted legs and the hem together during a bow.
+ const waist=spec.street?pivot(group,0,.797,0):null;
+ const torso=waist?pivot(waist,0,-.797,0):pivot(group),jacket=spec.coat,pants=spec.pants,skin=spec.skin,hair=spec.hair;
  skinPart(torso,coatGeo,jacket,0,1.045,0,.233,spec.long?.324:.267,.158);
  skinPart(torso,unitBall,skin,0,1.365,0,.084,.105,.079);
  const head=pivot(torso,0,1.535,0);
@@ -21326,10 +21621,10 @@ function makeWalker(spec,index){
  skinPart(head,unitBall,skin,0,-.003,.133,.034,.039,.034);
  for(const s of [-1,1]){
   skinPart(head,unitBall,skin,s*.134,0,-.006,.028,.049,.031);
-  skinPart(head,unitBall,'#faf1d8',s*.048,.023,.134,.024,.016,.009);
-  skinPart(head,unitBall,'#41352c',s*.046,.023,.142,.011,.014,.006);
+  skinPart(head,unitBall,'#faf1d8',s*.048,.023,.134,spec.street?.029:.024,spec.street?.022:.016,.009);
+  skinPart(head,unitBall,'#41352c',s*.046,.023,.142,spec.street?.016:.011,spec.street?.019:.014,.006);
   skinPart(head,unitBall,hair,s*.049,.055,.128,.028,.007,.008);
-  skinPart(head,unitBall,'#9b5946',s*.014,-.047,.139,.017,.005,.005)
+  skinPart(head,unitBall,spec.street?'#833f35':'#9b5946',s*.014,-.047,.139,.017,spec.street?.009:.005,.005,0,0,spec.street?s*.17:0)
  }
  if(spec.cap&&!spec.trade){
   skinPart(head,unitBall,spec.cap,0,.107,-.004,.15,.101,.145);
@@ -21355,33 +21650,56 @@ function makeWalker(spec,index){
   const gold='#efbd50',hide='#73472e',linen='#fff1cc',navy='#152f58';
   const part=(parent,geo,color,x,y,z,w,h,d,angle=0)=>skinPart(parent,geo,color,x,y,z,w,h,d,0,0,angle);
   const box=(parent,...args)=>part(parent,unitBox,...args);
-  part(torso,trouserGeo,navy,0,.865,0,.257,.32,.184);
-  part(torso,trouserGeo,gold,0,.718,0,.265,.035,.19);
-  part(torso,trouserGeo,hide,0,1.01,0,.241,.083,.18);
-  box(torso,gold,0,1.01,.161,.084,.063,.029);
-  const capColor={baker:linen,herbalist:'#497149',weaver:'#8d4046',scribe:'#3d3058'}[spec.trade]||spec.coat;
-  part(head,trouserGeo,capColor,0,.15,0,.17,.12,.166,.12);
-  if(spec.trade==='baker')part(head,unitBall,linen,0,.22,-.02,.19,.115,.165);
-  if(spec.trade==='courier'||spec.trade==='scribe'){
-   part(head,unitBall,linen,-.153,.247,.015,.031,.145,.022,.52);
-   part(head,unitBall,gold,-.105,.151,.116,.038,.038,.028);
+  const apron=spec.trade==='baker',leather=spec.tool==='hammer';
+  const trim=spec.style%2?spec.scarf:gold;
+  const longCoat=spec.trade==='weaver'||spec.trade==='lamplighter'||spec.long;
+  if(longCoat){
+   part(torso,trouserGeo,jacket,0,.786,0,.254,.36,.176);
+   part(torso,trouserGeo,trim,0,.627,0,.253,.023,.18);
   }
-  if(spec.trade==='lamplighter'||spec.trade==='scribe'){
-   part(head,unitBall,spec.hair,0,-.11,.07,.129,.144,.103);
-   part(head,unitBall,spec.hair,0,-.064,.158,.095,.027,.025);
+  part(torso,trouserGeo,hide,0,.969,0,.229,.072,.169);
+  box(torso,trim,0,.969,.166,.074,.05,.024);
+  if(apron&&!leather){
+   part(head,trouserGeo,linen,0,.149,0,.16,.104,.158);
+   for(let j=-1;j<=1;j++)part(head,unitBall,linen,j*.093,.206,-.012,.094,j?.092:.119,.145);
+  }else if(spec.trade==='courier'||spec.tool==='pigeon'){
+   part(head,unitBall,jacket,0,.137,-.017,.175,.094,.163,-.14);
+   part(head,unitBall,hide,0,.089,.111,.135,.015,.091);
+   part(head,unitBall,trim,-.082,.141,.129,.025,.025,.018);
+  }else if(spec.trade==='lamplighter'){
+   part(head,trouserGeo,navy,0,.152,0,.149,.143,.148);
+   part(head,unitBall,navy,0,.091,0,.214,.018,.189);
+   part(head,trouserGeo,trim,0,.119,0,.148,.027,.146);
+  }else if(spec.trade==='weaver'||spec.trade==='herbalist'){
+   part(head,unitBall,spec.scarf,0,.113,-.035,.152,.099,.149,.2);
+   part(head,unitBall,jacket,-.116,.065,-.127,.075,.075,.06);
+  }else if(!leather&&spec.style%2){
+   part(head,unitBall,jacket,.025,.152,-.019,.194,.079,.159,.24);
+   part(head,unitBall,trim,.04,.235,-.03,.024,.027,.025);
   }
-  for(const side of [-1,1]){
-   part(torso,unitBall,navy,side*.215,1.328,0,.134,.105,.162);
-   part(torso,unitBall,gold,side*.219,1.302,0,.14,.051,.169);
+  if(leather||['Фома','Федот','Савва','Яков','Лев'].includes(spec.name)){
+   part(head,unitBall,hair,0,-.107,.069,.128,leather?.102:.136,.095);
+   for(const s of [-1,1])part(head,unitBall,hair,s*.044,-.048,.153,.059,.022,.017,-s*.19);
   }
-  part(head,trouserGeo,gold,0,.106,0,.176,.029,.171,.12);
+  if(leather){
+   box(torso,hide,0,.965,.167,.32,.49,.034);
+   for(const s of [-1,1])box(torso,hide,.114*s,1.226,.141,.041,.158,.024,-s*.21);
+  }
   for(const [i,arm] of arms.entries()){
-   part(arm,trouserGeo,gold,i?.026:-.026,-.365,.037,.083,.049,.081);
+   part(arm,trouserGeo,trim,i?.026:-.026,-.365,.037,.071,.04,.073);
    part(legs[i].knee,trouserGeo,hide,0,-.24,0,.09,.19,.09);
   }
   const grip=pivot(arms[1],.085,-.414,.062);
   spec.grip=grip;
   switch(spec.tool||spec.trade){
+   case 'pigeon':
+    part(grip,unitBall,'#dbe1e6',0,.085,.052,.082,.093,.149);
+    for(const s of [-1,1])part(grip,unitBall,'#8396ab',s*.065,.096,.065,.028,.062,.141);
+    part(grip,unitBall,'#497674',0,.157,-.032,.063,.078,.062);
+    part(grip,unitBall,'#899aad',0,.215,-.045,.065,.064,.067);
+    for(const s of [-1,1])part(grip,unitBall,'#252128',s*.055,.224,-.071,.011,.012,.012);
+    box(grip,'#d9a153',0,.203,-.119,.031,.023,.05);
+    box(grip,'#617285',0,.09,.204,.093,.029,.123);break;
    case 'hammer':
     box(grip,hide,0,.09,0,.06,.47,.06);box(grip,'#758da4',0,.324,0,.19,.16,.34);
     box(grip,gold,0,.324,0,.20,.17,.06);break;
@@ -21431,21 +21749,47 @@ function makeWalker(spec,index){
     break;
   }
  }
- softShadow(group,.78,.67,spec.trade?.061:.135);
+ const shadow=softShadow(group,.78,.67,(spec.street||spec.trade)?.064:.135);
  const [a,b]=spec.route;
  const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
- const actor={...spec,group,torso,head,arms,legs,length,distance:length*spec.start,sign:1,phase:index*1.83,pause:0};
+ const actor={...spec,group,shadow,waist,torso,head,arms,legs,length,distance:length*spec.start,sign:1,phase:index*1.83,pause:0};
  group.position.set(a[0],.057,a[1]);group.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);return actor
 }
 const citizenSpecs=[
- {route:[[-134,-6.78],[-75.8,-6.78]],start:.36,speed:1.04,scale:1.08,coat:'#706451',pants:'#465259',skin:'#c99473',hair:'#776554',cap:'#706656',scarf:'#c1a079',bag:true},
- {route:[[-101.1,9.11],[-80.0,9.11]],start:.28,speed:.79,scale:1.02,coat:'#965e53',pants:'#474948',skin:'#caa181',hair:'#b8aca0',scarf:'#92a2a0',long:true},
- {route:[[-58.2,-5.11],[-36.5,-5.11]],start:.27,speed:.95,scale:1.05,coat:'#58706b',pants:'#544c4a',skin:'#a57456',hair:'#4a3d33',scarf:'#ba935d',bag:true},
+ {route:[[-129,-6.15],[-110,-6.15]],start:.36,speed:1.04,scale:1.08,coat:'#706451',pants:'#465259',skin:'#c99473',hair:'#776554',cap:'#706656',scarf:'#c1a079',bag:true},
+ {route:[[-82,6.9],[-67,6.9]],start:.28,speed:.79,scale:1.02,coat:'#965e53',pants:'#474948',skin:'#caa181',hair:'#b8aca0',scarf:'#92a2a0',long:true},
+ {route:[[-49,-5.63],[-42,-5.63]],start:.27,speed:.95,scale:1.05,coat:'#58706b',pants:'#544c4a',skin:'#a57456',hair:'#4a3d33',scarf:'#ba935d',bag:true},
  {route:[avenueLength-73,avenueLength-27].map(m=>{const p=sidewalkAt(m,1);return [p.x,p.z]}),start:.56,speed:.86,scale:1.08,coat:'#75768a',pants:'#475058',skin:'#d3a487',hair:'#664d3c',scarf:'#bfafa1',long:true},
- {route:[[-123.8,39.58],[-90.2,39.58]],start:.21,speed:1.13,scale:1.11,coat:'#667383',pants:'#50575a',skin:'#c79a7b',hair:'#5e4639',cap:'#464f56',scarf:'#a8a594'},
- {route:[[-45,68.9],[-12,68.9]],start:.45,speed:.78,scale:1.03,coat:'#a59268',pants:'#5b5751',skin:'#b68567',hair:'#504439',scarf:'#965c54',long:true}
+ {route:[[-145,14],[-125,14]],start:.21,speed:1.13,scale:1.11,coat:'#667383',pants:'#50575a',skin:'#c79a7b',hair:'#5e4639',cap:'#464f56',scarf:'#a8a594'},
+ {route:[[13,57.8],[22,59.9]],start:.45,speed:.78,scale:1.03,coat:'#a59268',pants:'#5b5751',skin:'#b68567',hair:'#504439',scarf:'#965c54',long:true}
 ];
-const citizens=citizenSpecs.map(makeWalker);
+const citizens=citizenSpecs.map(makeStreetWalker);
+// Two conversations on the sloping cinema forecourt, plus a passer-by
+// along Lenin. These are scenery, so they don't acquire quest actions.
+const kosmosLocals=[
+ [-3.4,2.7,'#785653',1],[-2.58,2.86,'#b19055',2],
+ [1.25,4.4,'#52666c',4],[2.25,4.45,'#856955',3],
+ [0,0,'#6a7074',0]
+].map(([u,v,coat,style],i)=>{
+ const point=(m,n)=>{const p=i===4?plot(m,n):forecourtSite(m,n);return [p.x,p.z]};
+ const route=i===4?[point(85.85,-3.13),point(88.8,-3.13)]:[point(u,v),point(u+(i%2?-1:1),v+.14)];
+ const c=makeStreetWalker({...citizenSpecs[style],coat,child:i===1,route,start:i===4?.32:0,speed:.66},61+i);
+ if(i!==4)c.group.position.y=kosmosPavingHeight(v)-.056*c.scale;
+ return c
+});
+function animateKosmos(dt){
+ if(Math.hypot(hero.position.x-kosmosPlazaSite.x,hero.position.z-kosmosPlazaSite.z)>43)return;
+ for(const [i,c] of kosmosLocals.entries()){
+  if(i===4){updateWalker(c,dt);continue}
+  c.phase+=dt;
+  const t=c.phase,gesture=Math.max(0,Math.sin(t*1.48));
+  c.head.rotation.set((i===1?-.22:i===0?.19:0)+.088*Math.sin(3*t),.21*Math.sin(t*.86),0);
+  c.waist.rotation.z=.035*Math.sin(t*1.2);
+  c.arms[i%2].rotation.x=-.19-.89*gesture;
+  c.arms[1-i%2].rotation.x=-.14+.09*Math.sin(t);
+ }
+ dirty=true;
+}
 // Keep the full population as lightweight routes. Only nearby residents need skeletons.
 const guildRoutes=[];
 for(const u of [6.15,13.8]){
@@ -21521,7 +21865,7 @@ for(const roads of [civicRoads,marketSideRoads,stationRoads,museumDistrictRoads]
  }
 }
 const guildPool=['baker','scribe','weaver','herbalist','lamplighter','courier'].map((trade,i)=>{
- const actor=makeWalker({...citizenSpecs[i],trade,bag:false,cap:null,scale:.94+i*.023,
+ const actor=makeStreetWalker({...citizenSpecs[i],trade,bag:false,cap:null,scale:.94+i*.023,
   coat:['#245697','#22477e','#386ca6','#154e76','#274586','#31649a'][i],scarf:'#efbd50'},i+70);
  actor.group.visible=false;actor.group.position.set(0,-500,0);
  return actor;
@@ -21553,7 +21897,7 @@ for(const [i,n] of townsfolk.entries()){
  const path=guildRoutes.find(q=>Math.hypot(n.at[0]-q.x,n.at[1]-q.z)<.16);
  if(!path)continue;
  const style={baker:1,weaver:3,scribe:0,herbalist:5,lamplighter:4,courier:2}[n.trade];
- const c=makeWalker({...citizenSpecs[style],trade:n.trade,coat:n.coat,cap:null,bag:false,scarf:'#e4ae61',
+ const c=makeStreetWalker({...citizenSpecs[style],name:n.name,trade:n.trade,coat:n.coat,cap:null,bag:false,scarf:'#e4ae61',
   route:path.route,start:.47,scale:.98+i*.013,speed:.69+i*.036},100+i);
  c.group.position.set(0,-500,0);c.group.visible=false;
  c.neighbour=n;c.name=n.name;c.role=n.role;n.actor=c;n.path=path;path.resident=c;guildPool.push(c);
@@ -21601,7 +21945,7 @@ for(const [i,job] of streetJobs.entries()){
   if(!path||path.resident)throw Error('Маршрут занят или отсутствует: '+job.area);
   const style=(2*i+k)%citizenSpecs.length;
   const tool={balls:'ball',cases:k?'case':null,ducks:k?null:'grain',lights:k?'glass':null}[job.id];
-  const c=makeWalker({...citizenSpecs[style],trade,tool,coat,cap:null,bag:k===1&&i%2===0,
+  const c=makeStreetWalker({...citizenSpecs[style],name,trade,tool,coat,cap:null,bag:k===1&&i%2===0,
    scarf:k?'#efd98b':'#9dbbc8',route:path.route,start:.4+.18*k,scale:.94+.026*style,speed:.76+.05*style},150+2*i+k);
   c.group.position.set(0,-500,0);c.group.visible=false;
   c.job=job;c.name=name;c.role=role;c.partner=!!k;
@@ -21615,82 +21959,119 @@ for(const [i,job] of streetJobs.entries()){
 const sagas=[
  {title:'Голос площади',prize:'shield',chapters:[
   {at:[-128,-12],name:'Федот',role:'звонарь',trade:'lamplighter',area:'Площадь Химиков',title:'Треснувший звон',item:'Осколок колокола',
-   words:'Вчера ударил к вечерне, а колокол раскололся. У меня три осколка с разными клеймами. Мастер ставил знак Нежеголи — две волны под звездой.',
+   intro:'Закрой глаза и послушай. Тихо, да? Обычно в этот час с дальнего конца площади мне уже отвечал малый колокол. Кузнец берётся его спасти, если узнаем, кто отливал бронзу.',
+   words:'Вчера к вечерне колокол раскололся. У меня три осколка с разными клеймами. Мастер ставил знак Нежеголи — две волны под звездой.',
    task:'Найди клеймо литейщика',choices:['Лев и корона','Звезда над волнами','Две скрещённые стрелы'],answer:1,miss:'Поищи на металле воду и звезду.',result:'Верно! За площадью у горна работает Гордей. Покажи ему осколок.'},
   {at:[-160,-7.5],name:'Гордей',role:'кузнец',trade:'baker',tool:'hammer',area:'Московская',title:'Пока горячо',item:'Бронзовый язык',
+   intro:'Видишь эту бороздку? Отец оставлял такую на всём, что выходило из нашей кузницы. Я ещё мальчишкой таскал ему уголь к этому горну.',
    words:'Знаю этот металл. Из осколка выйдет язык для малого колокола. Я держу клещи, ты бей по раскалённой полосе.',
    task:'Трижды попади в золотую зону',game:'forge',result:'Чистая работа. Проверь два пробных колокола у дороги и отнеси язык Авдотье.'},
   {at:[-181,-10],name:'Авдотья',role:'звонарь',trade:'weaver',area:'Московская',title:'Перезвон',game:'melody',
+   intro:'Когда мы с братом терялись на ярмарке, мама выбивала ложкой четыре ноты. Мы прибегали на третий удар. Научишься, Рыжик?',
    words:'Большой колокол уцелел, а малый мы с тобой спасли. Осталось проверить, узнают ли люди старый напев. Смотри, какие колокола я задену.',
    task:'Повтори четыре удара',sequence:[0,2,1,2],result:'Слышишь? Со дворов подпевают! Держи щит моего отца. Он защищал эту площадь.'}
  ]},
  {title:'Тайна синих рядов',prize:'cloak',chapters:[
   {at:[-263.12,43.91],name:'Рада',role:'красильщица',trade:'weaver',area:'Рынок',title:'Пропавший тюк',item:'Обрывок накладной',
+   intro:'Ты пониже ростом, загляни под прилавок. Пусто? А ведь я сама перевязала тюк синей лентой. Завтра ребята из второй школы идут в поход, а шить им пока не из чего.',
    words:'Пропал тюк сукна на школьные плащи. От возчика осталась записка. «Два свёртка по три локтя и один на пять». Которую накладную искать?',
    task:'Найди общую длину ткани',choices:['8 локтей','9 локтей','11 локтей'],answer:2,miss:'Два коротких свёртка вместе дают шесть локтей. Прибавь длинный.',result:'На обороте — печать школы № 2. Спроси у Пети, не видел ли он наш тюк.'},
   {at:[-287.85,73.18],name:'Петя',role:'ученик рисовальщика',trade:'scribe',area:'Школа № 2',title:'Цвета под дождём',item:'Рисунок телеги',
+   intro:'Тётя Рада послала? Я как раз рисовал лошадей у школы. Один возчик проехал так близко, что заляпал весь лист. На телеге болтались ленты его мастерской.',
    words:'Я зарисовал телегу, но дождь смыл краски. Запомни цвета лент, пока бумага ещё не размокла!',
    task:'Восстанови узор из пяти лент',game:'ribbons',sequence:[2,0,1,1,2],result:'Теперь видно герб мастерской. На дороге к рынку упали два тюка. Отыщи синий и покажи Софье.'},
   {at:[-276.18,46.21],name:'Софья',role:'портниха',trade:'weaver',area:'Синие ряды',title:'Лишний отрез',game:'cut',
+   intro:'Рада, поди, с ног сбилась. Я послала ей мальчишку с запиской, а он, видно, опять засмотрелся на голубей. Сукно уцелело.',
    words:'Мой возчик забрал тюк под навес, чтобы ткань не промокла. Я уже выкроила десять плащей. Помоги разрезать остаток по золотым меткам.',
    task:'Сделай три точных разреза',result:'Раде я всё объясню. А одиннадцатый плащ твой. В нём и против ветра легко бежать.'}
  ]},
  {title:'Огни Нежеголи',prize:'rune',chapters:[
   {at:[-232.38,-263.93],name:'Савва',role:'смотритель переправы',trade:'lamplighter',area:'У набережной',title:'Три огня',item:'Сигнальный фонарь',game:'beacons',
+   intro:'Слышишь, весло стучит о борт? Это отец с дальней излучины. В такой белой мгле он проскочит наш причал и налетит на сваи. Держи запасной фонарь.',
    words:'Лодка возвращается в тумане. Надо передать сигнал с берега. Следи за огнями и повтори их порядок, чтобы рыбак нашёл причал.',
    task:'Повтори сигнал переправы',sequence:[1,0,2,0],result:'Вижу ответ! Отнеси фонарь Олесе, она ждёт лодку выше по улице Ленина.'},
   {at:[-261.48,-281.44],name:'Олеся',role:'рыбачка',trade:'herbalist',area:'Ленина у реки',title:'Серебро в сетях',item:'Запертая шкатулка',game:'fish',
+   intro:'Как увидела ваши огни, сразу отлегло. А теперь лодку разворачивает боком. Под кормой натянулась сеть, я одна её не вытяну.',
    words:'Сеть зацепилась за что-то тяжёлое. Не тяни со всей силы. Подматывай, только когда леска провисает.',
    task:'Трижды подтяни сеть в золотой зоне',result:'Вот так улов! На шкатулке три рыбы. Метки для замка высечены на двух камнях по пути к Якову.'},
   {at:[-290.68,-298.84],name:'Яков',role:'хранитель ключей',trade:'scribe',area:'Сквер у храма',title:'Речная печать',game:'lock',
+   intro:'Вот так встреча. Дед потерял эту шкатулку весной, когда вода поднялась до самого крыльца. Говорил, что оставил на берегу ключ. А я, дурень, всё железку в траве искал.',
    words:'Этот замок мой дед делал. Ключ повернётся, если нажать на рыбок от самой маленькой до самой большой. Олеся наверняка тебе подсказала.',
    task:'Открой замок',sequence:[2,0,1],result:'Внутри речная руна. Вставь её в пряжку, и силы после заклинания вернутся быстрее.'}
  ]},
  {title:'Почта на крыльях',prize:'feather',chapters:[
   {at:[-50,6.336],name:'Тася',role:'почтальон',trade:'courier',area:'Московская',title:'Письмо без адреса',item:'Письмо на кальке',
-   words:'Голубь принёс конверт. Внутри приглашение на свадьбу, а от адреса осталось «Московская, д…». Володя живёт в девятом доме, Витя в пятом, Антон в седьмом. Кому несём?',
+   intro:'Потрогай конверт. Весь мокрый! Я нашла почтового голубя под водостоком. Жених просит брата привезти на свадьбу мамино кольцо, а дождь размыл номер дома.',
+   words:'От адреса осталось «Московская, д…». Номер был написан словами. Володя живёт в девятом доме, Витя в пятом, Антон в седьмом. Кому несём?',
    task:'Выбери адресата по первой букве номера дома',choices:['Вите','Антону','Володе'],answer:2,miss:'Прочти номер дома вслух. Он начинается с «д».',result:'Ага, девять! Только Володя с утра на работе. Спроси у Луки, он держит голубятню.'},
-  {at:[-26,-5.738],name:'Лука',role:'голубятник',trade:'herbalist',area:'Московская',title:'Потерянная стая',item:'Медное колечко',game:'switch',start:1,target:6,
-   words:'За почтарём увязались два молодых голубя. Чтобы вернуть их в клетку, открой два правых окошка. Защёлка двигает ещё и соседние створки.',
-   task:'Оставь открытыми среднее и правое окна',labels:['Левое','Среднее','Правое'],result:'Молодые дома. Володин беляк оставил кольцо. По дороге к нему загляни в две голубятни и запомни цвета перьев.'},
+  {at:[-26,-5.738],name:'Лука',role:'голубятник',trade:'herbalist',area:'Московская',title:'Потерянная стая',silver:2,item:'Медное колечко',game:'switch',start:1,target:6,
+   intro:'Тихо, Рыжик, не спугни! Слышишь, как скребутся над карнизом? Два птенца впервые вылетели за белым почтарём. Теперь боятся сесть. До темноты их надо завести под крышу.',
+   words:'Я сыплю зерно, ты берись за защёлки. За левым окном сидит кот, его надо закрыть. Два других открой для голубей. Каждая защёлка двигает ещё и соседние створки.',
+   task:'Оставь открытыми среднее и правое окна',labels:['Левое','Среднее','Правое'],result:'Один, второй… Оба дома! Вот тебе две серебряные монеты. Беляк обронил почтовое колечко. Отнеси его Володе. У двух голубятен по дороге осмотри перья и запомни их цвета по порядку.'},
   {at:[3,-5.48],name:'Володя',role:'переплётчик',trade:'scribe',area:'Московская',title:'Белый почтарь',game:'plumes',sequence:[1,2,0],
-   words:'Смотри, три хвоста за карнизом. Сперва позови двух птиц, чьи перья нашёл, в том же порядке. Потом позови моего белого.',
+   intro:'Так вот куда делся мой беляк! Я за ним на три крыши залез. Брат женится, а письмо от него всё это время было у вас. Поможешь снять посыльного?',
+   words:'На крыше ещё две птицы. Сперва позови двух птиц, чьи перья нашёл, в том же порядке. Потом позови моего белого.',
    task:'Позови голубей по цвету',result:'К свадьбе успею! Возьми маховое перо моего чемпиона. Берегу его с первого перелёта.'}
  ]},
  {title:'Кино на простыне',prize:'lens',chapters:[
   {at:[-166.682,-192.139],name:'Тимофей',role:'киномеханик',trade:'lamplighter',area:'Улица Ленина',title:'Сеанс во дворе',item:'Ручка проектора',game:'crank',
+   intro:'Вон, с третьего этажа уже стулья несут. Обещал детворе показать, как их дедушки в первый раз увидели кино. А тут у меня прямо на первой шутке всё заело.',
    words:'Сегодня во дворе крутим старую комедию. Экран уже натянули, а проектор дёргает плёнку. Поймай ровный ход, пока я затяну винт.',
    task:'Трижды поверни ручку в золотой зоне',result:'Идёт ровно! Забери ручку. Дальше по улице Надя чинит лампу.'},
   {at:[-174.852,-207.05],name:'Надя',role:'электрик',trade:'lamplighter',area:'Улица Ленина',title:'Два луча',item:'Пустая бобина',game:'switch',start:3,target:5,labels:['Красный','Зелёный','Синий'],
+   intro:'Держи ручку крепче. Вчера сюда залетел майский жук, я разбирала прожектор до последнего винтика и, кажется, перепутала пару проводов.',
    words:'В середине зелёный свет бьёт зрителям в глаза. Нужны только красный и синий. Каждый тумблер меняет свою лампу и соседние.',
    task:'Зажги крайние лампы, погаси среднюю',result:'Вот теперь можно смотреть. Две коробки с плёнкой остались у дороги. Собери их и запомни, что нарисовано на крышках.'},
   {at:[-203.373,-246.261],name:'Соня',role:'монтажёр',trade:'weaver',area:'Улица Ленина',title:'Кадры задом наперёд',game:'reel',sequence:[2,0,1],
+   intro:'Узнаёшь наш двор в кадре? Вот крыльцо, а вот бабушкин пёс Бублик. Плёнке сорок лет. Чуть перепутаем склейку, и сосиска сама запрыгнет обратно в кастрюлю.',
    words:'Пёс задел стол, и три куска плёнки разлетелись по двору. Сначала поставь кадры с крышек в порядке находки. В конце пусть появится виновник.',
    task:'Склей три кадра фильма',result:'Бублик опять утащил сосиску! Во дворе смеются даже те, кто видел фильм сто раз. Держи запасную линзу.'}
  ]},
  {title:'Последний пазик',prize:'wheel',chapters:[
   {at:[-564.128,60.75],name:'Лида',role:'кондуктор',trade:'courier',area:'За автовокзалом',title:'Лишний билет',item:'Талон на ремонт',
+   intro:'Подожди, Рыжик, придержи дверь. В конце маршрута я сдаю выручку по корешкам. Если неправильно посчитала, придётся будить диспетчера, а это последний рейс.',
    words:'С вокзала выехали двенадцать пассажиров. У рынка сошли пятеро, вошли трое. А у меня одиннадцать корешков. Сколько человек сейчас в салоне без нас с шофёром?',
    task:'Пересчитай пассажиров',choices:['Десять','Одиннадцать','Девять'],answer:0,miss:'Из двенадцати вычти пятерых и прибавь троих.',result:'Верно, один билет я пробила дважды. Отнеси талон Игорю. Наш пазик опять не заводится.'},
   {at:[-577.961,53.772],name:'Игорь',role:'автослесарь',trade:'baker',tool:'hammer',area:'За автовокзалом',title:'Заглох у остановки',item:'Ключ от капота',game:'pressure',
+   intro:'От Лиды? Вовремя. Слышишь, как шипит? Двери не держат воздух. Выпустить автобус так нельзя, на первом же повороте распахнёт створки.',
    words:'Стартер я починил, теперь проверим двери. На стенде две кнопки. Насос добавляет три деления, клапан стравливает два. Выведи стрелку на семёрку. За красную черту не заходи.',
    task:'Набери 7 делений из 8',result:'Слышишь мотор? Забери две канистры с обочины. Цветные метки на них подскажут Паше, как открыть багажник.'},
   {at:[-604.562,64.418],name:'Паша',role:'водитель ПАЗа',trade:'courier',area:'За автовокзалом',title:'Замок с секретом',game:'bus',sequence:[0,2,1],
+   intro:'Видишь вон ту бабушку с рассадой? Я её каждую весну вожу первым рейсом за город, а последним забираю обратно. Ну что, успеем до темноты?',
    words:'Этот замок мой напарник придумал. Нажми цвета канистр в порядке находки. Последней нажми кнопку цвета нашего белого автобуса.',
    task:'Открой багажник для канистр',result:'Всё на месте. Последний рейс сегодня уйдёт вовремя. На память тебе мой первый значок водителя.'}
  ]}
 ];
+function chapterPay(i,k){return sagas[i].chapters[k].silver??[4,6,6][k]}
+function silverText(n){return n+(n<5?' серебряные монеты':' серебряных монет')}
 guildWalk({x:-131.5,z:-12},{x:-124.5,z:-12});
 for(const [i,s] of sagas.entries())for(const [k,ch] of s.chapters.entries()){
  const path=guildRoutes.find(r=>Math.hypot(r.x-ch.at[0],r.z-ch.at[1])<.03);
  if(!path||path.resident)throw Error('Проверь маршрут: '+ch.name);
- const c=makeWalker({...citizenSpecs[(3*i+k)%6],route:path.route,bag:false,cap:null,trade:ch.trade,tool:ch.tool,
+ const c=makeStreetWalker({...citizenSpecs[(3*i+k)%6],route:path.route,bag:false,cap:null,name:ch.name,trade:ch.trade,tool:ch.name==='Лука'?'pigeon':ch.tool,
   coat:['#943d2c','#296081','#72495b','#267465','#5366a0','#994136','#295978','#587238','#705793','#406e87','#864b27','#514277','#895322','#3a627c','#993e57','#355c70','#754533','#395043'][i*3+k],
   scale:.99+.035*k,start:.5,speed:.7+.08*k},210+i*3+k);
  c.story={i,k};c.name=ch.name;c.role=ch.role;ch.actor=c;
  c.group.position.set(0,-500,0);c.group.visible=false;path.resident=c;guildPool.push(c);
 }
 
+// Trim the street ends without moving map pins or reassigning actors.
+for(const q of guildRoutes){
+ const span={Ян:[.13,1],Володя:[.23,.77],Савва:[.13,1]}[q.resident?.name];
+ if(!span)continue;
+ const [a,b]=q.route;
+ q.resident.route=q.route=span.map(t=>[T.MathUtils.lerp(a[0],b[0],t),T.MathUtils.lerp(a[1],b[1],t)]);
+}
+const trafficStreets=[...civicRoads,...marketSideRoads,...stationRoads,...museumDistrictRoads]
+ .filter(r=>r.surface!=='pavers'&&r.surface!=='trail');
+function crossesTraffic(x,z){
+ if(v34Streets.driveAt(x,z))return true;
+ if(nearAvenue(x,z,5)&&v34Streets.groundAt(x,z)===null){
+  const q=routeStation(x,z,leninPavedRoute);
+  if(q.dist<leninRoadHalf*leninProfileFactor(q.station))return true;
+ }
+ return trafficStreets.some(r=>inRailBounds(r,x,z)&&townLineGap(x,z,r.route)<r.width*(r.widthAt?.(x,z)??1));
+}
 let guildDelay=0;
 const nearbyGuild=[];
 function updateGuild(dt){
@@ -21718,7 +22099,7 @@ function updateGuild(dt){
   while(q.checked<=70){
    if(!budget--)return;
    const t=q.checked/70,px=a[0]+(b[0]-a[0])*t,pz=a[1]+(b[1]-a[1])*t;
-   if(!walkable(px,pz)||around(px,pz).some(o=>insideFootprint(o,px,pz,.42))){q.blocked=true;break}
+   if(!walkable(px,pz)||(!q.resident&&crossesTraffic(px,pz))||around(px,pz).some(o=>insideFootprint(o,px,pz,.42))){q.blocked=true;break}
    const y=parkGround(px,pz);
    if(!Number.isFinite(y)||q.checked&&Math.abs(q.lastY-y)>.07){q.blocked=true;break}
    (q.heights??=[]).push(y);q.lastY=y;q.checked++;
@@ -21733,17 +22114,17 @@ const audience=[
  [-3.05,2.78,0,1.04],[-1.7,3.78,1,.99],[.10,4.64,2,1.08],[2.93,3.15,3,1.04],[3.93,4.47,4,1.10],[-2.48,5.45,5,.88],[1.49,5.66,0,1.01]
 ].map(([dx,dz,style,scale],i)=>{
  const x=bardSpot.x+dx,z=bardSpot.z+dz;
- const actor=makeWalker({...citizenSpecs[style],route:[[x,z],[bardSpot.x,bardSpot.z]],start:0,scale},i+9);
- actor.group.rotation.y=Math.atan2(-dx,-dz);return actor
+ const actor=makeStreetWalker({...citizenSpecs[style],route:[[x,z],[bardSpot.x,bardSpot.z]],start:0,scale},i+9);
+ actor.group.position.y=.08-.056*actor.scale;actor.group.rotation.y=Math.atan2(-dx,-dz);return actor
 });
 // Leave a gap between the two rows for someone walking up to the microphone.
 const concertAudience=[[-1.28,1.08],[1.33,1.30],[-2.13,2.52],[2.46,2.29],[-1.53,3.98],[1.87,4.35],[-2.84,4.41]];
 const dominoPlayers=[-1,1].map((side,i)=>{
  const {x,z}=dominoCourt,sx=x+side*1.17,sz=z+(i?.19:-.21);
- const actor=makeWalker({...citizenSpecs[i?1:0],route:[[sx,sz],[x,z]],start:0,scale:1.04,bag:false,
+ const actor=makeWalker({...citizenSpecs[i?1:0],route:[[sx,sz],[x,z]],start:0,scale:.79,bag:false,
   coat:i?'#92745d':'#526f72',hair:i?'#aaa298':'#776e64',scarf:i?'#b6a481':'#84938b',cap:i?null:'#5c6256'},18+i);
  // Feet remain on the ground while the seated hips rest on the bench.
- actor.group.position.y=-.29;actor.group.rotation.y=-side*Math.PI/2;
+ actor.group.position.y=.565-.797*actor.scale;actor.group.rotation.y=-side*Math.PI/2;
  for(const {hip,knee} of actor.legs){hip.rotation.x=-1.35;knee.rotation.x=1.36}
  for(const arm of actor.arms)arm.rotation.x=-.60;
  return actor
@@ -21818,14 +22199,15 @@ function animateBaker(dt){
  for(const [i,arm] of a.arms.entries())arm.rotation.set(-1.11-.24*knead,0,i?-.17:.17);
 }
 
-const dogKeeper=makeWalker({...citizenSpecs[1],coat:'#778e88',pants:'#555d59',skin:'#c79c7c',hair:'#806956',scarf:'#cea575',bag:true,scale:1.07,
+const dogKeeper=makeStreetWalker({...citizenSpecs[1],coat:'#778e88',pants:'#555d59',skin:'#c79c7c',hair:'#806956',scarf:'#cea575',bag:true,scale:1.07,
  route:[[dogMeadow.x,dogMeadow.z],[dogHome.x,dogHome.z]],start:0},58);
+dogKeeper.group.position.y=meadowGround(dogMeadow.x,dogMeadow.z)-.056*dogKeeper.scale;
 skinPart(dogKeeper.head,unitBall,'#8c7663',0,.078,-.121,.09,.093,.09);
 
 function animateAudience(dt){
  for(const [i,a] of audience.entries()){
   a.phase+=dt;const time=a.phase,applause=i%3===0||Math.sin(time*.68+i)>.13;
-  a.head.rotation.x=.055*Math.sin(time*(1.7+i*.065));a.torso.rotation.z=.024*Math.sin(time*1.41+i);
+  a.head.rotation.x=.055*Math.sin(time*(1.7+i*.065));a.waist.rotation.z=.024*Math.sin(time*1.41+i);
   for(let k=0;k<2;k++){const side=k?1:-1;
    if(applause){const beat=(1+Math.cos(time*(5.4+i*.13)))/2;
     a.arms[k].rotation.set(-.98+.11*beat,-side*.50,-side*(.36+.35*beat))}
@@ -21834,6 +22216,17 @@ function animateAudience(dt){
  }dirty=true
 }
 
+// The square is drawn above the generic lawn. Account for the lowest
+// shoe during a stride, including knee flex and the rounded toe.
+function groundWalker(c,y){
+ let sole=Infinity;
+ for(const {hip,knee} of c.legs){
+  const a=hip.rotation.x,b=a+knee.rotation.x,cs=Math.cos(b),sn=Math.sin(b);
+  sole=Math.min(sole,.797-.355*Math.cos(a)-.004*Math.sin(a)-.324*cs-.051*sn-Math.hypot(.062*cs,.127*sn));
+ }
+ c.group.position.y=y-sole*c.scale;
+ c.shadow.position.y=sole+.009;
+}
 function updateWalker(c,dt){
  const talking=c.actionGreeting>performance.now();
  const [a,b]=c.route,p=c.group.position,near=Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<1.02;
@@ -21851,32 +22244,39 @@ function updateWalker(c,dt){
  else if(!near){speed=c.speed;c.distance+=c.sign*speed*dt;
   if(c.distance>=c.length||c.distance<=0){c.distance=clamp(c.distance,0,c.length);c.sign*=-1;c.pause=c.trade?2.8+1.6*Math.abs(Math.sin(c.phase)):1.4;speed=0}}
  const t=c.distance/c.length;p.x=a[0]+(b[0]-a[0])*t;p.z=a[1]+(b[1]-a[1])*t;
+ let ground;
  if(c.trade){
   const u=t*70,i=Math.min(69,Math.floor(u)),h=c.path.heights;
-  p.y=T.MathUtils.lerp(h[i],h[i+1],u-i)-.056*c.scale;
- }
+  ground=T.MathUtils.lerp(h[i],h[i+1],u-i);
+ }else ground=parkGround(p.x,p.z);
+ if(p.x>-147&&p.x<-99&&p.z<-4.5&&p.z>-31)ground=Math.max(.08,ground);
  const offDuty=(c.neighbour||c.job)&&isEvening&&c.trade!=='lamplighter';
  const work=!!c.trade&&c.pause>.25&&!near&&!offDuty;
  const yaw=talking||near?Math.atan2(hero.position.x-p.x,hero.position.z-p.z):
    Math.atan2((b[0]-a[0])*c.sign,(b[1]-a[1])*c.sign)+(work?.84*c.sign:0),current=c.group.rotation.y;
  c.group.rotation.y+=Math.atan2(Math.sin(yaw-current),Math.cos(yaw-current))*(1-Math.exp(-dt*4.8));
- c.phase+=dt*(speed?speed*5.4:1.7);const stride=speed?Math.sin(c.phase):0;
- c.torso.position.y=.017*Math.abs(stride);const gaze=Math.atan2(hero.position.x-p.x,hero.position.z-p.z)-c.group.rotation.y;
+ c.phase+=dt*(speed?speed*5.55/c.scale:1.7);
+ c.motion=T.MathUtils.lerp(c.motion||0,speed?1:0,1-Math.exp(-dt*12));
+ const stride=c.motion*Math.sin(c.phase);
+ c.waist.position.y=.797+.004*Math.sin(c.phase*2);const gaze=Math.atan2(hero.position.x-p.x,hero.position.z-p.z)-c.group.rotation.y;
  const look=near?clamp(Math.atan2(Math.sin(gaze),Math.cos(gaze)),-.84,.84):
   (speed?.12:.42)*Math.sin(c.phase*.57);
  const ease=1-Math.exp(-dt*5);
  c.head.rotation.y+=(look-c.head.rotation.y)*ease;
- c.head.rotation.x+=((near?.13:.028)*Math.sin(c.phase*1.86)-c.head.rotation.x)*ease;
- c.torso.rotation.z=.023*stride;
+ if(!work)c.head.rotation.x+=((near?.13:.028)*Math.sin(c.phase*1.86)-c.head.rotation.x)*ease;
+ c.waist.rotation.z=.023*stride;
  for(let i=0;i<2;i++){const s=i?1:-1,gait=s*stride;
-  c.legs[i].hip.rotation.x=.34*gait;c.legs[i].knee.rotation.x=.37*Math.max(0,-gait);
+  const flex=.53*c.motion*Math.max(0,-s*Math.cos(c.phase));
+  c.legs[i].hip.rotation.x=.419*gait-.5*flex;c.legs[i].knee.rotation.x=flex;
   const arm=c.arms[i],wave=Math.sin(c.phase*3),carrying=i&&c.grip;
   let lift=carrying?.36+.09*gait:.29*gait+.055,spread=s*.037;
   if(talking&&!i){lift=1.74+.18*wave;spread=-.49+.15*wave}
   else if(work){
    switch(c.trade){
     case 'lamplighter':lift=i?(isEvening?2.45:1.55)+.09*wave:.25;break;
-    case 'herbalist':lift=i?1.12:.87+.17*wave;spread=-s*.32;break;
+    case 'herbalist':
+     lift=c.tool==='pigeon'?(i?1.24:1.16+.05*wave):i?1.12:.87+.17*wave;
+     spread=-s*(c.tool==='pigeon'?.47:.32);break;
     case 'weaver':lift=1.12+s*.12*wave;spread=-s*.43;break;
     case 'baker':lift=i?1.08:.77+.15*wave;spread=-s*.27;break;
     case 'courier':lift=i?1.25:.72+.18*wave;spread=-s*.27;break;
@@ -21886,9 +22286,14 @@ function updateWalker(c,dt){
   arm.rotation.x+=(-lift-arm.rotation.x)*ease;
   arm.rotation.z+=(spread-arm.rotation.z)*ease;
  }
- if(c.grip)c.grip.rotation.x=-c.arms[1].rotation.x;
- c.torso.rotation.x+=((work&&c.trade==='herbalist'?.31:0)-c.torso.rotation.x)*ease;
- if(work)c.head.rotation.x=c.trade==='lamplighter'&&isEvening?-.36:.29+.046*Math.sin(c.phase*3);
+ const bend=work&&c.trade==='herbalist'?.215+.026*Math.sin(c.phase*1.4):0;
+ c.waist.rotation.x+=(bend-c.waist.rotation.x)*ease;
+ if(c.grip)c.grip.rotation.x=-c.arms[1].rotation.x-c.waist.rotation.x;
+ if(work){
+  const nod=c.trade==='lamplighter'&&isEvening?-.36:.29+.046*Math.sin(c.phase*3);
+  c.head.rotation.x+=(nod-c.head.rotation.x)*ease;
+ }
+ groundWalker(c,ground);
  if(offDuty&&!talking&&!speed){
   c.head.rotation.y=.36*Math.sin(c.phase*.5);
   if(c.neighbour?.id==='vera'){
@@ -22264,7 +22669,7 @@ function localPerson(actor,x,z,base,yaw){
  for(const [i,arm] of actor.arms.entries())arm.rotation.set(-.70,0,i?.11:-.11)
 }
 const waitingPeople=busStops.map((s,i)=>{
- const a=makeWalker({...citizenSpecs[(i+1)%citizenSpecs.length],route:[[s.landing.x,s.landing.z],[s.landing.x+1,s.landing.z]],start:0},40+i);
+ const a=makeStreetWalker({...citizenSpecs[(i+1)%citizenSpecs.length],route:[[s.landing.x,s.landing.z],[s.landing.x+1,s.landing.z]],start:0},40+i);
  return {actor:a,station:i,state:'wait',journeys:0}
 });
 const pazDriver=makeWalker({...citizenSpecs[0],coat:'#5a686a',scarf:'#778481',bag:false,
@@ -22279,9 +22684,12 @@ function curbPoint(s,i){
 function commuterPose(p,i){
  const a=p.actor,s=busStops[p.station],time=12-paz.dwell,here=paz.current===p.station&&paz.dwell>0;
  const exiting=p.state==='getOff',entering=p.state==='getOn';
- if(p.state==='ride'){localPerson(a,.65,-2.74+i*.82,.50,0);return}
+ if(p.state==='ride'){
+  localPerson(a,.65,-2.74+i*.82,.50+.797*(1-a.scale),0);return
+ }
  const idle=curbPoint(s,i),atDoor=paz.coach.localToWorld(V(-1.29,.06,paz.doorCenter));
  const t=entering?T.MathUtils.smoothstep(time,2.1,4.9):exiting?1-T.MathUtils.smoothstep(time,.8,2.85):0;
+ idle.y=parkGround(idle.x,idle.z)-.056*a.scale;
  if(!here||p.state==='wait'){a.group.position.copy(idle);a.group.rotation.y=s.dir>0?Math.PI:0}
  else{
   const tt=Math.min(1,t*1.23),step=Math.max(0,(t-.81)/.19);
@@ -22406,7 +22814,7 @@ const squareRigParts=(()=>{
 })();
 function makeMinstrel(){
  const root=pivot(actorRoot,bardSpot.x,.081,bardSpot.z);
- root.rotation.y=-.18;root.scale.setScalar(1.16);
+ root.rotation.y=-.18;root.scale.setScalar(heroScale);
  const torso=pivot(root),head=pivot(torso,0,1.584,-.005),hat=pivot(head,0,.105,0);
  const violet='#674467',wine='#813756',dark='#47344c',velvet='#953e62',gold='#d1a355';
  const linen='#ead5b5',skin='#d5a480',hair='#714d36',leather='#5e4839';
@@ -22633,11 +23041,11 @@ function setSquarePerformance(evening){
  // Instanced limbs use world matrices, whereas the instruments also have ordinary child meshes.
  for(const [actor,active] of [[minstrel,!evening],[yuriHoy,evening]]){
   actor.root.visible=active;
-  actor.root.scale.setScalar(active?1.16:0);
+  actor.root.scale.setScalar(active?heroScale:0);
  }
  for(const [i,listener] of audience.entries()){
   const [x,z]=evening?concertAudience[i]:[listener.route[0][0]-bardSpot.x,listener.route[0][1]-bardSpot.z];
-  listener.group.position.set(bardSpot.x+x,listener.group.position.y,bardSpot.z+z);
+  listener.group.position.set(bardSpot.x+x,.08-.056*listener.scale,bardSpot.z+z);
   listener.group.rotation.y=Math.atan2(-x,-z);
  }
  ++bardSession;bardPending=false;bardBlocked=false;bardPrimed=false;
@@ -22675,8 +23083,8 @@ function neighbourWalks(){
   // Stop indices below address these centre lines in world space.
   [[-119.3,-13.6],[-118.1,-13.6],[-118.3,-8.6],[-121,-7.3],[-126.4,-7.1],[-130.2,-6.8],[-130,-18.3],[-125,-22],[-124.2,-26.1],[-122.8,-26.1]],
   [yard(15.6,3.35),yard(14.35,3.4),yard(12.4,2.1),yard(8,2.1),yard(4.8,2.1),yard(2.35,2.1)],
-  [...icebergWalk.slice().reverse(),[-106.2,-92.5],[-107.3,-92.1]],
-  [...groceryPath.slice().reverse(),[-508,-385.5],[-507,-385.5]],
+  [...icebergWalk.slice(3).reverse(),...yardPaths[5].slice().reverse(),...yardPaths[2]],
+  [...groceryPath.slice().reverse(),[-508.6,-385.11],[-507.5,-384.9]],
   [cafe(0,1.05),[-47.7,-5.05],...[-51.65,-53,-56,-59,-62,-65,-68,-71,-72.6].map(x=>{const p=moscowV33.profile(x);return [x,(p.innerNorth+p.outerNorth)/2]})]
  ];
 }
@@ -22692,7 +23100,7 @@ const neighbourhood=(()=>{
   {id:'yard',names:['Нина','Степан'],coats:['#486947','#996340'],job:'уход за клумбами',errand:'за водой к подъезду',stop:2,meet:0,
    work:['Что посадим под окном?','У меня ещё бархатцы остались.'],shop:['Захвати вторую лейку.','Сейчас, только кран закрою.'],
    night:['У тебя ещё остались семена?','Приберегла целый кулёк.'],action:'Посадить бархатцы',answer:'Смотри, как похорошел наш двор!'},
-  {id:'school',names:['Витя','Соня'],coats:['#7974a6','#a45745'],job:'урок рисования у школы № 4',errand:'за бумагой в «Айсберг»',stop:0,meet:5,
+  {id:'school',names:['Витя','Соня'],coats:['#7974a6','#a45745'],job:'урок рисования у школы № 4',errand:'за бумагой в «Айсберг»',stop:0,meet:6,
    work:['Нарисуешь мне самолёт?','А я тебе настоящий сложу!'],shop:['Альбом взял?','И карандаш. Синий, как твой.'],
    night:['Чей дальше улетит?','Только давай по ветру!'],action:'Запустить самолётик',answer:'По ветру, Рыжик!'},
   {id:'grocer',names:['Антон','Варя'],coats:['#526381','#8b4960'],job:'разбор яблок на Ленина',errand:'за покупками в «Айсберг»',stop:0,meet:2,
@@ -22717,7 +23125,7 @@ const neighbourhood=(()=>{
   }
   const end=marks.at(-1),meeting=marks[s.meet],shop=marks[s.stop];
   const pair=s.names.map((name,k)=>{
-   const c=makeWalker({...citizenSpecs[(i*2+k)%6],name,route:route.slice(0,2),start:0,scale:.88+.054*((i+2*k)%4),
+   const c=makeStreetWalker({...citizenSpecs[(i*2+k)%6],name,route:route.slice(0,2),start:0,scale:.88+.054*((i+2*k)%4),
     coat:s.coats[k],bag:false,scarf:k?'#cc933b':'#f3d9a0',cap:k?'#554034':null},132+i*2+k);
    const hand=pivot(c.arms[1],.035,-.44,.05);
    const prop=pivot(hand),bag=pivot(hand);
@@ -22819,12 +23227,13 @@ const neighbourhood=(()=>{
  }
  function pose(g,k,p,other,dt){
   const c=g.pair[k],pos=c.group.position,walking=!g.ready&&!g.hold;
-  pos.set(p.x,parkGround(p.x,p.z)-.056*c.scale,p.z);
+  pos.set(p.x,0,p.z);
   const target=g.hold?hero.position:other;
   const angle=walking?p.angle+(g.speed<0?Math.PI:0):Math.atan2(target.x-p.x,target.z-p.z);
   const turn=angle-c.group.rotation.y;
   c.group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*7));
-  const beat=elapsed*5.8+k*Math.PI,step=walking?Math.sin(beat):0;
+  c.stepPhase=(c.stepPhase??(k*Math.PI))+(walking?dt*Math.abs(g.speed)*5.55/c.scale:0);
+  const beat=elapsed*5.8+k*Math.PI,step=walking?Math.sin(c.stepPhase):0;
   const party=g.id==='square'&&g.ready&&g.task==='night';
   const playing=party||g.id==='square'&&g.activity>0;
   const reading=g.id==='press'||g.id==='school';
@@ -22833,22 +23242,31 @@ const neighbourhood=(()=>{
   const shopping=g.bought||g.task==='shop'&&g.stay>=3;
   c.bagRig.scale.setScalar(shopping?1:0);
   c.prop.scale.setScalar(!shopping&&(!playing||!k)?1:0);
-  c.torso.rotation.x=tending ? .23+.17*Math.sin(beat*.45):0;
-  c.torso.rotation.z=playing ? .105*Math.sin(beat):.018*step;
-  c.torso.position.y=(playing ? .073:.022)*Math.abs(playing?Math.sin(beat):step);
+  c.waist.rotation.x+=((tending?.21+.11*Math.sin(beat*.45):0)-c.waist.rotation.x)*(1-Math.exp(-dt*6));
+  c.waist.rotation.z=playing ? .105*Math.sin(beat):.018*step;
+  c.waist.position.y=.797;
   c.head.rotation.x=(reading&&!walking ? .17:0)+Math.sin(beat*.82)*(speaker ? .107:.035);
   c.head.rotation.y=.095*Math.sin(beat*.4);
   for(let i=0;i<2;i++){
    const side=i?1:-1,leg=c.legs[i],arm=c.arms[i],gait=side*step;
-   leg.hip.rotation.x=.39*gait-(playing ? .32*Math.max(0,side*Math.sin(beat)):0);
-   leg.knee.rotation.x=.49*Math.max(0,-gait);
+   const flex=walking?.52*Math.max(0,-side*Math.cos(c.stepPhase)):0;
+   leg.hip.rotation.x=.42*gait-.5*flex-(playing ? .32*Math.max(0,side*Math.sin(beat)):0);
+   leg.knee.rotation.x=flex;
    const lift=playing?1.39+.54*Math.sin(beat+side):
     i?(shopping ? .23:tending ? .85:reading?1.12:g.id==='grocer'&&speaker?1.91:.62)+gait*.105:
     g.hold||speaker ? .93+.34*Math.sin(beat):.18+gait*.4;
    arm.rotation.x+=(-lift-arm.rotation.x)*(1-Math.exp(-dt*8));
    arm.rotation.z=playing?side*(.83+.18*Math.cos(beat)):i&&reading&&!shopping?-.23:side*.083;
   }
-  c.hand.rotation.x=-c.arms[1].rotation.x+(tending ? .46:reading?-.28:0);
+  // On the shared lane the school path runs over the cinema paving.
+  // Follow the rendered ribbon through both surface boundaries.
+  let y=parkGround(p.x,p.z);
+  if(g.id==='school')y=Math.max(y,icebergWalkHeight(p.x,p.z)??y);
+  if(g.id==='grocer')y=Math.max(.157,y);
+  if(g.id==='square')y=Math.max(.08,y);
+  groundWalker(c,y);
+  if(playing)pos.y+=.04*Math.abs(Math.sin(beat));
+  c.hand.rotation.x=-c.arms[1].rotation.x-c.waist.rotation.x+(tending ? .46:reading?-.28:0);
  }
  // A paper glider flies a banked arc from the dwarf to the other reader.
  const glider=new T.Group();scene.add(glider);glider.visible=false;
@@ -22887,7 +23305,7 @@ const neighbourhood=(()=>{
   }
  }
  function toss(start,end){
-  launch.copy(start);launch.y+=1.02;landing.copy(end);landing.y+=1.07;
+  launch.copy(start);launch.y+=start===hero.position?.7:.5;landing.copy(end);landing.y+=.5;
   curve.v1.lerpVectors(launch,landing,.5);curve.v1.y+=1.68;
   curve.v1.x+=.59;flight=1.89;glider.visible=true;
  }
@@ -23032,6 +23450,55 @@ const neighbourhood=(()=>{
  return {groups,tick,caption,actions,sample,station};
 })();
 
+// The interior has its own metre scale. Leave both player seats free.
+const cocoaGuests=[
+ {dx:-5.34,dz:-6.49,angle:.39,style:3,coat:'#823e38',scarf:'#e6bf78',hair:'#4b2c25',side:1},
+ {dx:-2.50,dz:-5.43,angle:-1.84,style:2,coat:'#34635d',scarf:'#cf8464',hair:'#342822',side:-1}
+].map(({dx,dz,angle,style,coat,scarf,hair,side},i)=>{
+ const x=cafeSite.x+dx,z=cafeSite.z+dz,scale=i?.94:.89;
+ const actor=makeWalker({...citizenSpecs[style],route:[[x,z],[x,z+1]],coat,scarf,hair,bag:false,cap:null,scale},360+i);
+ const {group,arms,legs,head,skin}=actor;
+ group.position.set(x,.903-.797*scale,z);group.rotation.y=angle;
+ for(const {hip,knee} of legs){hip.rotation.x=-1.52;knee.rotation.x=1.30}
+ arms[i].rotation.set(-.84,0,-side*.12);
+ // Replace the straight arm with two sleeves joined at the elbow.
+ arms[1-i].scale.setScalar(0);
+ const upper=skinPart(group,unitBall,coat,0,0,0,.079,1,.082);
+ const lower=skinPart(group,unitBall,coat,0,0,0,.07,1,.07);
+ const cup=pivot(group);
+ const enamel=i?'#bb5638':'#e9dfbc';
+ skinPart(cup,trouserGeo,enamel,0,0,0,.094,.142,.094,Math.PI);
+ skinPart(cup,cupRim,enamel,side*.091,0,0,.61,.66,1);
+ skinPart(cup,unitBall,'#55321f',0,.069,0,.089,.009,.089);
+ skinPart(cup,unitBall,skin,side*.12,-.008,-.013,.053,.063,.051);
+ for(let k=0;k<3;k++)skinPart(cup,unitBox,'#fff2dc',.04*Math.sin(k*2),.079,.04*Math.cos(k*2),.034,.022,.03,0,k*.81);
+ if(i){
+  for(const s of [-1,1])skinPart(head,unitBall,hair,s*.028,-.033,.139,.04,.011,.014,0,0,-s*.2);
+ }else{
+  skinPart(head,unitBall,hair,0,.124,-.124,.098,.096,.104);
+  for(const s of [-1,1])skinPart(head,unitBall,'#e1aa54',s*.14,-.045,.014,.016,.026,.016);
+ }
+ const up=V(0,1,0),shoulder=V(side*.216,1.235,0),elbow=V(),hand=V(),delta=V();
+ function sleeve(part,a,b){
+  delta.subVectors(b,a);part.scale.y=delta.length()*.5+.039;
+  part.position.lerpVectors(a,b,.5);part.quaternion.setFromUnitVectors(up,delta.normalize());
+ }
+ return time=>{
+  const t=(time+i*4.9)%10.8;
+  const sip=T.MathUtils.smoothstep(t,.5,1.8)-T.MathUtils.smoothstep(t,2.7,4.1);
+  const tilt=T.MathUtils.smoothstep(t,1.72,2.3)-T.MathUtils.smoothstep(t,2.45,3.05);
+  const talk=(1-sip)*Math.sin(time*2.7+i);
+  head.rotation.set(.052+.086*sip-.125*tilt+.046*talk,side*(1-sip)*(.51+.14*Math.sin(time)),.038*talk);
+  arms[i].rotation.x=-.96+.12*talk;
+  cup.position.set(side*(.107-.102*sip),1.122+.305*sip+.046*tilt,.358-.136*sip);
+  cup.rotation.x=-.46*tilt;
+  elbow.set(side*(.26+.066*sip),1.016+.125*sip,.104+.106*sip);
+  hand.set(side*.12,-.008,-.013).applyQuaternion(cup.quaternion).add(cup.position);
+  sleeve(upper,shoulder,elbow);sleeve(lower,elbow,hand);
+ };
+});
+for(const pose of cocoaGuests)pose(0);
+
 traffic.forEach(vehiclePose);busPose();
 for(const [geo,b] of rigBatches){const mesh=new T.InstancedMesh(geo,actorPaint,b.nodes.length);
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);b.colors.forEach((color,i)=>mesh.setColorAt(i,color));
@@ -23042,6 +23509,7 @@ function tickTown(dt,moving){
  neighbourhood.tick(dt,moving,weatherCycle.daylight());
  updateMoskovskayaLights(dt);
  tickEmbankmentWalkers(dt);
+ animateKosmos(dt);
  if(distanceToBard()<40)animateAudience(dt);
  if(Math.hypot(hero.position.x-dominoCourt.x,hero.position.z-dominoCourt.z)<40)animateNeighbours(dt);
  updateGuild(dt);
@@ -23189,6 +23657,8 @@ function animateSeats(dt){
  }
 }
 function parkGround(x,z){
+ if(x>-178&&x< -170&&z>-61&&z< -24&&townLineGap(x,z,marksLane)<2.16)return .165;
+ const workshop=marksWorkshopFloor(x,z);if(workshop!==null)return workshop;
  const courtWalk=michurinaGround(x,z);if(courtWalk!==null)return courtWalk;
  const courtyard=yard18Height(x,z);if(courtyard!==null)return courtyard;
  // The memorial and its approach share a crossing with the lower park path.
@@ -23208,16 +23678,18 @@ function parkGround(x,z){
    if((n<0?station>=98.9:station>=110.6)&&dist<=4.29*leninProfileFactor(station))return .294;
   }
  }
- if(x> -110&&x< -80&&z< -92&&z> -117){
+ if(x> -109&&x< -78&&z< -81&&z> -122){
   const [u,v]=leninLocal(schoolFourFront,x,z);
-  if(u>=-12.14&&u<=-7.78&&v>=-12.925&&v<=-6.095)return .114;
-  for(let i=0;i<yardPaths.length;i++)if(townLineGap(x,z,yardPaths[i])<(i===1?.79:.46))return schoolPathGrade(x,z)+.032+i*.003;
+  if(Math.abs(u+3.13)<=2.18&&Math.abs(v+11.66)<=3.415)return .114;
+  if(Math.abs(u+3.77)<1.225&&Math.abs(v+2.16)<.93||Math.abs(u+1.89)<1.44&&Math.abs(v+7.11)<.805)return .109;
+  for(let i=0;i<yardPaths.length;i++)if(townLineGap(x,z,yardPaths[i])<(i===1?.35:.46))return schoolPathGrade(x,z)+.032+i*.003;
  }
  const shopWalk=icebergWalkHeight(x,z);if(shopWalk!==null)return shopWalk;
  const alleyGap=entranceAlley.distance(x,z);
  if(alleyGap<=1.33 && entranceAlley.station(x,z)>=0)return alleyPavingY;
  if(alleyGap<9.5 && parkWaterLink.heightAt(x,z)===null)return entranceAlley.y+.006;
  const highway=belgorodRoad.groundAt(x,z);if(highway!==null)return highway;
+ const connector=towerRoad.groundAt(x,z);if(connector!==null)return connector;
  const schoolWalk=artsSchoolWalkSurface?.(x,z);if(schoolWalk!=null)return schoolWalk;
  if(x>-111&&x<-86&&z< -32&&z> -90){
   const {station,dist}=routeStation(x,z,leninPavedRoute);
@@ -23747,6 +24219,7 @@ function animateCafe(dt){
  }
  if(Math.abs(dx)<20&&Math.abs(dz)<17){
   animateBaker(dt);
+  for(const pose of cocoaGuests)pose(performance.now()*.001);
   const t=performance.now()*.0035;const h=.69+.063*Math.sin(t*1.41)+.039*Math.sin(t*2.7);
   cafeFire.scale.set(.91+.027*Math.sin(t*3),h,1);cafeFire.position.y=1.38+h/2;
   coalGlow.color.setRGB(1,.27+.06*Math.sin(t*1.9)+.025*Math.sin(t*3.7),.043);
@@ -23905,7 +24378,7 @@ function driveBike(dt,gas,steer){
    if(!bikeFits(x,z,a)){driver.speed=0;break}
   }
   const travelled=Math.hypot(x-root.position.x,z-root.position.z);
-  const roadHeight=belgorodRoad.groundAt(x,z);
+  const roadHeight=belgorodRoad.groundAt(x,z)??towerRoad.bikeGround(x,z);
   root.position.set(x,roadHeight??Math.max(.067,parkGround(x,z)),z);root.rotation.y=a;
   for(const wheel of bike.wheels)wheel.rotation.x+=Math.sign(d)*travelled/(.395*streetMetre)
  }
@@ -24054,8 +24527,7 @@ function followRun(dt,speed){
 function canPlayHere(){return !riding&&!busJourney.aboard&&!driver.mounted&&!battle.foe&&!battle.faint&&!inspecting&&onLawn(hero.position.x,hero.position.z)}
 function handPoint(player){
  if(player){const a=hero.rotation.y;return V(hero.position.x+.33*Math.cos(a)+.18*Math.sin(a),hero.position.y+1.13,hero.position.z-.33*Math.sin(a)+.18*Math.cos(a))}
- const a=dogKeeper.group.rotation.y;
- return V(dogMeadow.x+.28*Math.cos(a)+.25*Math.sin(a),dogKeeper.group.position.y+1.28,dogMeadow.z-.28*Math.sin(a)+.25*Math.cos(a))
+ return dogKeeper.group.localToWorld(V(.27,1.36,.41))
 }
 function throwPlan(source,ang){
  const pos=parkDog.root.position,radii=[8.2+(dogPlay.trip%3)*.9,6.4,4.0];
@@ -24454,7 +24926,7 @@ function updateQuestMarks(now){
   let m=questMarks[used];
   if(!m){m=proto.clone();scene.add(m);questMarks.push(m)}
   m.geometry=proto.geometry;m.material=proto.material;m.visible=true;
-  const size=clamp(camera.position.distanceTo(point)*.071,1,2.1);
+  const size=clamp(camera.position.distanceTo(point)*.056,.43,1.08);
   m.position.set(point.x,point.y+height+.42*size+.054*Math.sin(now*.003+point.x),point.z);
   m.quaternion.copy(camera.quaternion);m.rotateY(.18*Math.sin(now*.002));m.scale.setScalar(size);
   used++;
@@ -24465,14 +24937,14 @@ function updateQuestMarks(now){
    if(c?.path&&!fieldTarget(i))mark(c.group.position,2*c.scale,accepted[i]===chapters[i]);
   }
   if(!parcelOwner&&!activeJob){
-   for(const n of townsfolk)if(n.actor?.path&&!finishedVisits.has(n.id))mark(n.actor.group.position,2*n.actor.scale);
-   for(const j of streetJobs)if(j.giver.path&&!completedJobs.has(j.id))mark(j.giver.group.position,2*j.giver.scale);
+   for(const n of townsfolk)if(n.actor?.path&&!finishedVisits.has(n.id)&&(errandPin?.actor===n.actor||nearAction(n.actor.group.position)<7))mark(n.actor.group.position,2*n.actor.scale);
+   for(const j of streetJobs)if(j.giver.path&&!completedJobs.has(j.id)&&(errandPin?.actor===j.giver||nearAction(j.giver.group.position)<10))mark(j.giver.group.position,2*j.giver.scale);
   }
   if(parcelOwner){
    const {who}=recipient(parcelOwner);
    if(who?.actor.path)mark(who.actor.group.position,2*who.actor.scale,true);
-   if(parcelOwner.to==='stage')mark(V(bardSpot.x,.1,bardSpot.z),2.06,true);
-   if(parcelOwner.to==='domino')mark(dominoPlayers[0].group.position,1.63,true);
+   if(parcelOwner.to==='stage')mark(V(bardSpot.x,.1,bardSpot.z),2.12*heroScale,true);
+   if(parcelOwner.to==='domino')mark(dominoPlayers[0].group.position,1.92*dominoPlayers[0].scale,true);
   }
   if(activeJob&&jobStep===2&&activeJob.helper.path)mark(activeJob.helper.group.position,2*activeJob.helper.scale,true);
   if(walkingInForest()&&['idle','victory'].includes(forestRescue.stage))
@@ -24613,24 +25085,22 @@ function jobActions(add){
  }
 }
 // Reuse place search without modifying the geographic stops or their indices.
+let errandPin=null;
 function questEntry(name,area,anchor,actor,tags){
  const button=document.createElement('button'),title=document.createElement('span'),sub=document.createElement('small');
- button.type='button';button.className='stop';sub.textContent=area+' · '+actor.name;
+ button.type='button';button.className='stop';sub.textContent=area+' · '+actor.name+' · Отследить';
  button.append(title,sub);registerPlace(button,name,sub.textContent,'Квесты','задание поручение квест '+tags);
  button.onclick=()=>{
-  const [x,z]=anchor;
-  conversationUntil=0;jobOffer=null;invitation=null;
-  const [[sx,sz],[ex,ez]]=actor.route;
-  const dx=(ex-sx)*.46,dz=(ez-sz)*.46;
-  clearInput();releaseBattle();battle.faint=0;inspecting=false;arrive(0);
-  hero.position.set(x+dx,parkGround(x+dx,z+dz),z+dz);
-  yaw=Math.atan2(dx,dz)+.33;pitch=.12;zoom=4.5;hero.rotation.y=yaw+Math.PI;
-  loc.textContent=area;dialog.close();syncBardAtDestination();view.focus({preventScroll:true});dirty=true;
+  dialog.close();clearInput();view.focus({preventScroll:true});
+  if(activeJob||parcelOwner){note('На карте отмечено текущее поручение');return}
+  if(button.dataset.done==='true'){note('Это поручение уже выполнено');return}
+  errandPin={name,area,actor,x:anchor[0],z:anchor[1]};
+  guildUI.tick();dirty=true;
  };
- return state=>{title.textContent=state+'  '+name};
+ return state=>{button.dataset.done=String(state==='✓');title.textContent=state+'  '+name};
 }
 for(const j of streetJobs)j.entry=questEntry(j.title,j.area,j.a,j.giver,j.helper.name+' '+j.action);
-for(const n of townsfolk)if(n.actor)n.entry=questEntry('Передать '+n.parcel,n.place,n.at,{name:n.name,route:n.actor.route},n.role);
+for(const n of townsfolk)if(n.actor)n.entry=questEntry('Передать '+n.parcel,n.place,n.at,n.actor,n.role);
 function refreshJobList(){
  for(const j of streetJobs)j.entry(completedJobs.has(j.id)?'✓':activeJob===j?(jobStep===2?'?':jobStep+'/2'):'!');
  for(const n of townsfolk)n.entry?.(finishedVisits.has(n.id)?'✓':parcelOwner===n?'→':'!');
@@ -25017,7 +25487,10 @@ const tickEmbankmentWalkers = (() => {
   const arms=[], legs=[];
   let hand;
   for(const s of [-1,1]) {
-   part(neck,oval,dark,s*.049,.019,.127,.012,.009,.007);
+   part(neck,oval,'#fff0d6',s*.049,.019,.128,.024,.019,.008);
+   part(neck,oval,dark,s*.047,.019,.135,.014,.015,.006);
+   part(neck,oval,hair,s*.049,.054,.124,.028,.007,.008);
+   part(neck,oval,'#904a3c',s*.014,-.048,.13,.017,.007,.005,0,s*.14);
    const arm=bone(trunk,s*.202,.425,0), wrist=bone(arm,s*.025,-.237,0);
    wrist.rotation.x=s===1?-.65:-.14;
    part(arm,oval,coat,s*.012,-.111,0,.075,.146,.079);
@@ -25073,6 +25546,7 @@ const tickEmbankmentWalkers = (() => {
   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));
   geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4)); geo.setIndex(indices);
   mesh.bind(new T.Skeleton(bones)); mesh.receiveShadow=true;
+  owner.scale.setScalar(streetMetre*(.98+.034*index));
   mesh.boundingSphere=new T.Sphere(V(0,.88,0),3); // Local envelope for every pose, including the lead.
   const voice=cat?{id,x:0,y:0,z:0}:null;
   if(voice) cats.push(voice);
@@ -25134,7 +25608,7 @@ const tickEmbankmentWalkers = (() => {
   const span=p.hi-p.lo, bendAt=p.dist%(span+halfTurn);
   const inBend=bendAt>span-.8 || bendAt<.8;
   const stride=p.speed*p.gain*(inBend?.66:1)*dt;
-  p.dist=(p.dist+stride)%p.lap; p.step+=stride*5.7;
+  p.dist=(p.dist+stride)%p.lap; p.step+=stride*5.7/p.owner.scale.y;
   sample(p,p.dist,radius,h);
   sample(p,p.dist+.67+.09*Math.sin(p.step*.55),radius+.24+.038*Math.sin(p.step*.71),a);
   if(Number.isFinite(p.lastPetX)) p.petStep+=Math.hypot(a.x-p.lastPetX,a.z-p.lastPetZ)*(p.cat?13:10);
@@ -25155,7 +25629,7 @@ const tickEmbankmentWalkers = (() => {
    p.arms[i].rotation.x=i?-.29-.095*gait:-.34*gait;
    p.arms[i].rotation.z=s*(i?.20:.054)
   }
-  p.owner.position.y=-lowestFoot;
+  p.owner.position.y=-lowestFoot*p.owner.scale.y;
   const gait=p.petStep;
   p.body.position.y=(p.cat?.27:.39)+p.gain*.015*Math.cos(2*gait);
   p.body.rotation.z=p.gain*.022*Math.sin(gait);
@@ -25358,7 +25832,7 @@ function refreshWorldAction(){
  if(request){
   const [,i,k]=a.id.split('-');
   const story=sagas[i],ch=story.chapters[k];
-  worldAction.dataset.quest=(accepted[i]===+k?'Продолжить':'Новое задание')+' · '+[4,6,6][k]+' мон.';
+  worldAction.dataset.quest=(accepted[i]===+k?'Продолжить':'Новое задание')+' · '+silverText(chapterPay(i,k));
   a.label=ch.title+' · '+ch.name;
  }else if(worldAction.dataset.quest)delete worldAction.dataset.quest;
  if(!a){delete worldAction.dataset.action;return}
@@ -25931,7 +26405,7 @@ function guildIcon(id){
  feather:'<path fill="#66c5ce" d="M8 37Q3 5 44 3L39 15 31 18 37 19 30 30 19 32 23 35Z"/><path d="M37 9 5 44M22 25l1-12m-7 18 12-4" stroke="#fff1ba" stroke-width="3"/>',
  lens:'<path d="M28 29 43 44" stroke="#d79746" stroke-width="8"/><circle cx="19" cy="19" r="16" fill="#ffdb74"/><circle cx="19" cy="19" r="12" fill="#b44926"/><path d="M9 19Q11 7 22 10L14 17Z" fill="#fffabe"/><path stroke="#ffb053" d="m22 13-7 13 13-7Z"/>',
  wheel:'<circle cx="24" cy="24" r="21" fill="#875739"/><circle cx="24" cy="24" r="16" fill="#12635c"/><path stroke="#fde58c" stroke-width="5" d="M24 39V24L10 15M24 24 38 15"/><circle cx="24" cy="24" r="7" fill="#75ef99"/>',
- coin:'<circle cx="24" cy="24" r="20" fill="#ab6014"/><circle cx="24" cy="22" r="17" fill="#ffce46" stroke="#fff299"/><path d="M24 8 34 22 24 36 14 22Z" fill="#db851a"/><path d="M24 12 30 22 24 29 18 22Z" fill="#fff394"/>',
+ coin:'<circle cx="24" cy="24" r="20" fill="#69707a"/><circle cx="24" cy="22" r="17" fill="#bfc9d3" stroke="#f7fbff"/><path d="M24 8 34 22 24 36 14 22Z" fill="#7b93af"/><path d="M24 12 30 22 24 29 18 22Z" fill="#f3fcff"/>',
  sword:'<path d="m8 37 23-25 13-9-5 15-24 23" fill="#d2eaf5"/><path d="M43 5 35 18 16 34 13 32" fill="#678da7"/><path d="M6 22 27 42 21 43 4 27ZM15 32 6 42" fill="#edb64b" stroke="#eeba54" stroke-width="4"/><circle cx="15" cy="33" r="4" fill="#46cfde"/>',
  shield:'<path d="M4 10 24 3 44 10 40 31 24 45 8 31Z" fill="#eab95d"/><path d="M9 14 24 8 39 14 36 29 24 39 12 29Z" fill="#246378"/><path d="M24 9 36 15 34 28 24 37Z" fill="#183554"/><path d="M24 12 28 21 34 23 27 26 24 34 21 26 14 23 21 21Z" fill="#f3cf76"/>',
  helm:'<path d="M14 25Q2 20 3 4L17 16M34 25Q46 20 45 4L31 16" fill="#f6db95"/><path d="M9 41V20Q10 7 24 6Q38 7 39 20V41L31 37 32 27H16L17 37Z" fill="#91abbd"/><path d="M8 20H40V26H27V37H21V26H8ZM22 7H26V20H22Z" fill="#edba59"/>',
@@ -25969,7 +26443,7 @@ function paintDwarf(canvas,full=false,angle=0,actor=null){
   const copy=doll.children[body.children.indexOf(limb)];
   if(copy)copy.rotation.set(-.26,0,0);
  }
- const half=actor?.373:full?1.19:.507,center=actor?1.49:full?.94:1.415;
+ const half=actor?.316:full?1.19:.507,center=actor?1.49:full?.94:1.415;
  const lens=new T.OrthographicCamera(-half,half,half,-half,.1,12);
  lens.position.set(full?1.55:-1.1,center+.36,4);lens.lookAt(0,center,0);
  studio.add(doll,new T.HemisphereLight(0xffedda,0xe6a075,1.48));
@@ -26007,7 +26481,9 @@ function pocketAtlas(button){
   [[-196,-34],[-196,34.7],[107,34.7]],[[105,-67],[105,61]],[[153,-49],[153,7]],[[-62,-67],[142,-67]],pts(marksSamples),[[-1,-65],[-1,24]],
   ...leninBranches.map(r=>pts(r.line)),...museumRoads.map(r=>r.line),...museumDistrictRoads.map(r=>r.route),
   ...easternTownRoads.map(r=>r.line),pts(crossSamples)];
- const avenues=[[...moscowV33.mapLine.slice().reverse(),...easternTown.moscowExtension.filter(p=>p[0]<-55)],
+ const avenues=[towerRoad.route,towerRoad.court,railBridgeRoute.route,
+  Array.from({length:Math.ceil(belgorodRoad.length/4)+1},(_,i)=>[belgorodRoad.startX-i*4,belgorodRoad.center(i*4)]),
+  [...moscowV33.mapLine.slice().reverse(),...easternTown.moscowExtension.filter(p=>p[0]<-55)],
   pts(avenueSamples),pts(pugaSamples),...riverRoads.map(([id])=>riverPaths[id])];
  const paths=[...shoreRoadData.walks,...marksYards.map(r=>r.line),...riverFoot.map(([id])=>riverPaths[id]),
   ...parkTrails.map(route=>route.map(([x,z])=>{const p=forestToCity(x,z);return [p.x,p.z]}))];
@@ -26060,7 +26536,7 @@ function pocketAtlas(button){
   const now=performance.now();
   if(now-lastPaint<66)return;
   lastPaint=now;
-  const {x,z}=hero.position;
+  const {x,z}=atlasPosition();
   const key=[Math.round(x*4),Math.round(z*4),Math.round(yaw*80),Math.round(place?.x),Math.round(place?.z),mark,!!district].join('/');
   if(stamp===key)return;
   stamp=key;
@@ -26108,13 +26584,13 @@ const chapters=sagas.map((s,i)=>[1,2,3].includes(purse.chapters?.[i])?purse.chap
 const accepted=chapters.map((k,i)=>k<3&&purse.accepted?.[i]===k?k:-1);
 const ownedCharms=new Set(sagas.filter((s,i)=>chapters[i]===3&&charmIds.includes(s.prize)).map(s=>s.prize));
 let charm=ownedCharms.has(purse.charm)?purse.charm:null;
-let tracked=Number.isInteger(purse.tracked)&&chapters[purse.tracked]<3?purse.tracked:chapters.findIndex(k=>k<3);
+let tracked=Number.isInteger(purse.tracked)&&chapters[purse.tracked]<3?purse.tracked:accepted.findIndex(k=>k>=0);
 // The second chapter opens a short, walkable search before the finale.
 const trails=[
  {vector:[-1,-.12],label:'Проверить звон',title:'Проба звука',lines:['Глухой звон. Проверь второй колокол.','Чистая нота! Теперь к Авдотье.']},
  {vector:[0,-1],label:'Осмотреть тюк',title:'След телеги',lines:['Мешковина. Ищи свёрток с лентой.','Нашёлся синий отрез! Покажи его Софье.']},
  {vector:[-.88,-.475],label:'Осмотреть камни',title:'Подсказка на камне',lines:['На камне вырезан ёрш. Ищи вторую метку.','Сначала ёрш, потом окунь и щука. Ступай к Якову.']},
- {vector:[1,.024],label:'Осмотреть голубятню',title:'Почтовые перья',lines:['Сизое перо. Вторая голубятня дальше по улице.','Рыжее перо. Сизый, рыжий, белый. Ступай к Володе.']},
+ {vector:[1,.024],label:'Осмотреть голубятню',title:'Почтовые перья',lines:['Сизое перо. Вторая голубятня дальше по Московской.','Рыжее перо. Сизый, рыжий, белый. Ступай к Володе.']},
  {vector:[-.481,-.877],label:'Поднять бобину',title:'Две коробки',lines:['На крышке нарисован мяч. Найди вторую коробку.','На второй крышке окно. Мяч, окно, пёс. Найди Соню.']},
  {vector:[-.994,.108],label:'Забрать канистру',title:'Краска на ручке',lines:['Первая метка красная. Вторая канистра дальше по улице.','Вторая метка синяя. Красная, синяя, белая. Иди к Паше.']}
 ];
@@ -26261,14 +26737,19 @@ const guildUI=(()=>{
  const money=()=>'<span class="cash">'+icon('coin')+purse.coins+'</span>';
  function tick(){
   const trail=tracked<0?null:fieldTarget(tracked);
-  const target=trail||sagas[tracked]?.chapters[chapters[tracked]]?.actor;
-  const place=target&&(trail||(target.path?target.group.position:{x:target.route[0][0],z:target.route[0][1]}));
-  const dist=place?Math.round(nearAction(place)/streetMetre):0;
-  const bearing=place?Math.round((Math.atan2(place.x-hero.position.x,hero.position.z-place.z)+yaw)*20)/20:0;
-  compass(place,trail?'•':accepted[tracked]===chapters[tracked]?'?':'!');
+  const chapter=sagas[tracked]?.chapters[chapters[tracked]];
+  const person=errandPin?.actor||chapter?.actor;
+  const task=activeJob?jobTarget(activeJob):parcelOwner?recipient(parcelOwner).point:null;
+  const destination=chapter?.at;
+  const resident=person?.path?person.group.position:errandPin||(destination&&{x:destination[0],z:destination[1]});
+  const place=task||(!errandPin&&trail)||resident;
+  const origin=atlasPosition();
+  const dist=place?Math.round(Math.hypot(place.x-origin.x,place.z-origin.z)/streetMetre):0;
+  const bearing=place?Math.round((Math.atan2(place.x-origin.x,origin.z-place.z)+yaw)*20)/20:0;
+  compass(place,task?'?':errandPin?'!':trail?'•':accepted[tracked]===chapters[tracked]?'?':'!');
   const kit='worn:'+charm+':'+Number(equipped.has('helm'))+Number(equipped.has('mail'))+Number(equipped.has('cloak'));
   if(portraitKit!==kit){paintDwarf(select('.seal canvas'));portraitKit=kit}
-  const stamp=[dist,bearing,experience,kit,...accepted,...trails.map(t=>t.step),heroLevel(),battle.hp,healthLimit(),Math.floor(energy),purse.coins,tracked,...chapters,earned.size,!!battle.foe,!!activeJob,!!parcelOwner,!!district].join('/');
+  const stamp=[errandPin?.name,dist,bearing,experience,kit,...accepted,...trails.map(t=>t.step),heroLevel(),battle.hp,healthLimit(),Math.floor(energy),purse.coins,tracked,...chapters,earned.size,!!battle.foe,!!activeJob,!!parcelOwner,!!district].join('/');
   if(stamp===lastStamp)return;
   lastStamp=stamp;
   const level=heroLevel(),base=12*(level-1)**2,next=12*level**2;
@@ -26280,10 +26761,11 @@ const guildUI=(()=>{
    select('.'+cls+' i').style.width=100*v/max+'%';
    select('.'+cls+' small').textContent=v+' / '+max;
   }
-  const s=sagas[tracked],ch=s?.chapters[chapters[tracked]],card=select('#trailCard');
-  card.hidden=!!(battle.foe||district||activeJob||parcelOwner);
-  card.querySelector('b').textContent=trail?trails[tracked].title:ch?(accepted[tracked]===chapters[tracked]?'?  ':'!  ')+ch.title:earned.size===6?'Страж Шебекино':'Доспехи стражи';
-  const text=trail?trails[tracked].label+' '+(trails[tracked].step+1)+'/2':ch?ch.name+' · '+ch.area:earned.size===6?'Комплект собран':'Кузница · '+earned.size+' из 6';
+  const ch=chapter,card=select('#trailCard');
+  card.hidden=!!(battle.foe||district||activeJob||parcelOwner||(!ch&&!errandPin));
+  if(card.hidden)return;
+  card.querySelector('b').textContent=errandPin?'!  '+errandPin.name:trail?trails[tracked].title:(accepted[tracked]===chapters[tracked]?'?  ':'!  ')+ch.title;
+  const text=errandPin?errandPin.actor.name+' · '+errandPin.area:trail?trails[tracked].label+' '+(trails[tracked].step+1)+'/2':ch.name+' · '+ch.area;
   card.querySelector('span').textContent=text;
   card.title=card.querySelector('b').textContent+' · '+text+' (J)';
   if(place){
@@ -26311,28 +26793,6 @@ const guildUI=(()=>{
  function item(id){
   const [name,effect]=gearCatalog[id];
   return '<span class="loot '+id+'">'+icon(id)+'</span><span><b>'+name+'</b><small>'+effect+'</small></span>';
- }
- function travel(i){
-  conversationUntil=0;jobOffer=null;invitation=null;
-  if(battle.foe||battle.faint){return}
-  const chapter=sagas[i].chapters[chapters[i]];
-  if(!chapter)return;
-  tracked=i;persistKit();dismiss();
-  const point=fieldTarget(i);
-  if(point){
-   const [u,v]=trails[i].vector,x=point.x-u*4,z=point.z-v*4;
-   inspecting=false;releaseBattle();arrive(0);
-   hero.position.set(x,parkGround(x,z),z);
-   yaw=Math.atan2(-u,-v)+.2;hero.rotation.y=yaw+Math.PI;pitch=.21;zoom=4.2;
-   syncBardAtDestination();dirty=true;return;
-  }
-  const [[sx,sz],[ex,ez]]=chapter.actor.route;
-  const dx=(ex-sx)*.44,dz=(ez-sz)*.44;
-  const x=chapter.at[0]+dx,z=chapter.at[1]+dz;
-  inspecting=false;releaseBattle();arrive(0);
-  hero.position.set(x,parkGround(x,z),z);
-  hero.rotation.y=(yaw=Math.atan2(dx,dz)+.35)+Math.PI;pitch=.1;zoom=4.4;
-  loc.textContent=chapter.area;syncBardAtDestination();dirty=true;
  }
  function packContents(){
   const notes=sagas.map((s,i)=>{
@@ -26371,8 +26831,8 @@ const guildUI=(()=>{
  }
  function pin(i){
   if(chapters[i]>=3)return;
-  tracked=i;persistKit();tick();dismiss();
-  note('На карте · '+(fieldTarget(i)?trails[i].title:sagas[i].chapters[chapters[i]].name));
+  errandPin=null;tracked=i;persistKit();tick();dismiss();
+  note(activeJob||parcelOwner?'Сначала заверши текущее поручение':'На карте · '+(fieldTarget(i)?trails[i].title:sagas[i].chapters[chapters[i]].name));
  }
  function showStory(i){
   open('journal');
@@ -26405,7 +26865,7 @@ const guildUI=(()=>{
      return `<article data-story="${i}" class="campaign ${tracked===i?'current':''}"><div class="prize">${icon(s.prize)}</div>
       <div><h3>${ch?(accepted[i]===k?'? ':'! '):'✓ '}${s.title}</h3><small>${ch?'Глава '+(k+1)+' из 3':'Пройдено'} · ${gearCatalog[s.prize][0]}</small>
       ${ch?'<p>'+(field?trails[i].title+' · '+trails[i].step+'/2':ch.title+'<br>'+ch.name+' · '+ch.area)+'</p>':'<p>Завершено</p>'}</div>
-      ${ch?'<div class="directions"><button data-go="'+i+'">'+(field?'К поиску':'К жителю')+'</button><button data-track="'+i+'">'+(tracked===i?'На карте':'Отследить')+'</button></div>':''}</article>`;
+      ${ch?'<div class="directions"><button data-details="'+i+'">Подробнее</button><button data-track="'+i+'">'+(tracked===i?'На карте':'Отследить')+'</button></div>':''}</article>`;
     }).join('')}
     <button class="errands">Городские поручения · ${finishedVisits.size+completedJobs.size}/14</button>`,tab);
    for(const b of book.querySelectorAll('[data-track]'))b.onclick=()=>pin(+b.dataset.track);
@@ -26432,7 +26892,9 @@ const guildUI=(()=>{
     persistKit();tick();open(tab);
    };
   }
-  for(const b of book.querySelectorAll('[data-go]'))b.onclick=()=>travel(Number(b.dataset.go));
+  for(const b of book.querySelectorAll('[data-details]'))b.onclick=()=>{
+   const i=+b.dataset.details;offerQuest(i,chapters[i],true);
+  };
  }
  function tone(hz){
   if(muted)return;
@@ -26450,7 +26912,8 @@ const guildUI=(()=>{
     <div><div class="kicker">${job?.area||n.place}</div><h3>${actor.name} · ${actor.role}</h3></div></div>
     <p>${job?.ask||(isEvening?n.night:n.day)}</p>
     <div class="questGoal"><b>Цель поручения</b>${goal}</div>
-    <div class="bounty"><span class="prize">${icon('coin')}</span><b>Награда · ${prize} мон.</b></div></div>
+    ${job?'':'<small>Получатель · '+recipient(n).title+'</small>'}
+    <div class="bounty"><span class="prize">${icon('coin')}</span><b>Награда · ${silverText(prize)}</b></div></div>
     <div class="questButtons"><button data-accept>Принять · E</button><button data-decline>Отказаться</button></div>`);
   paintDwarf(book.querySelector('.speaker canvas'),false,0,actor);
   const token=attempt;
@@ -26458,65 +26921,81 @@ const guildUI=(()=>{
   book.querySelector('[data-decline]').onclick=dismiss;
   miniKey=book.querySelector('[data-accept]').onclick=()=>{
    if(token!==attempt||activeJob||parcelOwner)return;
+   errandPin=null;
    if(job){activeJob=job;jobStep=0;saveJob()}
    else{parcelOwner=n;saveVisits()}
    dismiss();refreshWorldAction();
   };
  }
- function offerQuest(i,k){
+ function routeAdvice(i,k){
+  const next=sagas[i].chapters[k+1];
+  if(!next)return '';
+  if(k===1)return trails[i].label+' · 2 места по пути. Затем тебя ждёт '+next.name+' ('+next.area+').';
+  return 'Дальше тебя ждёт '+next.name+' · '+next.area+'.';
+ }
+ function offerQuest(i,k,preview=false){
   const story=sagas[i],ch=story.chapters[k],reward=gearCatalog[story.prize];
-  const known=k===2?trails[i].lines[1]:'';
+  const field=fieldTarget(i);
+  const known=k===2&&trails[i].step?trails[i].lines[trails[i].step-1]:'';
+  const place=field||{x:ch.at[0],z:ch.at[1]};
+  const origin=atlasPosition(),distance=Math.round(Math.hypot(origin.x-place.x,origin.z-place.z)/streetMetre);
+  const objective=field?trails[i].label+' · найдено '+trails[i].step+' из 2':ch.task;
+  const advice=field?'После поисков тебя ждёт '+ch.name+' · '+ch.area:routeAdvice(i,k);
   paint(ch.title,`<div class="parchment offerSheet">
    <div class="speaker"><canvas width="144" height="144" aria-hidden="true"></canvas>
    <div><div class="kicker">${story.title} · ${k+1} из 3</div><h3>${ch.name} · ${ch.role}</h3></div></div>
-   <p>${ch.words}</p>
-   <div class="questGoal"><b>Цель задания</b>${ch.task}</div>
+   ${preview?'<small>'+ch.area+' · '+distance+' м до цели</small>':''}
+   <p>${ch.intro}</p><p>${ch.words}</p>
+   <div class="questGoal"><b>Цель задания</b>${objective}</div>
+   ${field||k<2?'<small>'+advice+'</small>':''}
    ${known?'<small>Из дневника · '+known+'</small>':''}
-   <div class="bounty"><span class="prize">${icon(story.prize)}</span><div><b>${k===2?'Награда':'В конце цепочки'} · ${reward[0]}</b><small>${reward[1]}</small>
-   <small>За эту главу · ${[4,6,6][k]} мон.${ch.item?' и '+ch.item:''}</small></div></div></div>
-   <div class="questButtons"><button data-accept>Принять · E</button><button data-decline>Отказаться</button></div>`);
+   <div class="bounty"><span class="prize">${icon(k===2?story.prize:'coin')}</span><div>
+    <b>Награда · ${silverText(chapterPay(i,k))}</b>
+    <small>${k===2?reward[0]+' · '+reward[1]:'Для следующего этапа · '+ch.item}</small></div></div></div>
+   <div class="questButtons">${preview?'<button data-pin>Отследить</button><button data-back>К журналу</button>':'<button data-accept>Принять · E</button><button data-decline>Отказаться</button>'}</div>`);
   paintDwarf(book.querySelector('.speaker canvas'),false,0,ch.actor);
+  if(preview){
+   book.querySelector('[data-pin]').onclick=()=>pin(i);
+   book.querySelector('[data-back]').onclick=()=>showStory(i);
+   return;
+  }
   const token=attempt;
   book.querySelector('[data-decline]').onclick=dismiss;
   miniKey=book.querySelector('[data-accept]').onclick=()=>{
    if(token!==attempt||chapters[i]!==k)return;
-   accepted[i]=k;tracked=i;persistKit();tick();tone(440);page(i,k);
+   errandPin=null;accepted[i]=k;tracked=i;persistKit();tick();tone(440);page(i,k);
   };
  }
  function page(i,k){
   const s=sagas[i],ch=s.chapters[k];
   if(k!==chapters[i]){
    const next=s.chapters[chapters[i]];
-   sayLocal(ch.name+' · '+(next?'Тебя ждёт '+next.name+'.':ch.result),4);return;
+   const hint=fieldTarget(i)?'Проверь обе метки по пути.':next?'Загляни к соседям. Тебя ждёт '+next.name+' ('+next.area+').':'Спасибо за помощь, Рыжик!';
+   sayLocal(ch.name+' · '+hint,4);return;
   }
   if(accepted[i]!==k){offerQuest(i,k);return}
   const prev=s.chapters[k-1]?.item;
   paint(ch.title,`<div class="parchment"><div class="kicker">${s.title} · ${k+1} из 3</div>
    <h3>${ch.name} · ${ch.role}</h3><p>${ch.words}</p>${prev?'<small>В сумке · '+prev+'</small>':''}
    <div class="challenge"><b>${ch.task}</b><div id="trial"></div><div id="advice" aria-live="polite"></div></div></div>
-   <div class="reward">Награда · ${[4,6,6][k]} мон. · ${ch.item||gearCatalog[s.prize][0]}</div>`);
+   <div class="reward">Награда · ${silverText(chapterPay(i,k))} · ${ch.item||gearCatalog[s.prize][0]}</div>`);
   const trial=book.querySelector('#trial'),msg=book.querySelector('#advice'),token=attempt;
   function win(){
    if(attempt!==token||k!==chapters[i])return;
-   accepted[i]=-1;chapters[i]++;purse.coins+=[4,6,6][k];
+   accepted[i]=-1;chapters[i]++;purse.coins+=chapterPay(i,k);
    if(k===2){
     if(charmIds.includes(s.prize)){ownedCharms.add(s.prize);charm??=s.prize;equipModel()}
     else{earned.add(s.prize);wear(s.prize,true)}
    }
    tracked=k<2?i:accepted.findIndex(v=>v>=0);
-   if(tracked<0)tracked=chapters.findIndex(v=>v<3);
+   errandPin=null;
    persistKit();tick();tone(784);
    const next=k<2?s.chapters[k+1]:null,search=k===1;
    paint('Задание выполнено',`<div class="parchment"><h3>${ch.name}</h3><p>${ch.result}</p></div>
-    <div class="earned">${k===2?item(s.prize):icon('scroll')+'<b>'+ch.item+'</b>'}<strong>+${[4,6,6][k]} мон.</strong></div>
+    <div class="earned">${k===2?item(s.prize):icon('scroll')+'<b>'+ch.item+'</b>'}<strong>+${silverText(chapterPay(i,k))}</strong></div>
     ${k===2?'<button data-claim>Посмотреть награду</button>':''}
-    <button class="next">${search?'В путь · '+trails[i].title:next?'Дальше · '+next.name:'В журнал'}</button>`);
-   const advance=()=>{
-    if(search){
-     dismiss();const p=fieldTarget(i);
-     yaw=Math.atan2(hero.position.x-p.x,hero.position.z-p.z)+.14;pitch=.18;zoom=4.6;hero.rotation.y=yaw+Math.PI;
-    }else if(next)travel(tracked);else open('journal');
-   };
+    <button class="next">${next?'Отметить на карте · '+(search?trails[i].title:next.name):'В журнал'} · E</button>`);
+   const advance=()=>{if(next)pin(i);else open('journal')};
    if(k===2)book.querySelector('[data-claim]').onclick=()=>open(charmIds.includes(s.prize)?'pack':'bag');
    book.querySelector('.next').onclick=advance;miniKey=advance;
   }
@@ -26549,7 +27028,7 @@ const guildUI=(()=>{
      const lit=!!(state&(1<<j));
      b.setAttribute('aria-pressed',String(lit));b.textContent=(lit?'● ':'○ ')+ch.labels[j];
     });
-    msg.textContent='● включено    ○ выключено';
+    msg.textContent=i===3?'● открыто    ○ закрыто':'● включено    ○ выключено';
    }
    update();
   }else if(ch.choices){
@@ -26611,7 +27090,7 @@ const guildUI=(()=>{
    const d=nearAction(p);
    if(d<2.35&&sight(hero.position,p))add('relic-'+i+'-'+t.step,t.label,d,2.35,()=>{
     if(fieldTarget(i)!==p)return;
-    const k=t.step++;tracked=i;persistKit();tone([330,554][k]);sayLocal(t.lines[k],3);
+    const k=t.step++;errandPin=null;tracked=i;persistKit();tone([330,554][k]);sayLocal(t.lines[k],3);
    },31);
   }
   for(const c of citizens){
@@ -26645,8 +27124,8 @@ const guildUI=(()=>{
  for(const [i,s] of sagas.entries()){
   const b=document.createElement('button');b.type='button';b.className='stop';
   b.innerHTML='<span>'+s.title+'</span><small>Цепочка · '+gearCatalog[s.prize][0]+'</small>';
-  registerPlace(b,s.title,'цепочка квест '+s.chapters.map(ch=>ch.name).join(' '),'Квесты');
-  b.onclick=()=>{dialog.close();if(chapters[i]<3)travel(i);else open('journal')};
+  registerPlace(b,s.title,'цепочка квест '+s.chapters.map(ch=>ch.name+' '+ch.title).join(' '),'Квесты');
+  b.onclick=()=>{dialog.close();if(chapters[i]<3)pin(i);else open('journal')};
  }
  filterPlaces();tick();
  return {tick,open,actions,book,errand,fitBook};
@@ -27028,6 +27507,8 @@ function paintKirovAtlas(g,w,h){
   polygon(outline,b.name?'#a56b51':'#c6af96');
  }
  polygon(kirovSquareOutline,'#b4c29b');
+ polygon(schoolPlan,'#a58c77');
+ for(const path of yardPaths)stroke(path,'#c7ae89',1.45);
  const oldRoad=civicRoadById.get('60082791');
  stroke(oldRoad.route.filter(([x,z])=>x>=-190&&z>=-207),'#ad8d68',3.3);
  const oldAlleyLink=civicRoadById.get('270221533');
@@ -27388,7 +27869,7 @@ function drawStreetPlan(){
  // The atlas uses the inverse of the same geographic transform as the world.
  const raw=worldToEastMap;
  const bounds=(squareDetail?[[-175,-80],[-33,-77],[-35,39],[-175,39]]:
-  [[-213,100],[167,107],...towerCourtOutline(),[168,-65],[42,-74],
+  [[-213,100],[167,107],...towerCourtOutline(),[168,-65],[42,-74],...towerRoad.route,
    ...avenueSamples.map(p=>[p.x,p.z]),...pugaSamples.map(p=>[p.x,p.z]),
    ...forestOutline.map(p=>[p.x,p.z]),...arenaWalk,...easternTown.main,...easternTown.stationOutline,
    ...museumRoads.flatMap(road=>road.line),...museumDistrictRoads.filter(road=>road.expose).flatMap(road=>road.route)]
@@ -27441,6 +27922,7 @@ function drawStreetPlan(){
  for(const lane of leninBranches)cityRoads.push(lane.line.map(p=>[p.x,p.z]));
  for(const r of museumRoads)cityRoads.push(r.line);
  for(const r of museumDistrictRoads)cityRoads.push(r.route);
+ if(!squareDetail)cityRoads.push(towerRoad.route,towerRoad.court,railBridgeRoute.route);
  for(const r of cityRoads){line(r,'#bfb7a4',Math.max(2.5,4.7*scale));line(r,'#fbf7e9',Math.max(1.4,3.2*scale))}
  for(const yard of marksYards)line(yard.line,'#d7cdb5',Math.max(.7,1.3*scale));
  for(const path of [...shoreRoadData.walks,...shoreRoadData.crossings,quayExpansion.sidewalk,...quayExpansion.paths.map(r=>r.route)]){

@@ -1013,7 +1013,7 @@ test('новые истории, отказ, обереги и раскат пр
     const answer={rewards,left,bonus,hp:battle.hp,charge,burstDamage,spent:resolvePips,energy};
     releaseBattle();return answer;
   });
-  expect(outcome).toEqual({rewards:[[12,1],[24,2],[36,3]],left:88,bonus:4,hp:4,charge:3,burstDamage:6,spent:0,energy:0});
+  expect(outcome).toEqual({rewards:[[8,1],[20,2],[32,3]],left:88,bonus:4,hp:4,charge:3,burstDamage:6,spent:0,energy:0});
   await page.reload({waitUntil:'domcontentloaded'});
   await expect(page.locator('html')).toHaveClass(/\bgameReady\b/,{timeout:60000});
   expect(await page.evaluate(()=>[charm,ownedCharms.size,brooch.visible])).toEqual(['wheel',3,true]);
@@ -1034,11 +1034,22 @@ test('письмо на Московской можно принять и про
   await expect(page.locator('.speaker h3')).toContainText('Тася');
   await page.keyboard.press('e');
   await expect(page.locator('#trial button')).toHaveCount(3);
+  const before = await page.evaluate(() => hero.position.toArray());
   await page.keyboard.press('3');
   await expect(page.locator('.next')).toBeVisible();
   await page.keyboard.press('e');
   await expect(page.locator('#chronicle')).toBeHidden();
   expect(await page.evaluate(()=>[chapters[3],purse.coins])).toEqual([1,4]);
+  expect(await page.evaluate(() => hero.position.toArray())).toEqual(before);
+  await page.keyboard.press('j');
+  await page.locator('[data-details="3"]').click();
+  await expect(page.locator('.speaker h3')).toContainText('Лука');
+  await expect(page.locator('.bounty')).toContainText('2 серебряные монеты');
+  await expect(page.locator('[data-accept]')).toHaveCount(0);
+  await page.locator('[data-pin]').click();
+  expect(await page.evaluate(() => hero.position.toArray())).toEqual(before);
+  expect(await page.evaluate(() => accepted[3])).toBe(-1);
+  await expect(page.locator('#trailCard')).toContainText('Потерянная стая');
 });
 
 test('тротуары жилых кварталов и проход у «Айсберга» свободны', async ({ game, page }) => {
@@ -1084,4 +1095,48 @@ test('тротуары жилых кварталов и проход у «Айс
   await page.keyboard.press('KeyE');
   await walkTo(page, {x:-322.5, z:-242.5});
   await game.screenshot('michurina-court');
+});
+
+test('маршрут от башни до вокзала Белгорода без смены локации', async ({ game, page }) => {
+  await game.open();
+  await game.place('towerRide');
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  const result = await page.evaluate(() => {
+    const root = bike.root, road = belgorodRoad;
+    const link = id => museumDistrictRoads.find(r => r.id === id).route;
+    const points = [
+      ...towerRoad.court.slice(1), ...towerRoad.route.slice(5),
+      ...link('1004345736').slice(1), railBridgeRoute.route.at(-1), link('1004292858').at(-1),
+    ];
+    for (let m = 4; m < road.length - 9; m += 4) points.push([road.startX - m, road.center(m)]);
+    let frames = 0, jump = 0;
+    for (const [x,z] of points) {
+      while (Math.hypot(x - root.position.x, z - root.position.z) > 2.35) {
+        const d = Math.atan2(x - root.position.x, z - root.position.z) - root.rotation.y;
+        const y = root.position.y;
+        driveBike(1/30, 1, clamp(-Math.atan2(Math.sin(d), Math.cos(d))*2.2, -1, 1));
+        jump = Math.max(jump, Math.abs(y - root.position.y));
+        if (!driver.speed || ++frames > 16000) throw Error('Нет проезда у ' + root.position.toArray());
+      }
+    }
+    return { jump, mounted:driver.mounted, name:road.placeName(road.startX - root.position.x) };
+  });
+  expect(result.jump).toBeLessThan(.2);
+  expect(result.mounted).toBe(true);
+  expect(result.name).toContain('вокзал');
+});
+
+test('выбор в атласе ведёт к жителю без телепорта и принятия задания', async ({ game,page }) => {
+  await game.open();
+  const start = await player(page);
+  await expect(page.locator('#trailCard')).toBeHidden();
+  for (const [name, expected] of [['Ветер на Московской','Лида'], ['Почта на крыльях','Тася']]) {
+    await page.locator('#open').click();
+    await page.locator('#placeSearch').fill(name);
+    await page.locator('#placeSearch').blur();
+    await page.locator('.stop:visible').filter({hasText:name}).first().click();
+    await expect(page.locator('#trailCard')).toContainText(expected);
+    expect(await player(page)).toEqual(start);
+    expect(await page.evaluate(() => !activeJob && !parcelOwner && accepted.every(k => k === -1))).toBe(true);
+  }
 });
