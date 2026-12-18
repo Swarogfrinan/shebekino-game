@@ -18661,7 +18661,7 @@ const yardPaths=[
  [shopCourt,courtPoint(10.27,-13.93),courtPoint(10.58,-12.0),courtPoint(12.03,-7.79),courtPoint(11.52,-6.19)],
  [schoolCourt,doorView(schoolPortal,0,.45)],
  [schoolCourt,courtPoint(-6.08,-1.12),courtPoint(-6.48,1.67)],
- [courtPoint(-6.08,-7.72),courtPoint(-4.46,-7.72),courtPoint(-4.46,-9.45)],
+ [courtPoint(-6.08,-7.72),courtPoint(-4.46,-7.72),courtPoint(-4.46,-8.245)],
  [courtPoint(-2.2,-4.42),courtPoint(.77,-6.17)]
 ].map(line=>line.map(p=>[p.x,p.z]));
 function schoolPathGrade(x,z){
@@ -18735,6 +18735,11 @@ rotatePlot(schoolFourFront,()=>{
   cyl(cx,1.18,z,.054,2.25,frame);solid(cx,z,.15,.15,2.38,false);
   box(cx,2.14,z-side*.18,1.08,.72,.066,ivory);
   box(cx,2.14,z,.11,.103,.38,frame);
+  const targetZ=z-side*.218;
+  for(const d of [-1,1]){
+   box(cx+d*.24,2.116,targetZ,.024,.316,.012,red);
+   box(cx,2.116+d*.15,targetZ,.49,.024,.012,red);
+  }
   for(let i=0;i<16;i++){
    const p=j=>V(cx+.185*Math.cos(j*Math.PI/8),1.96,z-side*.416+.185*Math.sin(j*Math.PI/8));
    beam(p(i),p(i+1),.019,'#b54729');
@@ -19333,7 +19338,22 @@ const towerRoad=(()=>{
  sign(176,-1.7,0,-Math.PI/2,'БЕЛГОРОД →');
  sign(177.8,31.9,0,Math.PI,'← БЕЛГОРОД');
  sign(201,32.8,0,-Math.PI/2,'БЕЛГОРОД ↑');
- sign(220.6,-14,0,0,'ШЕБЕКИНО ↑');
+ sign(220.6,-14,0,Math.PI,'ШЕБЕКИНО ↑');
+ // The first junction is visible from both tower sidewalks.
+ for(const side of [-1,1]){
+  const z=1+side*7.9;
+  for(let i=0;i<5;i++){
+   const x=155+i*4.45;
+   drawMuseumPine(x,z+side*(i%2),0,4.7+.61*(i%3),.42+.092*i);
+   for(let j=0;j<4;j++)shape(unitBall,j%2?'#517341':'#699054',x+j*.71,.16,z,.49,.26+.085*(j%3),.38);
+  }
+  for(const x of [154,165.5]){
+   plazaLantern(x,1+side*4.16);
+   lightOnPaving(x,1+side*4.9,5.1,4.15,.22);
+  }
+ }
+ for(const x of [209,219])plazaLantern(x,33.65);
+ for(const z of [-17,-31,-45])plazaLantern(231,z);
  for(const m of [a.length*.50,a.length-15]){
   const q=a.sample(m,5.2);
   sign(q.x,q.z,grade(q.x,q.z),Math.atan2(-q.dx,-q.dz),'БЕЛГОРОД ↑');
