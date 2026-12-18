@@ -19128,7 +19128,7 @@ function arrive(i,trailView=null){if(busJourney.aboard)exitBus(true);leaveBike(t
 const placeSearch=document.getElementById('placeSearch'),placeFilters=document.getElementById('placeFilters');
 const guidePostcards=document.getElementById('guidePostcards'),placeCount=document.getElementById('placeCount');
 const emptyPlaces=document.getElementById('emptyPlaces'),clearPlaceSearch=document.getElementById('clearPlaceSearch');
-const filterNames=['Все','Город','Парк и дворы','Заведения','Транспорт'];
+const filterNames=['Все','Квесты','Город','Парк и дворы','Заведения','Транспорт'];
 const placeEntries=[];let currentFilter='Все';
 const normalizeQuery=str=>str.toLocaleLowerCase('ru').replaceAll('ё','е').replace(/[^а-яa-z0-9]+/g,' ').trim();
 function placeType(s){
@@ -20876,7 +20876,24 @@ function makeWalker(spec,index){
   }
   const grip=pivot(arms[1],.085,-.414,.062);
   spec.grip=grip;
-  switch(spec.trade){
+  switch(spec.tool||spec.trade){
+   case 'ball':
+    part(grip,unitBall,linen,0,.025,.095,.15,.15,.15);
+    for(const s of [-1,1])part(grip,unitBall,navy,s*.133,.025,.095,.035,.057,.057);
+    part(grip,unitBall,navy,0,.025,.22,.059,.059,.035);
+    break;
+   case 'case':
+    box(grip,hide,0,-.145,0,.156,.259,.367);
+    for(const s of [-1,1])box(grip,gold,0,-.14,s*.11,.169,.269,.034);
+    break;
+   case 'grain':
+    part(grip,trouserGeo,hide,0,0,.03,.146,.15,.15);
+    for(let i=-1;i<=1;i++)part(grip,unitBall,gold,i*.069,.079,.03,.045,.031,.05);
+    break;
+   case 'glass':
+    box(grip,'#9bdbeb',0,.055,.04,.055,.31,.217);
+    box(grip,gold,0,-.1,.04,.072,.03,.233);
+    break;
    case 'baker':
     box(torso,linen,0,.885,.177,.31,.36,.025);
     for(let i=-1;i<=1;i++)part(grip,unitBall,'#d89239',.048*i,.01,.095*i,.082,.08,.19,.23);
@@ -21007,6 +21024,59 @@ for(const [i,n] of townsfolk.entries()){
  c.group.position.set(0,-500,0);c.group.visible=false;
  c.neighbour=n;n.actor=c;n.path=path;path.resident=c;guildPool.push(c);
 }
+// Each short job follows a surveyed stretch of pavement between two residents.
+// The anchors are route centres, not indices in the street or atlas arrays.
+const streetJobs=[
+ {id:'cases',title:'До отправления',area:'Автовокзал',a:[-521.26,46.55],b:[-539.82,49.43],
+  from:['Зоя','диспетчер','scribe','#344c80'],to:['Костя','носильщик','courier','#806042'],
+  ask:'Рыжик, автобус уже подали! Прикрепишь бирки к двум чемоданам? Костя дальше по улице ждёт список.',
+  action:'Прикрепить бирку',step:'Чемодан',end:'Отдать список',reply:'Оба в багажнике. Можно ехать!',idle:'Пассажиры в салоне, а багаж опять на улице.'},
+ {id:'balls',title:'За пределами поля',area:'«Атлант» · Железнодорожная',a:[-523.68,-305.54],b:[-549.29,-310.95],
+  from:['Стас','тренер','courier','#315684'],to:['Даша','капитан команды','weaver','#994133'],
+  ask:'Ребята пробили по воротам, а мячи укатились за ограду. Собери оба и верни Даше.',
+  action:'Подобрать мяч',step:'Мяч',end:'Вернуть мячи',reply:'Спасибо! Теперь сыграем два на два.',idle:'Попробую в следующий раз попасть в ворота.'},
+ {id:'garden',title:'Молодые яблони',area:'Улица Островского',a:[-579.70,-242.58],b:[-574.03,-267.96],
+  from:['Тая','садовница','herbalist','#70823d'],to:['Макар','садовод','herbalist','#815034'],
+  ask:'Вчера посадили две яблони. Подвяжи их, пока ветер не сломал. Остатки ленты отдай Макару.',
+  action:'Подвязать яблоню',step:'Саженец',end:'Отдать ленту',reply:'Теперь выстоят. За первым яблоком приходи ко мне!',idle:'С этой стороны улицы яблоки слаще.'},
+ {id:'ducks',title:'Утята на прогулке',area:'Пруд Болотон',a:[-543.98,-91.51],b:[-539.90,-68.05],
+  from:['Марфа','птичница','baker','#176d68'],to:['Егор','смотритель пруда','lamplighter','#2a6053'],
+  ask:'Два утёнка отстали от мамы. Подзови их и доведи до Егора. Он знает, где гнездо.',
+  action:'Подозвать утёнка',step:'Утёнок',end:'Передать утят',reply:'Слышишь, как крякает? Мама уже здесь.',idle:'Только тише. У берега утка на гнезде.'},
+ {id:'pies',title:'С пылу с жару',area:'Рынок · торговые ряды',a:[-219.36,23.72],b:[-216.76,51.41],
+  from:['Агата','пекарь','baker','#9a4536'],to:['Мирон','лавочник','scribe','#683f64'],
+  ask:'Покупатели путают начинки. Проверь обе корзины. Скажи Мирону, в какой пироги с вишней.',
+  action:'Заглянуть в корзину',step:'Корзина',end:'Показать корзину',reply:'Запомнил. С вишней оставлю для внучки.',idle:'Вот бы ещё узнать, в каких пирогах капуста.'},
+ {id:'flags',title:'Дворовый забег',area:'Улица Матросова',a:[-400.13,180.24],b:[-374.91,173.94],
+  from:['Рита','швея','weaver','#864064'],to:['Прохор','судья забега','scribe','#2d6973'],
+  ask:'Я сшила флажки для забега. Подними по одному на каждой стойке и дай Прохору знак начинать.',
+  action:'Поднять флажок',step:'Стойка',end:'Дать старт',reply:'На старт! Внимание! Марш!',idle:'Финиш у меня, а поворот отмечен флажком.'},
+ {id:'lights',title:'Два огонька',area:'Улица Докучаева',a:[-630.33,-597.92],b:[-622.18,-575.78],
+  from:['Семён','мастер фонарей','lamplighter','#264c71'],to:['Ульяна','стеклодув','weaver','#775033'],
+  ask:'Фонари уже починил. Зажги оба и скажи Ульяне, держат ли её стёкла жар.',
+  action:'Зажечь фонарь',step:'Фонарь',end:'Рассказать о проверке',reply:'Ни трещинки! Завтра отнесу ещё стёкол.',idle:'Эти стёкла выдувала целый день.'},
+ {id:'books',title:'Ветер на Московской',area:'Московская · за площадью',a:[26,6.42],b:[41,6.42],
+  from:['Лида','библиотекарь','scribe','#7b4163'],to:['Борис','переплётчик','courier','#364579'],
+  ask:'Ветер унёс две страницы из сборника сказок. Подними их и отнеси Борису, он сошьёт книжку.',
+  action:'Поднять страницу',step:'Страница',end:'Передать страницы',reply:'Нашлась концовка! А то царевна так и сидела в башне.',idle:'Без последней страницы сказку никак не закончу.'}
+];
+for(const [i,job] of streetJobs.entries()){
+ for(const [k,anchor] of [job.a,job.b].entries()){
+  const [name,role,trade,coat]=(k?job.to:job.from);
+  const path=guildRoutes.find(r=>Math.hypot(anchor[0]-r.x,anchor[1]-r.z)<.03);
+  if(!path||path.resident)throw Error('Маршрут занят или отсутствует: '+job.area);
+  const style=(2*i+k)%citizenSpecs.length;
+  const tool={balls:'ball',cases:k?'case':null,ducks:k?null:'grain',lights:k?'glass':null}[job.id];
+  const c=makeWalker({...citizenSpecs[style],trade,tool,coat,cap:null,bag:k===1&&i%2===0,
+   scarf:k?'#efd98b':'#9dbbc8',route:path.route,start:.4+.18*k,scale:.94+.026*style,speed:.76+.05*style},150+2*i+k);
+  c.group.position.set(0,-500,0);c.group.visible=false;
+  c.job=job;c.name=name;c.role=role;c.partner=!!k;
+  path.resident=c;guildPool.push(c);
+  if(k)job.helper=c;else job.giver=c;
+ }
+ job.points=[.32,.68].map(t=>({x:T.MathUtils.lerp(job.a[0],job.b[0],t),z:T.MathUtils.lerp(job.a[1],job.b[1],t)}));
+}
+
 let guildDelay=0;
 const nearbyGuild=[];
 function updateGuild(dt){
@@ -21029,7 +21099,7 @@ function updateGuild(dt){
  }
  nearbyGuild.sort((a,b)=>Number(!!b.resident)-Number(!!a.resident)||a.range-b.range);
  for(const q of nearbyGuild){
-  const c=q.resident||guildPool.find(a=>!a.neighbour&&!a.path);if(!c)continue;
+  const c=q.resident||guildPool.find(a=>!a.neighbour&&!a.job&&!a.path);if(!c)continue;
   const [a,b]=q.route;
   while(q.checked<=70){
    if(!budget--)return;
@@ -21171,7 +21241,7 @@ function updateWalker(c,dt){
   const u=t*70,i=Math.min(69,Math.floor(u)),h=c.path.heights;
   p.y=T.MathUtils.lerp(h[i],h[i+1],u-i)-.056*c.scale;
  }
- const offDuty=c.neighbour&&isEvening&&c.trade!=='lamplighter';
+ const offDuty=(c.neighbour||c.job)&&isEvening&&c.trade!=='lamplighter';
  const work=!!c.trade&&c.pause>.25&&!near&&!offDuty;
  const yaw=talking||near?Math.atan2(hero.position.x-p.x,hero.position.z-p.z):
    Math.atan2((b[0]-a[0])*c.sign,(b[1]-a[1])*c.sign)+(work?.84*c.sign:0),current=c.group.rotation.y;
@@ -21207,7 +21277,7 @@ function updateWalker(c,dt){
  if(work)c.head.rotation.x=c.trade==='lamplighter'&&isEvening?-.36:.29+.046*Math.sin(c.phase*3);
  if(offDuty&&!talking&&!speed){
   c.head.rotation.y=.36*Math.sin(c.phase*.5);
-  if(c.neighbour.id==='vera'){
+  if(c.neighbour?.id==='vera'){
    const direction=Math.atan2(bardSpot.x-p.x,bardSpot.z-p.z)-c.group.rotation.y;
    c.group.rotation.y+=Math.atan2(Math.sin(direction),Math.cos(direction))*ease;
    c.arms[0].rotation.x=-.8-.22*Math.sin(c.phase*3);
@@ -22118,11 +22188,11 @@ const neighbourhood=(()=>{
   if(!g.ready){
    const diff=g.goal-g.m;
    g.speed=Math.sign(diff)*Math.min(1.34,Math.abs(diff)/Math.max(dt,.001));
-   g.m+=g.speed*dt;
-   if(Math.abs(g.m-g.goal)<.01){
+   // Snap only if the remaining distance fits in this frame's walking budget.
+   if(Math.abs(diff)<=1.34*dt){
     g.m=g.goal;g.ready=true;g.speed=0;
     if(g.task!=='shop')g.bought=false;
-   }
+   }else g.m+=g.speed*dt;
    return;
   }
   g.stay+=dt;
@@ -22330,6 +22400,11 @@ const neighbourhood=(()=>{
  }
  // A resident remains reachable on their usual street during a shift.
  function station(c){
+  if(c.job){
+   const lap=(period+c.start*18+c.speed*12)%(evening?34:24);
+   const shift=evening?.47:progress<.45?.24:.74;
+   return (lap<16?shift:c.partner?.12:.87)*c.length;
+  }
   const job=c.neighbour?.id;
   if(!job)return null;
   const plan={vera:[.22,.71,.13],asya:[.75,.38,.84],lev:[.51,.18,.72],
@@ -23550,6 +23625,7 @@ function photoMessage(text){
  if(text)noticeTimer=setTimeout(()=>photoNotice.hidden=true,4200)
 }
 function framePhoto(){
+ for(const m of questMarks)m.visible=false;
  shotCamera.aspect=camera.aspect;
  const factor=Number(photoZoom.value);
  shotCamera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(photoBaseFov/2))/factor));shotCamera.updateProjectionMatrix();
@@ -23672,14 +23748,14 @@ const purseKey='shebekino.food.v1';
 let purse={coins:16,burger:0,chicken:0};
 try{
  const saved=JSON.parse(localStorage.getItem(purseKey));
- if(saved&&Object.keys(purse).every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))purse={coins:saved.coins,burger:saved.burger,chicken:saved.chicken,visits:saved.visits,parcel:saved.parcel}
+ if(saved&&Object.keys(purse).every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))purse={coins:saved.coins,burger:saved.burger,chicken:saved.chicken,visits:saved.visits,parcel:saved.parcel,job:saved.job,step:saved.step,jobs:saved.jobs}
 }catch{}
 function savePurse(){try{localStorage.setItem(purseKey,JSON.stringify(purse))}catch{}}
 const finishedVisits=new Set((Array.isArray(purse.visits)?purse.visits:[]).filter(id=>neighboursById.has(id)));
 let parcelOwner=finishedVisits.has(purse.parcel)?null:neighboursById.get(purse.parcel)||null;
 let invitation=null,conversationUntil=0,localMessage='';
 function saveVisits(){
- purse.visits=[...finishedVisits];purse.parcel=parcelOwner?.id||null;
+ purse.visits=[...finishedVisits];purse.parcel=parcelOwner?.id||null;refreshJobList();
  savePurse();
 }
 for(const [id,gift] of keepsakes)gift.scale.setScalar(finishedVisits.has(id)?1:0);
@@ -23693,6 +23769,7 @@ function sayLocal(text,seconds=5){
  localMessage=text;conversationUntil=performance.now()+seconds*1000;dirty=true;
 }
 function chatWith(c){
+ jobOffer=null;
  const n=c.neighbour;
  c.actionGreeting=performance.now()+4200;
  if(!n){
@@ -23708,7 +23785,7 @@ function chatWith(c){
  invitation=null;
  let line=isEvening?n.night:n.day;
  if(finishedVisits.has(n.id))line=n.after;
- else if(!parcelOwner){
+ else if(!parcelOwner&&!activeJob){
   line=n.ask;invitation=n;c.actionGreeting=performance.now()+12000;
  }
  sayLocal(n.name+' · '+line,invitation?12:5);
@@ -23730,7 +23807,219 @@ function giveParcel(n){
  parcelOwner=null;purse.coins+=3;saveVisits();
  sayLocal(n.reply+'  +3 монеты',5);
 }
+// Original extruded glyphs. Depth testing keeps the signs behind walls.
+function makeQuestGlyph(question){
+ const shape=points=>new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+ const dot=shape([[-.076,-.26],[0,-.335],[.076,-.26],[0,-.185]]);
+ const shaft=shape(question?
+  [[-.2,.14],[-.17,.25],[-.07,.32],[.08,.32],[.18,.25],[.2,.12],[.15,.025],[.056,-.035],[.043,-.114],[-.048,-.114],[-.06,.018],[.062,.115],[.06,.19],[-.045,.19],[-.08,.11]]:
+  [[-.115,.274],[0,.333],[.115,.274],[.052,-.115],[-.052,-.115]]);
+ const geo=new T.ExtrudeGeometry([dot,shaft],{depth:.052,bevelSegments:1,bevelThickness:.018,bevelSize:.014});
+ const pos=geo.attributes.position,colors=[],color=new T.Color();
+ for(let i=0;i<pos.count;i++){
+  const z=pos.getZ(i),y=pos.getY(i);
+  if(z>.065)color.set('#ffbf03').lerp(new T.Color('#fff957'),y+.43);
+  else color.set(z>.04?'#e98a06':'#743b09');
+  colors.push(color.r,color.g,color.b);
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ return new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
+}
+const questGlyphs=[makeQuestGlyph(false),makeQuestGlyph(true)];
+const questMarks=[];
+function updateQuestMarks(now){
+ let used=0;
+ function mark(point,height,question=false){
+  if(!point||nearAction(point)>32)return;
+  const proto=questGlyphs[Number(question)];
+  let m=questMarks[used];
+  if(!m){m=proto.clone();scene.add(m);questMarks.push(m)}
+  m.geometry=proto.geometry;m.material=proto.material;m.visible=true;
+  const size=clamp(camera.position.distanceTo(point)*.071,1,2.1);
+  m.position.set(point.x,point.y+height+.42*size+.054*Math.sin(now*.003+point.x),point.z);
+  m.quaternion.copy(camera.quaternion);m.rotateY(.18*Math.sin(now*.002));m.scale.setScalar(size);
+  used++;
+ }
+ if(!district&&!battle.foe&&!battle.faint&&!photoActive&&!busJourney.aboard&&!driver.mounted){
+  if(!parcelOwner&&!activeJob){
+   for(const n of townsfolk)if(n.actor?.path&&!finishedVisits.has(n.id))mark(n.actor.group.position,2*n.actor.scale);
+   for(const j of streetJobs)if(j.giver.path&&!completedJobs.has(j.id))mark(j.giver.group.position,2*j.giver.scale);
+  }
+  if(parcelOwner){
+   const {who}=recipient(parcelOwner);
+   if(who?.actor.path)mark(who.actor.group.position,2*who.actor.scale,true);
+   if(parcelOwner.to==='stage')mark(V(bardSpot.x,.1,bardSpot.z),2.06,true);
+   if(parcelOwner.to==='domino')mark(dominoPlayers[0].group.position,1.63,true);
+  }
+  if(activeJob&&jobStep===2&&activeJob.helper.path)mark(activeJob.helper.group.position,2*activeJob.helper.scale,true);
+  if(walkingInForest()&&['idle','victory'].includes(forestRescue.stage))
+   mark(dimon.model.position,2.25,forestRescue.stage==='victory');
+ }
+ for(;used<questMarks.length;used++)questMarks[used].visible=false;
+}
+
+// Build a pair of objects only on first use. Collected objects are removed,
+// while the raised flags, tied trees and lights remain after the reward.
+function streetProp(id,i){
+ const root=new T.Group(),change=new T.Group();scene.add(root);root.add(change);
+ const wood='#85502c',cream='#ffefb5',red='#cc4023',blue='#275492';
+ function part(parent,geo,tint,x,y,z,w,h,d){
+  const m=new T.Mesh(geo,mat(tint));parent.add(m);m.position.set(x,y,z);m.scale.set(w,h,d);return m
+ }
+ const box=(...a)=>part(root,unitBox,...a),ball=(...a)=>part(root,unitBall,...a);
+ const extra=(...a)=>part(change,unitBox,...a);
+ let height=.65;
+ if(id==='cases'){
+  box(i?blue:wood,0,.215,0,.63,.4,.29);
+  for(const s of [-1,1])box('#502d20',s*.19,.22,0,.045,.41,.30);
+  box(wood,0,.45,0,.19,.075,.08);extra(cream,.1,.325,0,.14,.12,.32);
+ }else if(id==='balls'){
+  ball('#fdf4d5',0,.23,0,.23,.23,.23);
+  for(let k=0;k<6;k++)ball('#283c50',.185*Math.sin(k*1.047),.23,.185*Math.cos(k*1.047),.068,.085,.068);
+  ball('#283c50',0,.435,0,.09,.04,.09);
+ }else if(id==='garden'){
+  height=1.65;
+  box(wood,0,.65,0,.066,1.3,.066);box('#bc8757',.14,.5,0,.05,1,.05);
+  for(let k=-1;k<=1;k++)ball(k?'#5c9542':'#93af3e',k*.19,1.36-Math.abs(k)*.25,0,.23,.26,.23);
+  extra(red,.06,.7,0,.27,.11,.11);extra(red,.18,.61,.03,.065,.24,.055).rotation.z=.34;
+ }else if(id==='ducks'){
+  ball('#f7bd33',0,.18,0,.165,.14,.2);ball('#ffe264',0,.34,.115,.126,.126,.125);
+  for(let s of [-1,1]){
+   ball('#352412',s*.082,.37,.202,.019,.019,.019);
+   ball('#ffdc72',s*.145,.18,-.03,.044,.086,.14);
+   box('#ed7720',s*.075,.04,.05,.083,.045,.115);
+  }
+  box('#f0831e',0,.312,.24,.132,.041,.105);
+ }else if(id==='pies'){
+  part(root,stem,i?blue:red,0,.134,0,.33,.23,.33);
+  for(let k=-1;k<=1;k++){
+   ball('#dd873e',k*.16,.268,0,.09,.105,.185);
+   part(change,unitBall,i?'#bf1233':'#99b84b',k*.16,.358,0,.055,.04,.085);
+  }
+ }else if(id==='flags'){
+  height=1.47;box(wood,0,.72,0,.048,1.44,.048);box(wood,0,.07,0,.29,.12,.28);
+  extra(i?blue:red,.273,1.23,0,.54,.32,.052);extra(cream,.273,1.23,0,.54,.064,.06);
+ }else if(id==='lights'){
+  height=1.38;
+  box(wood,0,.47,0,.12,.94,.12);box('#614838',0,1.09,0,.28,.346,.28);
+  for(let y of [.91,1.27])box('#332b30',0,y,0,.385,.079,.385);
+  part(root,unitCone,'#3b434e',0,1.375,0,.26,.19,.26);
+  const lens=extra('#ffdf61',0,1.09,0,.302,.31,.302);
+  lens.material=new T.MeshBasicMaterial({color:'#ffdf61'});
+ }else{
+  height=.34;box(cream,0,.046,0,.48,.032,.58);
+  for(let k=-2;k<=2;k++)box('#7d4d34',0,.066,.081*k,k===2?.18:.34,.01,.021);
+  box(red,-.17,.069,-.177,.075,.012,.075);
+ }
+ const spark=new T.Mesh(new T.OctahedronGeometry(.088),new T.MeshBasicMaterial({color:'#ffe338'}));
+ root.add(spark);spark.scale.y=1.66;
+ return {root,change,height,spark};
+}
+function drawStreetJobs(now){
+ for(const j of streetJobs){
+  const playing=j===activeJob,done=completedJobs.has(j.id);
+  const persistent=['lights','garden','flags'].includes(j.id);
+  const visible=!district&&(playing||done&&persistent)&&nearAction(j.points[0])<50;
+  if(!visible){if(j.props)for(const p of j.props)p.root.visible=false;continue}
+  j.props??=j.points.map((_,i)=>streetProp(j.id,i));
+  for(const [i,p] of j.props.entries()){
+   const collected=done||i<jobStep,following=collected&&j.id==='ducks';
+   p.root.visible=!collected||persistent||following||j.id==='cases'||j.id==='pies';
+   p.change.visible=collected;p.spark.visible=playing&&jobStep===i;
+   p.spark.position.y=p.height+.22+.075*Math.sin(now*.004);p.spark.rotation.y=now*.003;
+   const point=j.points[i],angle=Math.atan2(j.b[0]-j.a[0],j.b[1]-j.a[1]);
+   const edge=persistent ? (j.id==='lights'?-.35:.35) : 0;
+   const x=point.x+Math.cos(angle)*edge,z=point.z-Math.sin(angle)*edge;
+   if(following){
+    const ang=hero.rotation.y+(i?.44:-.44),u=hero.position.x-Math.sin(ang)*1.12,v=hero.position.z-Math.cos(ang)*1.12;
+    if(!walkable(u,v)||nearAction(j.points[0])>34||driver.mounted||busJourney.aboard){p.root.visible=false;continue}
+    p.root.position.set(u,parkGround(u,v)+.034*Math.abs(Math.sin(now*.009+i)),v);
+    p.root.rotation.y=ang;
+   }else{
+    p.root.position.set(x,parkGround(x,z)+.04,z);
+    p.root.rotation.y=j.id==='ducks'?now*.001+i:Math.atan2(j.b[0]-j.a[0],j.b[1]-j.a[1]);
+   }
+  }
+ }
+}
+
+const completedJobs=new Set(streetJobs.filter(j=>Array.isArray(purse.jobs)&&purse.jobs.includes(j.id)).map(j=>j.id));
+let activeJob=streetJobs.find(j=>j.id===purse.job&&!completedJobs.has(j.id))||null;
+let jobStep=activeJob&&[1,2].includes(purse.step)?purse.step:0;
+let jobOffer=null;
+function saveJob(){
+ purse.job=activeJob?.id||null;purse.step=jobStep;purse.jobs=[...completedJobs];
+ savePurse();refreshJobList();dirty=true;
+}
+function jobTarget(j){
+ if(jobStep===2)return j.helper.path?j.helper.group.position:{x:j.b[0],z:j.b[1]};
+ return j.points[jobStep];
+}
+function jobActions(add){
+ const j=activeJob;
+ if(j&&jobStep<2){
+  const step=jobStep,p=j.points[step],d=nearAction(p);
+  if(d<2.1&&sight(hero.position,p))add('task-'+j.id+'-'+step,j.action,d,2.1,()=>{
+   if(activeJob!==j||step!==jobStep)return;
+   jobStep++;saveJob();
+   const msg=j.id==='pies'?(step?'В синей корзине вишня!':'В красной корзине капуста.'):(j.action+' · '+jobStep+'/2');
+   sayLocal(msg,1.8);
+  },30);
+ }
+ for(const c of citizens){
+  if(!c.job)continue;
+  const job=c.job,p=c.group.position,d=nearAction(p);
+  if(d>2.25||!sight(hero.position,p))continue;
+  const finish=c.partner&&job===j&&jobStep===2;
+  const offered=jobOffer===job&&!c.partner&&performance.now()<conversationUntil;
+  const label=finish?job.end:offered?'Взять задание':c.name+' · '+c.role;
+  add('resident-'+job.id+(c.partner?'-end':''),label,d,2.25,()=>{
+   invitation=null;c.actionGreeting=performance.now()+4100;
+   if(finish&&activeJob===job&&jobStep===2&&!completedJobs.has(job.id)){
+    completedJobs.add(job.id);activeJob=null;jobStep=0;purse.coins+=4;saveJob();
+    sayLocal(c.name+' · '+job.reply+'  +4 монеты',5);return;
+   }
+   if(completedJobs.has(job.id)){
+    sayLocal(c.name+' · '+(c.partner?job.reply:'Спасибо за помощь, Рыжик!'),3.8);return;
+   }
+   if(c.partner){sayLocal(c.name+' · '+job.idle,3.8);return}
+   if(activeJob===job){sayLocal(job.ask,5);return}
+   if(activeJob||parcelOwner){sayLocal('Сначала закончи текущее поручение.',2.4);return}
+   if(offered&&jobOffer===job){
+    activeJob=job;jobOffer=null;jobStep=0;conversationUntil=0;saveJob();return;
+   }
+   jobOffer=job;c.actionGreeting=performance.now()+12500;
+   sayLocal(c.name+' · '+job.ask+'  +4 монеты',12);
+  },finish?31:offered?27:13);
+ }
+}
+// Reuse place search without modifying the geographic stops or their indices.
+function questEntry(name,area,anchor,actor,tags){
+ const button=document.createElement('button'),title=document.createElement('span'),sub=document.createElement('small');
+ button.type='button';button.className='stop';sub.textContent=area+' · '+actor.name;
+ button.append(title,sub);registerPlace(button,name,sub.textContent,'Квесты','задание поручение квест '+tags);
+ button.onclick=()=>{
+  const [x,z]=anchor;
+  conversationUntil=0;jobOffer=null;invitation=null;
+  const [[sx,sz],[ex,ez]]=actor.route;
+  const dx=(ex-sx)*.46,dz=(ez-sz)*.46;
+  clearInput();releaseBattle();battle.faint=0;inspecting=false;arrive(0);
+  hero.position.set(x+dx,parkGround(x+dx,z+dz),z+dz);
+  yaw=Math.atan2(dx,dz)+.33;pitch=.12;zoom=4.5;hero.rotation.y=yaw+Math.PI;
+  loc.textContent=area;dialog.close();syncBardAtDestination();view.focus({preventScroll:true});dirty=true;
+ };
+ return state=>{title.textContent=state+'  '+name};
+}
+for(const j of streetJobs)j.entry=questEntry(j.title,j.area,j.a,j.giver,j.helper.name+' '+j.action);
+for(const n of townsfolk)if(n.actor)n.entry=questEntry('Передать '+n.parcel,n.place,n.at,{name:n.name,route:n.actor.route},n.role);
+function refreshJobList(){
+ for(const j of streetJobs)j.entry(completedJobs.has(j.id)?'✓':activeJob===j?(jobStep===2?'?':jobStep+'/2'):'!');
+ for(const n of townsfolk)n.entry?.(finishedVisits.has(n.id)?'✓':parcelOwner===n?'→':'!');
+}
+refreshJobList();filterPlaces();
+
 function townActions(add){
+ jobActions(add);
  neighbourhood.actions(add);
  if(parcelOwner){
   const n=parcelOwner,{point,who}=recipient(n);
@@ -23738,6 +24027,7 @@ function townActions(add){
  }
  for(const [i,c] of citizens.entries()){
   const d=nearAction(c.group.position);if(d>2.1||!sight(hero.position,c.group.position))continue;
+  if(c.job)continue;
   const n=c.neighbour;
   const offering=n&&invitation===n&&performance.now()<conversationUntil;
   const label=!n?'Заговорить с прохожим':offering?'Взять '+n.parcel:
@@ -23756,7 +24046,8 @@ townStyle.textContent=`
  pointer-events:none;box-shadow:0 3px 9px #12291829;text-wrap:pretty}
 #townTalk span:first-child{color:#ffda87;font:bold 21px/1 system-ui}
 #townTalk[hidden],body.takingPhoto #townTalk,body:has(dialog[open]) #townTalk{display:none}
-@media(max-height:520px){#townTalk{font-size:13px;top:68px;max-width:51vw;padding:6px 10px}}
+@media(max-height:520px){#townTalk{font-size:13px;top:68px;max-width:51vw;padding:6px 10px}
+ #townTalk.taskCaption{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:43vw}}
 @media(max-width:550px){#townTalk{top:calc(env(safe-area-inset-top,0px) + 115px);font-size:14px}}`;
 document.head.append(townStyle);
 function syncTownCaption(){
@@ -23764,14 +24055,22 @@ function syncTownCaption(){
  if(invitation&&(now>=conversationUntil||!invitation.actor.path||nearAction(invitation.actor.group.position)>2.1)){
   invitation.actor.actionGreeting=0;invitation=null;conversationUntil=0;
  }
+ if(jobOffer&&(now>=conversationUntil||!jobOffer.giver.path||nearAction(jobOffer.giver.group.position)>2.25)){
+  jobOffer.giver.actionGreeting=0;jobOffer=null;conversationUntil=0;
+ }
  let text='',point;
  if(!district&&!battle.foe&&!battle.faint&&!inCafe(hero.position.x,hero.position.z)&&!inGrocery(hero.position.x,hero.position.z)&&!busJourney.aboard&&!driver.mounted&&!inStationHall(hero.position.x,hero.position.z)){
   if(now<conversationUntil)text=localMessage;
+  else if(activeJob){
+   point=jobTarget(activeJob);
+   text=(jobStep===2?activeJob.helper.name:activeJob.step+' '+(jobStep+1)+'/2')+' · '+Math.round(nearAction(point)/streetMetre)+' м';
+  }
   else if(parcelOwner){
    const dest=recipient(parcelOwner);point=dest.point;
    if(point)text=dest.title+' · '+Math.round(nearAction(point)/streetMetre)+' м';
   }
  }
+ talkBox.classList.toggle('taskCaption',!!(jobOffer||activeJob||parcelOwner||invitation));
  talkBox.hidden=!text;
  if(townText.textContent!==text)townText.textContent=text;
  townArrow.hidden=!point;
@@ -24495,7 +24794,7 @@ function frame(now){requestAnimationFrame(frame);if(document.hidden||dialog.open
    if(!interactive&&now-lastMobileDraw<32)return;
    lastMobileDraw=now;
   }
-  updateCamera();guideMarksWalk();insideDistrictCamera();parkAtmosphere.update(now);weatherCycle.draw(camera);neighbourhood.caption();dirty=false;
+  updateCamera();updateQuestMarks(now);drawStreetJobs(now);guideMarksWalk();insideDistrictCamera();parkAtmosphere.update(now);weatherCycle.draw(camera);neighbourhood.caption();dirty=false;
   if(!didBoot())document.documentElement.classList.add('gameReady');
   if(phoneMode){const vehicle=!!riding||driver.mounted||busJourney.aboard;runTouch.hidden=vehicle;swordTouch.hidden=!!battle.foe||vehicle;if(vehicle)runTouch.setAttribute('aria-pressed','false')}
  }
