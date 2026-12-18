@@ -237,6 +237,22 @@ function fitLeninApproach(road){
  return {...road,route:end==='start'?route:route.reverse()};
 }
 const leninPavedRoute={route:leninAxis.points,axis:leninAxis};
+const leninShopWalks=[];
+// The original survey measured offsets before the avenue was widened.
+// Project the actual entrance on the playable centre line instead.
+function shopWalk(no,gate,width,level){
+ const site=leninSurvey.addresses[no].site;
+ let reach=0;
+ for(let j=0;j<3;j++){
+  const p=doorView(site,gate,reach);
+  const {station,dist}=routeStation(p.x,p.z,leninPavedRoute);
+  reach+=dist-leninOuterEdge*leninProfileFactor(station)+.062;
+ }
+ const center=doorView(site,gate,reach/2);
+ leninShopWalks.push({...center,no,gate,reach,level,plotCos:Math.cos(site.angle),plotSin:Math.sin(site.angle),
+  localWidth:width/2,localDepth:reach/2});
+ return reach;
+}
 const leninPavementAxis={
  ...leninAxis,sample:(m,offset)=>leninAt(m,offset*leninProfileFactor(m))
 };
@@ -982,10 +998,13 @@ const apartmentLots=[
  {x:5,z:-59,w:42,floors:5,shade:'#d3c6ac',ends:true,rear:true,frontVariant:0},
  {x:57,z:-54,w:34,floors:4,shade:'#cdbaa1',ends:true,rear:true,frontVariant:2},
  {x:-53.3,z:-55,w:28,floors:5,shade:'#dbcdb6',ends:true,rear:true,frontVariant:1},
- {x:89,z:-29,w:25,floors:4,shade:'#d5c7af',ends:true,rear:false,frontVariant:0},
+ {x:89,z:-29,w:25,floors:4,moscowCourt:true},
  {x:-53,z:57,w:25,floors:4,shade:'#d4bd9e',ends:false,rear:false},
 ];
-for(const {x,z,w,floors,shade} of apartmentLots)apartment(x,z,w,floors,shade);
+for(const {x,z,w,floors,shade,moscowCourt} of apartmentLots){
+ if(moscowCourt)solid(x,z,w,9,.34+floors*1.58+.13);
+ else apartment(x,z,w,floors,shade);
+}
 function roof(x,z,w,d,y,rise,color){const half=w/2,tilt=Math.atan2(rise,half);for(const s of [-1,1])box(x+s*w/4,y+rise/2,z,Math.hypot(half,rise)+.38,.17,d+.6,color,0,0,-s*tilt);
  for(const s of [-1,1])for(let zz=z-d/2;zz<z+d/2+.1;zz+=.64)box(x+s*w/4,y+rise/2+.10,zz,Math.hypot(half,rise)+.25,.035,.035,color,0,0,-s*tilt);
  let geo=new T.Shape();geo.moveTo(-half,0);geo.lineTo(half,0);geo.lineTo(0,rise);geo.closePath();shape(new T.ShapeGeometry(geo), '#e1dace',x,y,z+d/2+.01,1,1,1);
@@ -2766,20 +2785,40 @@ function drawMoscowSix() {
  rotatePlot({x,z,angle:Math.PI},()=>drawMoscowRouteBuilding(
   {w,d,rearDepths,floors:1,number:'6',palette:sandHouse,style:'low'}));
  const ring=moscowTaperedRing(w,rearDepths).map(([dx,dz])=>[x-dx,z-dz]);
- museumBuildingCollision({outline:[...ring,ring[0]]},3.41);
+ museumBuildingCollision({outline:[...ring,ring[0]]},3.41*moscowHouseScale);
  // Preserve v32's exclusions when the yard is laid out, then release the old padded footprint.
  solid(x,z+d/2,w,d,3.41);
  moscowLandscapeReservations.push(solids.at(-1));
 }
 
+const moscowHouseScale=.78;
+function moscowElevation(draw){
+ rotatePlot({x:0,z:0,angle:0,scaleY:moscowHouseScale},draw);
+}
 function drawMoscowRouteBuilding(spec){
+ moscowElevation(()=>moscowHouseShell(spec));
+}
+function moscowRearWall(w,d,floors){
+ rotatePlot({x:0,z:-d,angle:Math.PI},()=>{
+  const count=Math.floor(w/2);
+  box(0,.27,.03,w,.54,.11,'#988d7e');
+  for(let i=0;i<count;i++){
+   const x=w*((i+.5)/count-.5);
+   for(let j=0;j<floors;j++){
+    if(!j&&i===Math.floor(count/2))moscowFacadeEntrance(x,'#58635b',true);
+    else moscowFacadeWindow(x,1.54+j*2.59,.94,1.28,'#ebe2d1',i+j);
+   }
+  }
+ });
+}
+function moscowHouseShell(spec){
  const {w,d,floors,number,palette,style,rearDepths}=spec;
  const shop=style==='flowers'||style==='fasol';
  const h=style==='fasol'?6.36:.68+floors*2.73;
  const [paint,base,roof]=palette;
  // The numbered legacy shells consumed one shared stucco texture each.
  // Preserve that sequence so the surrounding trees and furnishings stay fixed.
- const wall=style==='fasol' ? arenaSurface(paint,'concrete',2,1) :
+ const wall=style==='fasol'||style==='east' ? arenaSurface(paint,'concrete',2,1) :
   texturedWall(paint,'stucco',Math.max(2,Math.round(w/6)));
  const brick=arenaSurface(style==='red'?'#a16a55':base,'brick',2,1);
  const cap=style==='red'?'#d9b6a2':style==='eleven'?'#d7d9c9':'#e0d4b8';
@@ -2798,18 +2837,27 @@ function drawMoscowRouteBuilding(spec){
  box(w*.27,h+.53,chimneyZ,.62,1.07,.59,brick);
  box(w*.27,h+1.084,chimneyZ,.77,.097,.74,roof);
 
- const streetBays=Math.max(3,Math.floor(w/2.66));
+ const streetBays=Math.max(3,Math.round(w/1.94));
  const sides=[
   {x:0,z:0,angle:0,span:w,n:streetBays,side:'street'},
   {x:0,z:-(left+right)/2,angle:Math.atan2(left-right,-w),span:Math.hypot(w,left-right),n:streetBays,side:'court'},
-  {x:w/2,z:-right/2,angle:Math.PI/2,span:right,n:2,side:'end'},
-  {x:-w/2,z:-left/2,angle:-Math.PI/2,span:left,n:2,side:'end'},
+  {x:w/2,z:-right/2,angle:Math.PI/2,span:right,n:Math.max(2,Math.round(right/2)),side:'end'},
+  {x:-w/2,z:-left/2,angle:-Math.PI/2,span:left,n:Math.max(2,Math.round(left/2)),side:'end'},
  ];
  for(const {x,z,angle,span,n,side} of sides)rotatePlot({x,z,angle},()=>{
   const front=side==='street',court=side==='court';
-  const step=span/n,entry=side==='end'?[]:front?
-   (style==='nine'||style==='red'?[Math.floor(n*.31),Math.floor(n*.76)]:[Math.floor(n*.56)]) :
-   [Math.floor(n*.48)];
+  // Coordinates relative to the outward normal, including the rotated even side.
+  const entries=front?({'9':[-5.867,5.867],'11':[1.375],'13':[1.5],'4':[-5.67,8.51]}[number]||
+    (shop?[]:[0])):court?[0]:[];
+  const bays=[];
+  let edge=-span/2;
+  for(const stop of [...entries,span/2+.92]){
+   const gap=stop-.92-edge,count=Math.max(0,Math.round(gap/(span/n)));
+   for(let j=0;j<count;j++)bays.push(edge+gap*(j+.5)/count);
+   if(stop<span/2)bays.push(stop);
+   edge=stop+.92;
+  }
+  const step=span/bays.length;
   if(rearDepths)box(0,.276,.025,span+.025,.555,.108,brick);
   box(0,.59,.041,span+.065,.080,.110,cap);
   if(floors>1)box(0,3.027,.049,span+.065,.065,.102,cap);
@@ -2820,30 +2868,29 @@ function drawMoscowRouteBuilding(spec){
    if(front||court)cyl(edge-s*.084,h*.52,.132,.029,h-.66,metal);
   }
   const shopX=style==='fasol'?-.25:-2.8,shopWidth=style==='fasol'?5.72:4.94;
-  for(let i=0;i<n;i++){
-   const x=(i+.5)*step-span/2;
-   let width=Math.min(side==='end'?.94:1.32,step*.59);
+  for(const [i,x] of bays.entries()){
+   let width=Math.min(side==='end'?.72:.94,step*.51);
    const variant=offset=>Math.abs(Math.round((i+angle*10+12+offset)*5))%7;
    if(front&&shop&&Math.abs(x-shopX)<shopWidth/2+width*.50) {
     // One shopfront spans the original openings on the street side.
-   } else if(entry.includes(i)) moscowFacadeEntrance(x,metal,!front);
+   } else if(entries.includes(x)) rotatePlot({x,z:0,angle:0,scaleX:.67},()=>moscowFacadeEntrance(0,metal,!front));
    else moscowFacadeWindow(x,1.745,width,1.48,'#ede3ca',variant(0));
    for(let floor=1;floor<floors;floor++){
     const y=1.745+floor*2.73;
     const balcony=side!=='end'&&!shop&&
-     (front?(style==='eleven'?[1,n-1].includes(i):[1,Math.floor(n*.65)].includes(i)):
-      [2,n-2].includes(i));
+     (front?(style==='eleven'?[1,bays.length-2].includes(i):i%4===1):
+      i%4===2);
     if(balcony){
      moscowFacadeWindow(x,y-.136,width+.03,1.78,'#e5e1ce',variant(3));
-     moscowFacadeBalcony(x,y,Math.min(1.79,step*.81),metal,front?.68:.43);
+     moscowFacadeBalcony(x,y,Math.min(1.36,step*.78),metal,front?.54:.43);
     }else{
-     if(court&&entry.includes(i))width*=.81;
+     if(court&&entries.includes(x))width*=.81;
      moscowFacadeWindow(x,y,width,1.52,'#ede5d0',variant(3));
     }
    }
   }
   if(front&&shop)moscowFacadeStore(shopX,shopWidth,metal);
-  if(front&&number)enamelAddress(-span*.40,2.89,.155,'Московская',number);
+  if(front&&number)enamelAddress(-span/2+.99,2.89,.155,'Московская',number,1.30,.48);
   if(court)for(const x of [-span*.24,span*.22]){
    box(x,.318,.089,.34,.22,.059,'#555b53');
    for(let row=0;row<3;row++)box(x,.26+row*.046,.126,.29,.020,.023,'#817d70');
@@ -2856,13 +2903,15 @@ function drawMoscowRouteNeighbor(building,y){
  const style={'13':'flowers','11':'eleven','9':'nine'}[number];
  rotatePlot({x,z,y,angle:0},()=>{
   drawMoscowRouteBuilding({w,d,floors:2,number,palette:number==='11'?paleHouse:sandHouse,style});
-  if(number==='13')moscowV10Flowers();
+  if(number==='13')moscowElevation(moscowV10Flowers);
  });
- return {top:y+8};
+ return {top:y+7.25*moscowHouseScale};
 }
 
 // Keep the full-size shells clear of the lane and the existing yard objects.
 const moscowCourtVolumes = {
+ bridgeSide:{ring:[[76.5,-24.5],[101.5,-24.5],[101.5,-33.5],[76.5,-33.5]],
+  wall:'#d5c7af',base:'#918677',trim:'#ebe3cf',balcony:'#93a9a2'},
  '201776779': {ring:[[3.20,-24.12],[21.20,-24.12],[21.20,-28.87],[3.20,-28.87]],
   wall:'#c9b797',base:'#807464',trim:'#ddd2bb',balcony:'#b8b2a1'},
  '201776786': {ring:[[-37.10,-35.60],[-32.17,-35.60],[-32.17,-38.32],[-27.65,-38.32],
@@ -2877,9 +2926,9 @@ function moscowCourtOutline(building) {
 
 function drawMoscowCourtBlock(building) {
  const {ring,wall,base,trim,balcony}=moscowCourtVolumes[building.id];
- const floorHeight=2.40,floors=building.levels,h=.40+floorHeight*floors;
- const outline=[...ring,ring[0]], y=districtHouseGround({outline},civicGrade);
- const lower=Math.min(y,...ring.map(v=>civicGrade(...v)))-.09;
+ const floorHeight=1.58,floors=building.levels,h=.34+floorHeight*floors;
+ const outline=[...ring,ring[0]], y=building.id==="bridgeSide"?0:districtHouseGround({outline},civicGrade);
+ const lower=building.id==="bridgeSide"?-.09:Math.min(y,...ring.map(v=>civicGrade(...v)))-.09;
  const brick=arenaSurface(wall,'brick',1,1);
  const roofing=arenaSurface('#778482','metal',2,1),metal='#64716b';
  const footprint=new T.Shape(ring.map(([x,z])=>new T.Vector2(x,-z)));
@@ -2892,61 +2941,71 @@ function drawMoscowCourtBlock(building) {
  layer(h,y,brick);
  layer(.13,y+h,roofing);
 
- const numberedEdge=building.number==='5'?0:4;
+ const numberedEdge=building.number==='7'?4:0;
  for(const [i,[a,b]] of ring.entries()){
   const [c,d]=ring[(i+1)%ring.length],span=Math.hypot(c-a,d-b);
   const x=(a+c)/2,z=(b+d)/2,angle=Math.atan2(b-d,c-a);
-  const broad=span>8,facingStreet=Math.cos(angle)>.64;
+  const broad=span>(building.id==='bridgeSide'?10:8),facingStreet=Math.cos(angle)>.64;
   rotatePlot({x,z,y,angle},()=>{
-   box(0,.375,.026,span,.69,.096,base);
+   box(0,.24,.026,span,.44,.096,base);
    box(0,h-.12,.054,span+.052,.139,.161,trim);
    box(0,h+.053,.061,span+.080,.095,.160,roofing);
    for(const side of [-1,1]){
     const edge=side*(span/2-.13);
     box(edge,h*.52,.018,.235,h-.69,.071,trim);
    }
-   const bays=Math.max(2,Math.round(span/2.42)), step=span/bays;
+   const bays=Math.max(1,Math.round(span/1.87)), step=span/bays;
    // Rear entries at No. 5 line up with the clear ends of the preserved bench row.
    const doors=!broad?[]:building.number==='7'&&!facingStreet?[]:
     building.number==='5'&&!facingStreet?[0,bays-1]:
     span>14?[1,bays-2]:[Math.floor(bays*.56)];
    for(let bay=0;bay<bays;bay++){
     const xx=(bay+.5-bays/2)*step,stair=doors.includes(bay);
-    const ww=stair?.83:Math.min(1.40,step*.57);
+    const ww=stair?.62:Math.min(.94,step*.51);
     if(stair){
-     box(xx,1.14,.051,1.57,2.24,.104,base);
-     insetDoor(xx,.090,1.24,2.13,metal);
-     box(xx,2.32,.128,1.81,.097,.325,metal);
-     box(xx,.075,.137,1.63,.151,.30,base);
-     box(xx,2.19,.281,.26,.074,.061,'#dfd2ad');
+     rotatePlot({x:xx,z:0,angle:0,scaleX:.68,scaleY:.64},()=>moscowFacadeEntrance(0,metal,false));
+     // No. 7 stands above the sloping lawn. Tie the threshold to the ground.
+     if(building.number==='7'&&facingStreet){
+      for(let k=0;k<4;k++){
+       const top=.085-k*.09,bottom=-.43;
+       box(xx,(top+bottom)/2,.47+k*.22,1.14,top-bottom,.23,k%2?'#b4ac9a':'#a79f8d');
+      }
+     }
+     box(xx+.59,1.02,.089,.10,.19,.074,metal);
+     box(xx+.59,1.06,.13,.06,.048,.019,trim);
     }
     for(let story=stair?1:0;story<floors;story++){
-     const yy=1.55+story*floorHeight;
+     const yy=1.04+story*floorHeight;
      const canBalcony=story>0&&broad&&!stair&&bay%3===1&&(!facingStreet||i===numberedEdge);
-     const height=canBalcony?1.67:stair?1.40:1.36;
+     const height=canBalcony?1.13:stair?.78:.89;
      if(stair)box(xx,yy,.031,ww+.40,height+.34,.092,trim);
      moscowFacadeWindow(xx,yy,ww,height,'#e4decb',(bay+story*2+i)%7);
      if(canBalcony){
-      const width=Math.min(1.84,step*.81);
-      box(xx,yy-.778,.288,width+.085,.114,.59,base);
-      box(xx,yy-.453,.594,width,.56,.052,balcony);
-      for(const sign of [-1,1])box(xx+sign*(width/2-.03),yy-.454,.318,.053,.545,.56,metal);
-      box(xx,yy-.153,.587,width+.067,.078,.079,metal);
+      const width=Math.min(1.34,step*.78);
+      box(xx,yy-.574,.255,width+.085,.085,.52,base);
+      box(xx,yy-.322,.516,width,.43,.045,balcony);
+      for(const sign of [-1,1])box(xx+sign*(width/2-.03),yy-.322,.272,.045,.43,.49,metal);
+      box(xx,yy-.09,.516,width+.067,.048,.061,metal);
      }
     }
    }
    for(let level=1;level<floors;level++)
-    box(0,level*floorHeight+.32,.049,span+.03,.055,.098,trim);
-   if(i===numberedEdge)faceSign(-span*.37,2.66,.139,.77,.48,building.number,'#294f6c','#fff4dc');
+    box(0,level*floorHeight+.23,.049,span+.03,.055,.098,trim);
+   if(building.number&&i===numberedEdge)faceSign(-span*.37,1.72,.139,.52,.32,building.number,'#294f6c','#fff4dc');
   });
  }
  return {outline,top:y+h+.13};
 }
 
+drawMoscowCourtBlock({id:'bridgeSide',levels:4});
 const rowHomes=[[-180,-14,14,2,0],[-162,-15.35,13,1,1],[73,23,13,2,4],[90,-13,13,2,0]];
 for(const [x,z,w,f,i] of rowHomes)frontage(x,z,z>0,()=>{
  if(x===73)drawMoscowRouteBuilding({w,d:6.7,floors:f,style:'fasol',palette:['#c4c7b5','#8c9382','#677169']});
- else townRow(w,f,['#d7c3a3','#cab29b','#c6c2ad','#c1b7a3','#c4c7b5'][i],i);
+ else if(x===90)drawMoscowRouteBuilding({w,d:6.7,floors:f,style:'east',palette:['#d7c3a3','#948777','#77786d']});
+ else moscowElevation(()=>{
+  townRow(w,f,['#d7c3a3','#cab29b'][i],i);
+  moscowRearWall(w,6.7,f);
+ });
 });
 floor(-179,-8,62,100,-.039,grassTex,4);
 for(let [x,z,w] of [[evenSite.officeX,12.35,6.35],[-130,13,18],[-57,13,12],[-180,-10,15],[-158,13.75,20]])floor(x,z,w,6.3,.081,paveTex,4);
@@ -4763,22 +4822,26 @@ const oddV7 = (() => {
       }
       box(0,2.85,.49,d,.61,.98,'#d7ac32');
       faceSign(0,2.85,.989,d,.61,'Л И Г А','#d6a52b','#254d3f');
-      floor(0,.95,d+.24,1.90,.181,paveTex,3.5);
+      floor(0,.95,d+.24,1.90,.272,paveTex,3.5);
     });
-    floor(0,2.03,w+.24,4.06,.181,paveTex,3.5);
+    const scale=leninSurvey.addresses['33'].site.w/w;
+    const apron=shopWalk('33',0,(w+.24)*scale,.18)/scale;
+    floor(0,apron/2,w+.24,apron,.272,paveTex,3.5);
   }
   function storefront(q) {
     const {w,d,no}=q;
     if(no==='33'){
-      upper(w,d,4,q.base,5,4);
+      shell(w,d,11.64,brick(q.base));
       shopsAt33(w,d);
       return;
     }
-    upper(w,d,3,q.base,3);
+    shell(w,d,9.49,brick(q.base));
     const panel=no==='29'?'#a1a39a':'#d0cbc1';
     box(0,1.48,.085,w,2.60,.15,panel);
     const entry=no==='25'?-w*.31:w*.32;
-    floor(entry,(q.n-6.25)/2,1.66,q.n-6.25,.182,paveTex,3.6);
+    const site=leninSurvey.addresses[no].site;
+    const apron=shopWalk(no,entry*site.w/w,1.46*site.w/w,.18)*d/site.d;
+    floor(entry,apron/2,1.46,apron,.27,paveTex,3.6);
     shopDoor(entry,.21,'#e0dbca');
     const cell=(w-.32)/4;
     for(let i=0;i<4;i++){
@@ -4809,7 +4872,8 @@ const oddV7 = (() => {
   }
   function flats(w,d,no,levels,col) {
     const boulevard=no==='21'||no==='23';
-    upper(w,d,levels-1,col,boulevard?Math.max(5,Math.round(leninSurvey.addresses[no].site.w/.95)):3);
+    if(!boulevard)shell(w,d,3.04+(levels-1)*2.15,brick(col));
+    else upper(w,d,levels-1,col,boulevard?Math.max(5,Math.round(leninSurvey.addresses[no].site.w/.95)):3);
     if(boulevard){
       const h=3.04+(levels-1)*2.15,sections=no==='21'?5:3;
       hippedRoof(w,d,h+.12,.62,no==='21'?'#6e7d8f':'#a47871');
@@ -4829,7 +4893,7 @@ const oddV7 = (() => {
     }
     const makeup=no==='35',entry=makeup?0:-w*.30;
     shopDoor(entry,.17,'#5d6863');
-    for(const x of (makeup?[-2.25,2.25]:[.25,w*.32]))window3(x,1.58,.08,1.05,1.28,no==='23'?3:1);
+    for(const x of (makeup?[-4,-2.25,2.25,4]:no==='37'?[-6,-2.65,-1.15,.35,1.85,3.35,4.85,6.35]:[.25,w*.32]))window3(x,1.58,.08,1.05,1.28,no==='23'?3:1);
     if(makeup){
       box(0,2.72,.24,w-.18,.56,.27,'#c7a957');
       faceSign(0,2.72,.39,w*.56,.53,'ИРБИС','#483d31','#f8f2df');
@@ -4842,11 +4906,11 @@ const oddV7 = (() => {
   }
   for(const [m,n,w,d,no,levels,col] of [
     [50.4,10.3,6.35,4.6,'21',4,'#c8b49b'],[57.7,16.3,5.9,4.5,'23',4,'#c2bbab'],
-    [89.4,10.3,6.9,4.8,'35',5,'#c7c0a0'],[95.4,11.3,6.35,4.8,'37',5,'#bbaa94'],
+    [89.4,10.3,10.5,4.8,'35',5,'#c7c0a0'],[95.4,11.3,14.4,4.8,'37',5,'#bbaa94'],
     [249.2,10.3,7.2,4.25,'91',2,'#c9b897']
   ])if(leninSurvey.addresses[no]){
     const site=leninAddressPlot(no,w,d);
-    if(no==='21'||no==='23')site.scaleY=.59;
+    site.scaleY=no==='21'||no==='23'?.59:.66;
     rotatePlot(site,()=>flats(w,d,no,levels,col));
   }
   const ozon=leninSurvey.addresses['81'],oz=plot(ozon.m,ozon.side*ozon.n);
@@ -4855,6 +4919,7 @@ const oddV7 = (() => {
   for(const q of shops){
     const address=leninSurvey.addresses[q.no];q.m=address.m;q.n=address.n;
     const site=leninAddressPlot(q.no,q.w,q.d);
+    site.scaleY=.66;
     if(q.no==='33'){
       // Match the four transverse bays to the pitch of the five street-facing bays.
       site.scaleZ=site.scaleX;
@@ -4872,10 +4937,10 @@ for(const [i,site] of cottageRow.entries()){
   floor(-.6,1.2,10.5,2.4,.166,gravelTex,3);
  });
 }
-frontage(151,-14.6,false,()=>townRow(16.5,1,'#d0bda7',2));
+frontage(151,-14.6,false,()=>drawMoscowRouteBuilding({w:16.5,d:6.7,floors:1,style:'east',palette:['#d0bda7','#948777','#767e79']}));
 // Ordinary shops take the old lots on the northern part of Moskovskaya.
 
-frontage(129,-15.1,false,()=>townRow(21,1,'#c6b69f',1));
+frontage(129,-15.1,false,()=>drawMoscowRouteBuilding({w:21,d:6.7,floors:1,style:'east',palette:['#c6b69f','#968679','#735d55']}));
 floor(59,-9.37,24,5.5,.138,paveTex,4);floor(129,-10.75,21.5,7.4,.138,paveTex,4.3);
 function inMuseumBlock(x,z){return nearMuseum(x,z)||inLeninFrontage(x,z)}
 floor(-269,-81,245,225,-.040,grassTex,4.8);
@@ -4892,30 +4957,157 @@ for(let m=12;m<pugaLength-3;m+=7.6){
  const y=.181+(inEasternTown(p.x,p.z)?easternGrade(p.x,p.z):0);
  box(p.x,y,p.z,2.4,.011,.078,'#ddd6c5',0,Math.atan2(-p.dz,p.dx));
 }
-function streetHouses(sample,sites){
- for(const [m,side,w,f,style] of sites){
-  const site=streetPlot(sample,m,side*(10.3+(style%3)*1.14));
-  if(sample===pugaAt&&[[-w/2,-1.7],[w/2,-1.7],[-w/2,1.7],[w/2,1.7],[0,0]].some(([u,v])=>{
-   const p=doorView(site,u,v);return inEasternTown(p.x,p.z,.8);
-  }))continue;
-  rotatePlot(site,()=>{
-   floor(0,2.65,w+1.1,5.30,.183,paveTex,4.1);townRow(w,f,['#c2c3ae','#cebaa4','#cba897','#babcaf','#c9b99c'][style],style);
-  });
-  const rear=sample(m,side*(24+2*(style%3)));tree(rear.x,rear.z,6.6+style*.49)
+// The branch line runs diagonally behind the first two houses, then between
+// the pavement and the doors. Keep one set of footprints for mesh and walking.
+const pugaPaths=[],pugaHomes=[];
+const pugaWalls=['#dad0b6','#d6ae88','#c59071','#b4c4bd','#dbc89e'].map((col,i)=>
+ texturedWall(col,i===2||i===0?'brick':'stucco',2));
+const pugaTiles=mapped(paveTex,.56,1.3);
+function pugaPavement(x,z,crossing=false){
+ if(x> -220||x< -445||z>12||z< -212)return false;
+ return pugaPaths.some(b=>Math.abs(x-b.x)<b.span&&Math.abs(z-b.z)<b.span&&
+  (crossing?b.crossing&&insideFootprint(b.crossing,x,z,-.05):insideFootprint(b,x,z,.055)));
+}
+function pugaPath(site,u,v,w,d,crossing=false){
+ const center=doorView(site,u,v);
+ pugaPaths.push({...center,plotCos:Math.cos(site.angle),plotSin:Math.sin(site.angle),
+  localWidth:w/2,localDepth:d/2,span:(w+d)*.5+.2,
+  crossing:crossing&&{...doorView(site,u,(crossing[0]+crossing[1])/2),plotCos:Math.cos(site.angle),
+   plotSin:Math.sin(site.angle),localWidth:w/2,localDepth:(crossing[1]-crossing[0])/2}});
+ const top=crossing?.188:.181;
+ box(u,top*.5-.045,v,w,top+.085,d,'#afa794');
+ shape(sheet,pugaTiles,u,top,v,w,d,1,-Math.PI/2);
+}
+function pugaPlanter(x,z,seed){
+ const hue=['#f5d274','#fdf0be','#c96e59'][seed%3];
+ box(x,.124,z,2.38,.408,.57,'#ac8c75');
+ box(x,.335,z,2.29,.04,.5,'#655340');
+ for(let i=-3;i<=3;i++){
+  const y=.43+.027*Math.sin(i+seed);
+  shape(unitBall,i%2?'#627c45':'#768c48',x+i*.31,y,z,.23,.19,.23);
+  shape(unitBall,hue,x+i*.31,y+.16,z+.04,.105,.093,.092);
  }
 }
-streetHouses(pugaAt,[[16,1,13,1,1],[40,1,14,2,3],[62,1,14,2,0],[86,1,16,1,4],[138,1,16,2,2],[163,1,12,1,0],[184,1,15,2,3],
- [25,-1,17,2,2],[53,-1,14,1,4],[83,-1,18,2,3],[117,-1,16,1,0],[152,-1,21,2,1],[184,-1,12,1,3]]);
+function pugaHouse(m,side,w,f,style,reach,depth,deck){
+ const site=streetPlot(pugaAt,m,side*reach),n=Math.max(3,Math.round(w/2.73));
+ const door=(1-(n-1)/2)*w/n,scaleY=f===1?.79:.76;
+ const shop=m===62;
+ // At the bends measure the actual edge below this entrance, not the house centre.
+ let run=reach-2.25;
+ for(let j=0;j<4;j++){
+  const p=doorView(site,door,run);
+  run+=townLineGap(p.x,p.z,pugachevaRoad.points)-2.11;
+ }
+ pugaHomes.push({m,side,site:{...site,scaleY},door,run,w,depth,deck});
+ rotatePlot({...site,scaleY,scaleZ:depth/6.7},()=>{
+  townRow(w,f,pugaWalls[style],style);
+  const iron=['#49626c','#685548','#775045','#395952','#547168'][style];
+  for(let k=0;k<n;k++){
+   const x=(k-(n-1)/2)*w/n;
+   for(let j=0;j<f;j++){
+    const y=1.61+j*2.82;
+    box(x,y,-6.735,1.21,1.69,.105,'#efe5d2');
+    pane(x,y,-6.8,1.06,1.49,windowMats[(j+k+style)%3],Math.PI);
+    box(x,y,-6.82,.044,1.53,.042,stoneWhite);
+   }
+   if(k===1)continue;
+   if(f===2&&k%3===0){
+    box(x,3.54,.48,1.85,.145,.97,'#c7c1af');
+    for(let i=-4;i<=4;i++)box(x+i*.203,4.01,.92,.032,.87,.036,iron);
+    for(const s of [-1,1])box(x+s*.815,4.43,.5,.056,.073,.88,iron);
+    box(x,4.43,.92,1.71,.075,.075,iron);
+    box(x,3.8,.92,1.65,.38,.06,iron);
+    if((m+k)%2)box(x,4.01,.94,1.62,.05,.06,'#cfbda3');
+   }else if(f===1){
+    const sign=style%3===1?1.06:.71;
+    for(const s of [-1,1])box(x+s*sign,1.65,.166,.22,1.72,.094,iron);
+    box(x,2.55,.18,sign*2+.28,.097,.22,stoneWhite);
+   }
+  }
+  if(!shop){
+   box(door,2.5,1.07,2.5,.18,.14,iron);
+   for(const s of [-1,1])beam(V(door+s*1.04,1.83,.1),V(door+s*1.04,2.48,1.02),.033,iron);
+   box(door+.96,1.69,.135,.18,.36,.15,iron);
+   box(door+.96,1.69,.221,.124,.244,.04,'#ffdea3');
+  }
+ });
+ rotatePlot(site,()=>{
+  const apron=deck?Math.min(deck[0]-.12,2.14):2.43;
+  pugaPath(site,door,run/2,1.56,run,deck);
+  pugaPath(site,door,apron/2,shop?3.5:2.72,apron);
+  if(deck){
+   const [a,b]=deck,slats=Math.ceil((b-a)/.19);
+   for(let i=0;i<slats;i++)box(door,.188,a+(i+.5)*(b-a)/slats,1.64,.031,(b-a)/slats-.014,i%3?'#94795c':'#856e58');
+   for(const s of [-1,1]){
+    box(door+s*.77,.21,(a+b)/2,.063,.05,b-a,'#e1cc91');
+    for(const z of [a,b]){
+     cyl(door+s*.82,.42,z,.044,.51,'#445056');
+     cyl(door+s*.82,.61,z,.047,.07,'#efd593');
+    }
+   }
+  }
+  if(m!==86){
+   pugaPlanter(w*.29,1,style);
+   if(w>13&&!shop)pugaPlanter(-w*.39,1.05,style+1);
+  }
+  if(deck&&m<=120){
+   for(const s of [-1,1]){
+    const x=s*(w/2-2.1),z=run-1.42;
+    for(let i=-3;i<=3;i++)shape(unitBall,(m+i)%2?'#6a8044':'#778b4d',x+i*.41,.24,z+.15*Math.sin(i),.37,.32+.1*Math.cos(i),.41);
+   }
+  }
+  if(!deck){
+   const z=Math.min(run-1.08,4.12);
+   for(const s of [-1,1]){
+    const x=s*(w/2-1.46);
+    if(Math.abs(x-door)<2)continue;
+    for(let i=-2;i<=2;i++)shape(unitBall,(m+i)%2?'#667d42':'#788e49',x+i*.49,.42,z,.42,.49,.43);
+    box(x,.121,z+.41,2.86,.37,.115,'#b1aa91');
+   }
+  }
+ });
+ const rear=pugaAt(m,side*(24+2*(style%3)));
+ if(side<0){
+  tree(rear.x,rear.z,6.6+style*.49);
+  if(m<170)for(const dir of [-1,1]){
+   const t=doorView(site,dir*(w/2+.63),-4.9);
+   if(!inEasternTown(t.x,t.z,1))octoberBirch(t.x,t.z,4.92+dir*.42);
+  }
+ }
+}
+// Station along the street, side, width, floors, finish, setback, depth,
+// then the ends of the plank crossing measured from the front wall.
+for(const home of [
+ [16,1,13,1,1,10.4,6.7],[34,1,12,2,3,6.5,4.1],
+ [62,1,14,2,0,11.4,6.5,[3.12,5.75]],[86,1,16,1,4,14.1,4.1,[1.26,4.75]],
+ [120,1,15,2,2,12.4,5.6,[2.12,6.01]],[163,1,12,1,0,10.3,6.7,[3.18,7.11]],
+ [184,1,15,2,3,10.3,6.7,[4.02,7.17]],[25,-1,17,2,2,12.58,6.7],
+ [53,-1,14,1,4,11.44,6.7],[83,-1,18,2,3,10.3,6.7],[117,-1,16,1,0,10.3,6.7],
+ [152,-1,21,2,1,11.44,6.7],[184,-1,12,1,3,10.3,6.7]
+])pugaHouse(...home);
 
 for(let m=14;m<pugaLength-1;m+=17.8){
  const s=Math.round(m)%2?1:-1;
- const site=streetPlot(pugaAt,m,6.76*s);
- rotatePlot(site,()=>{cyl(0,2.30,0,.064,4.6,'#65746b');beam(V(0,4.53,0),V(0,4.92,.86),.039,'#65746b');box(0,4.91,.90,.22,.098,.49,'#56655d')});
- const q=pugaAt(m,-s*6.85);if(!inEasternTown(q.x,q.z,1))octoberBirch(q.x,q.z,4.8+(m%3)*.43)
+ const site=streetPlot(pugaAt,m,m<194?3.12*s:6.76*s);
+ if(!pugaPavement(site.x,site.z))rotatePlot(site,()=>{cyl(0,2.30,0,.064,4.6,'#65746b');beam(V(0,4.53,0),V(0,4.92,.86),.039,'#65746b');box(0,4.91,.90,.22,.098,.49,'#56655d')});
+ const q=pugaAt(m,m<194?-6.34:-s*6.85);
+ if(!inEasternTown(q.x,q.z,1)&&!pugaPavement(q.x,q.z))octoberBirch(q.x,q.z,4.8+(m%3)*.43)
 }
-for(const [m,s] of [[13,-1],[43,1],[72,-1],[143,-1],[173,1]]){
- const site=streetPlot(pugaAt,m,s*8.4);if(inEasternTown(site.x,site.z,1.1))continue;rotatePlot(site,()=>{benchBay(0,0,0,3.8);cyl(-1.4,.31,0,.19,.56,'#626d5d')})
+for(const [m,s] of [[13,-1],[44,1],[72,-1],[139,-1],[171,-1]]){
+ const reach=s===1?5.25:7.22,site=streetPlot(pugaAt,m,s*reach);
+ rotatePlot(site,()=>{
+  pugaPath(site,0,0,3.56,1.66);
+  pugaPath(site,0,(reach-2.07)/2,1.58,reach-2.07);
+  pugaPlanter(0,-1.02,m);
+  for(let i=-3;i<=3;i++)shape(unitBall,i%2?'#5d783e':'#758c50',i*.66,.53,-1.95,.56,.67,.5);
+ });
+ rotatePlot({...site,y:.177},()=>{bench(0,0);cyl(-1.43,.31,0,.19,.56,'#626d5d')});
+ if(s<0)for(const side of [-1,1]){
+  const t=doorView(site,side*2.44,-1.46);
+  octoberBirch(t.x,t.z,4.45+side*.54);
+ }
 }
+
 for(const site of [streetPlot(pugaAt,10,-7.4),streetPlot(pugaAt,pugaLength-8,-4.7)]){
  rotatePlot(site,()=>enamelStreetPost('ул. Пугачёва',1.95,.33,2.19))
 }
@@ -5526,7 +5718,7 @@ const pickupStores=[
  {id:'wbCenter',brand:'Wildberries',area:'Западная Московская',site:{x:-162,z:-15.35,angle:0},w:13},
  {id:'ozonLenin',brand:'Ozon',area:'Ленина, 81',site:oddV7.pickupSite,w:9},
 
- {id:'ozonPuga',brand:'Ozon',area:'Квартал на Пугачёва',site:streetPlot(pugaAt,62,10.3),w:14},
+ {id:'ozonPuga',brand:'Ozon',area:'Квартал на Пугачёва',site:pugaHomes.find(h=>h.m===62).site,w:14},
  {id:'wbPark',brand:'Wildberries',area:'По дороге в парк',site:{x:124,z:48,angle:Math.PI},w:17}
 ];
 function pickupUnit(store){
@@ -5545,7 +5737,8 @@ function pickupUnit(store){
   const ramp=g.createLinearGradient(0,0,w,h);ramp.addColorStop(0,blue?'#0655ef':'#d7359d');ramp.addColorStop(1,blue?'#126fe4':'#7225a3');g.fillStyle=ramp;g.fillRect(0,0,w,h);
   g.fillStyle='#fffaf7';g.textBaseline='middle';g.textAlign='center';g.font=blue?'900 140px Arial':'bold 112px Arial';g.fillText(blue?'OZON':'WILDBERRIES',w/2,h*.53,w*.94)
  });const panel=new T.MeshBasicMaterial({map:logo});
- rotatePlot(store.site,()=>{
+ const west=store.id==='ozonWest'||store.id==='wbCenter';
+ rotatePlot(west?{...store.site,scaleY:moscowHouseScale}:store.site,()=>{
   const center=door+1.39,front=.57;
   box(center,1.56,front,6.35,2.94,.30,'#e2ded1');
   box(center,.33,front+.17,6.35,.47,.13,'#aaa394');
@@ -5558,7 +5751,7 @@ function pickupUnit(store){
   box(door,.16,1.15,1.66,.20,.76,'#afa89a');floor(center,2,6.8,4,.159,paveTex,3.2);
   solid(center,.52,6.4,.54,3.02);
  });
- store.arrival=store.id==='wbLenin'?doorView(store.site,door+4.12,4.90,.45):doorView(store.site,door-.85,5.5,-.23)
+ store.arrival=store.id==='ozonPuga'?doorView(store.site,door,7.3,-.08):store.id==='wbLenin'?doorView(store.site,door+4.12,4.90,.45):doorView(store.site,door-.85,5.5,-.23)
 }
 pickupStores.forEach(pickupUnit);
 
@@ -6280,18 +6473,19 @@ function evenCourts(){
   });
   // One-storey address 16 sits deeper than the food pavilion. A short lateral
   // offset keeps a court and the existing back pavement usable.
-  frontage(-85.2,15.95,true,()=>{
+  frontage(-85.2,15.95,true,()=>moscowElevation(()=>{
     const w=4.55,d=3.70,h=2.61;
     box(0,h/2,-d/2,w,h,d,'#c7b8a0');solid(0,-d/2,w,d,h);
     box(0,.23,-d/2,w+.06,.46,d+.06,'#a3917d');
     shopRoof(0,-d/2,w,d,h,.57,'#767c75');
     framed(.92,1.56,.08,1.37,1.17,'#e1dbcb',0);insetDoor(-1.22,.09,1.01,1.93,lead);
     faceSign(-.36,2.16,.14,.49,.26,'16','#395868',chalk);
-  });
+    moscowRearWall(4.55,3.7,1);
+  }));
 
   // Near-square two-storey front building opposite the pizzeria and an
   // independently mapped elongated building farther back on the same axis.
-  frontage(evenSite.house12X,evenSite.house12Front,true,()=>{
+  frontage(evenSite.house12X,evenSite.house12Front,true,()=>moscowElevation(()=>{
     const w=7.25,d=6.55,h=5.51,wall='#c2b78f',joint='#aba17f',frame='#ece8cf';
     box(0,h/2,-d/2,w,h,d,wall);solid(0,-d/2,w,d,h);
     box(0,.35,-d/2,w+.055,.69,d+.06,'#8b5047');box(0,h+.07,-d/2,w+.24,.20,d+.28,'#686458');
@@ -6305,13 +6499,14 @@ function evenCourts(){
     for(let j=1;j<7;j++)box(0,.54+j*.68,.017,w,.025,.036,joint);
     for(const x of [-2.13,.08,2.27]){
       framed(x,4.03,.075,1.25,1.31,frame,2);
-      if(x<2)framed(x,1.82,.075,1.16,.57,frame,3);
+      if(x<2)framed(x,1.68,.075,1.04,1.29,frame,3);
     }
     insetDoor(2.27,.08,1.14,2.05,'#625f52');
     box(2.27,2.28,.38,1.63,.09,.89,'#797965',.08);
     faceSign(3.25,2.64,.14,.51,.28,'12','#37566b',chalk);
     box(-.82,3.27,.19,.57,.39,.30,'#d9d9c9');
-  });
+    moscowRearWall(7.25,6.55,2);
+  }));
   frontage(-52.95,22.94,true,()=>{
     const w=3.58,d=7.12,h=2.7;
     box(0,h/2,-d/2,w,h,d,'#bca98f');solid(0,-d/2,w,d,h);
@@ -6471,7 +6666,7 @@ function arenaApproachHouse() {
  }
 }
 
-frontage(-16.1,10.1,true,arenaApproachHouse);
+frontage(-16.1,10.1,true,()=>moscowElevation(arenaApproachHouse));
 {const outline=[[37.14065,19.75796],[36.60287,23.154],[35.50918,23.75882],
   [32.43915,21.86416],[32.10799,20.66952],[32.92679,19.60667],[36.26624,18.96661]];reserveMoscowLandscape([...outline,outline[0]],2.395);}
 drawMoscowSix();
@@ -6524,16 +6719,16 @@ function bouquetBuckets(x,z,palette){
  }
 }
 frontage(-162,-15.35,false,()=>{
- streetPlaque(.1,2.95,.28,5.25,.74,'LikeFlor','#45384a','#fff3e7',{symbol:'flower'});
- bouquetBuckets(.65,.62,['#da91a2','#ede2ce','#c27289']);
- bouquetBuckets(2.40,.63,['#dcbc68','#cdbacb','#e8d8dc']);
+ streetPlaque(4.10,1.79,.28,3.54,.41,'LikeFlor','#45384a','#fff3e7',{symbol:'flower'});
+ bouquetBuckets(3.12,.62,['#da91a2','#ede2ce','#c27289']);
+ bouquetBuckets(4.36,.63,['#dcbc68','#cdbacb','#e8d8dc']);
 });
-frontage(73,23,true,()=>{
- streetPlaque(.20,3.04,.25,6.45,.86,'Фасоль','#356144','#fff2c5',{symbol:'bean',sub:'ПРОДУКТЫ'});
+frontage(73,23,true,()=>moscowElevation(()=>{
+ streetPlaque(.20,3.04,.25,5.72,.99,'Фасоль','#356144','#fff2c5',{symbol:'bean',sub:'ПРОДУКТЫ'});
  for(const x of [0,2.6]){box(x,.74,.34,1.66,.08,.54,'#90806a');box(x,.48,.41,1.64,.42,.49,'#80705b');
   for(let j=0;j<8;j++)ball(x-.61+(j%4)*.37,.84,zRetail(j),.13,.11,.13,j%3===0?'#ab604e':'#8c9855')}
  function zRetail(j){return .27+Math.floor(j/4)*.23}
-});
+}));
 rotatePlot(riverSurvey.house14,()=>{
  streetPlaque(.05,3.35,.25,3.20,.76,'ШИБЕКО','#70423c','#f1e7cd',{sub:'ДЕЛОВОЙ ЦЕНТР'});
 });
@@ -8475,10 +8670,10 @@ function evenMarket(lot){
     evenGlazing(-w*.18,1.48,.034,w*.55,1.56);
     box(-w*.18,.59,.077,w*.56,.25,.09,'#789b8a');
     box(dx,2.03,.095,w*.37,4.06,.22,'#ac9473');
-    evenGlazing(dx,1.27,.23,w*.29,2.25,true);
+    evenGlazing(dx,1.27,.23,1.44,2.25,true);
     evenLetter(dx,3.39,.24,w*.33,.79,'Лариса','#f7e4dc',{oval:'#913e62',script:true});
     evenLetter(-w*.18,2.84,.12,w*.55,.40,'СУПЕРМАРКЕТ','#9e4241');
-    evenAddress(-half+.42,1.91,.12,no);evenPorch(dx,w*.31);
+    evenAddress(-half+.38,2.53,.145,no);evenPorch(dx,1.79);
   }else{
     const five=type==='five',blue='#5d6465',red=five?'#b7443c':'#b83c40';
     dx=five?w*.30:w*.14;
@@ -8529,6 +8724,7 @@ const evenPavers=tex(128,96,(g,w,h)=>{
 });
 const evenLeninLots=[{"number":"12","type":"favorite","m":49.25,"offset":-8.5,"width":6.0,"depth":3.8},{"number":"28","type":"flats","m":56.3,"offset":-9.05,"width":7.6,"depth":4.05,"floors":5,"yardSide":-1},{"number":"50","type":"magnit","m":101.5,"offset":-8.75,"width":5.7,"depth":3.1},{"number":"58","type":"flats","m":127,"offset":-10,"width":8.3,"depth":4.5,"floors":5,"yardSide":-1},{"number":"62","type":"trade","m":163.25,"offset":-15,"width":16,"depth":12},{"number":"68А","type":"five","m":187.5,"offset":-10,"width":8,"depth":3.8,"yardSide":1},{"number":"74","type":"flats","m":211,"offset":-8.5,"width":10.8,"depth":4.7,"floors":5,"yardSide":-1},{"number":"78","type":"magnit","m":229,"offset":-10,"width":6.6,"depth":4.2},{"number":"82","type":"larisa","m":236.5,"offset":-10,"width":6.2,"depth":3.8}].map(lot=>{
  const address=leninSurvey.addresses[lot.number];
+ if(lot.number==='78'||lot.number==='82')lot.width=14.6;
  const site=leninAddressPlot(lot.number,lot.width,lot.depth);
  if(lot.type==='trade'){
   site.scaleX=.65;
@@ -8537,19 +8733,20 @@ const evenLeninLots=[{"number":"12","type":"favorite","m":49.25,"offset":-8.5,"w
   site.w=lot.width*site.scaleX;
   site.d=lot.depth*site.scaleZ;
  }
- if(lot.number==='28')site.scaleY=.64;
+ if(lot.number==='78')site.scaleY=.62;
+ if(lot.number==='82')site.scaleY=.55;
  return {...lot,m:address.m,offset:address.n,site};
-});
+}).filter(lot=>!['28','58','74'].includes(lot.number));
 for(const lot of evenLeninLots){
   if(lot.number==='12')continue;
   const p=lot.site;
   rotatePlot(p,()=>{
     if(lot.type==='flats')evenFlats(lot);else evenMarket(lot);
-    solid(0,-lot.depth/2,lot.width,lot.depth,lot.type==='flats'?lot.floors*1.96+.64:lot.type==='favorite'?5.25:lot.type==='trade'?5.1:3.8);
+    solid(0,-lot.depth/2,lot.width,lot.depth,lot.type==='flats'?lot.floors*1.96+.64:lot.type==='favorite'?5.25:lot.type==='trade'?5.1:['78','82'].includes(lot.number)?7.90/p.scaleY:3.8);
     const reach=lot.type==='trade'?5.0:2.7;
     if(lot.type==='trade')tradeFrontage(lot,reach);
     else if(lot.type==='five')floor(0,reach*.50,lot.width+.30,reach+.12,.178,evenPavers,2.9);
-    else if(lot.type!=='flats')floor(lot.entryX||0,reach*.50,2.08,reach+.14,.177,paveTex,3.2);
+    else if(lot.type!=='flats'&&!['78','82'].includes(lot.number))floor(lot.entryX||0,reach*.50,2.08,reach+.14,.177,paveTex,3.2);
     if(lot.yardSide){
       floor(lot.yardSide*(lot.width/2+.79),reach*.50,1.20,reach+.14,.178,gravelTex,2.1);
       evenYard(lot);
@@ -8561,6 +8758,178 @@ for(const lot of evenLeninLots){
  const shop=evenLeninLots.find(lot=>lot.type==='trade');
  const arrival={...doorView(shop.site,shop.entryX,3.35),address:'Пункт выдачи · Дом торговли, Ленина, 62'};
  pickupStores.splice(3,0,{id:'wbLenin',brand:'Wildberries',area:'Ленина, 62',site:shop.site,arrival,w:shop.width});
+}
+
+
+// Lenina's shop fronts were drawn at different scales. Build the apartments
+// and rear entrances in street units so their bays stay the same size.
+{
+ const stone='#ada697',trim='#e1ddcf',iron='#525e60';
+ const finishes=['#8caca9','#b99178','#859ba8','#b9ac8c'];
+ const paving=mapped(gravelTex,3,1),slabs=mapped(paveTex,2,1),shopLawn=mapped(grassTex,3,1);
+ function courtDoor(x,tone){
+  box(x,.82,.035,.86,1.43,.10,stone);
+  box(x,.81,.10,.69,1.26,.072,tone);
+  pane(x,1.08,.14,.45,.36,windowMats[3]);
+  box(x+.23,.73,.16,.03,.19,.04,trim);
+  box(x,1.58,.31,1.26,.105,.69,iron);
+  box(x,1.63,.32,1.30,.047,.73,stone);
+  for(const s of [-1,1])beam(V(x+s*.50,1.25,.04),V(x+s*.50,1.54,.51),.019,iron);
+  box(x,.20,.27,1.05,.17,.56,stone);
+  box(x,.153,.65,1.17,.10,.24,'#c7beae');
+ }
+ function loggia(x,y,w,tone,closed){
+  box(x,y-.46,.205,w+.08,.09,.49,stone);
+  box(x,y-.20,.421,w,.43,.052,tone);
+  for(const s of [-1,1])box(x+s*(w/2-.022),y-.20,.22,.044,.43,.42,tone);
+  box(x,y+.04,.43,w+.04,.044,.059,iron);
+  if(closed){
+   pane(x,y+.323,.435,w,.52,windowMats[2]);
+   for(const s of [-1,1])pane(x+s*w/2,y+.323,.22,.42,.52,windowMats[1],s*Math.PI/2);
+   for(let j=0;j<=3;j++)box(x+(j/3-.5)*w,y+.32,.45,.035,.57,.035,trim);
+   box(x,y+.619,.224,w+.08,.052,.50,trim);
+  }else{
+   for(let k=-2;k<=2;k++)box(x+k*w*.17,y-.18,.455,.018,.37,.017,trim);
+  }
+ }
+ function flatWindow(x,y,width,index){
+  box(x,y,.035,width+.10,.85,.084,trim);
+  pane(x,y,.082,width,.735,windowMats[index%7]);
+  box(x+width*.10,y,.094,.035,.75,.026,trim);
+  box(x,y-.437,.077,width+.15,.048,.155,stone);
+ }
+ function garden(x,z,seed){
+  box(x,.155,z,1.57,.14,.61,stone);
+  box(x,.23,z,1.46,.04,.51,'#625442');
+  for(let i=0;i<5;i++){
+   const u=x+(i-2)*.28,v=z+.07*(i%2?1:-1);
+   ball(u,.31,v,.194,.112+(seed+i)%3*.035,.156,i%2?'#627952':'#8c995d');
+   if(i!==2)ball(u,.448,v,.073,.06,.073,seed%2?'#bc7359':'#e2bc66');
+  }
+ }
+ // The surveyed wings at 74 meet at a right angle. Leave the recess open.
+ for(const no of ['28','58','74','76']){
+  const site=leninSurvey.addresses[no].site,{w,d}=site;
+  rotatePlot(site,()=>{
+   const baseDepth=no==='74'?3.23:d;
+   box(0,-.17,-baseDepth/2,w,.47,baseDepth,'#857c70');
+   if(no==='74'){
+    box(-w/2+1.58,-.17,-(d+baseDepth)/2,3.16,.47,d-baseDepth,'#857c70');
+    shape(sheet,slabs,-w/2+.81,.087,.62,1.46,1.25,1,-Math.PI/2);
+    for(const x of [-1.76,.46,2.77])garden(x,.48,Math.round(x+4));
+   }else if(no!=='76'){
+    const n=no==='28'?2:3;
+    for(let j=0;j<n;j++){
+     const x=(j+.5-n/2)*(w-.58)/n;
+     box(x,.026,-d-.48,1.26,.15,1.01,stone);
+     garden(x+1.59,-d-.42,j+2);
+    }
+   }
+  });
+ }
+ for(const no of ['23','25','27','29','33','35','37','78','82','91']){
+  const {site,levels}=leninSurvey.addresses[no],w=site.w;
+  const d=no==='33'?8.48*w/10.6:site.d;
+  const seed=Number(no),shops=no==='78'||no==='82',tone=finishes[seed%4];
+  const base=shops?2.08:no==='23'?1.794:2.006,step=no==='23'?1.269:1.419;
+  const h=base+(levels-1)*step,sections=Math.max(1,Math.round(w/5.5));
+  const span=w/sections;
+  rotatePlot(site,()=>{
+   // The road is level but the terrain falls away under the shops.
+   const foundation=no==='78'?3.8:1.55;
+   box(0,.045-foundation/2,-d/2,w+.024,foundation,d+.024,'#857c70');
+   if(shops){
+    const upper=h-base;
+    box(0,base+upper/2-.045,-d/2,w,upper+.09,d,no==='78'?'#d1ba98':'#d6cdb9');
+    box(0,h,-d/2,w+.18,.155,d+.19,trim);
+    box(0,h+.104,-d/2,w+.27,.074,d+.25,iron);
+    const gate=w*(no==='78'?.14:.26);
+    const reach=shopWalk(no,gate,2.55,.166);
+    box(gate,.153-foundation/2,reach/2,2.55,foundation,reach,stone);
+    shape(sheet,slabs,gate,.163,reach/2,2.55,reach,1,-Math.PI/2);
+    // Retain the verge across the drop under the display windows.
+    for(const dir of [-1,1]){
+     const edge=dir*(w/2-.23),inner=gate+dir*1.29;
+     const span=Math.abs(edge-inner),x=(edge+inner)*.5;
+     box(x,.119-foundation/2,reach/2,span,foundation,reach,'#948d78');
+     shape(sheet,shopLawn,x,.125,reach/2,span,reach,1,-Math.PI/2);
+     box(x,.149,reach-.08,span,.058,.11,stone);
+     if(span>2.2)garden(inner+dir*1.12,1,seed);
+     if(span>7)garden(edge-dir*1.21,1,seed+1);
+    }
+   }
+   if(no!=='23'){
+    box(0,base+.113,.077,w+.08,.095,.19,trim);
+    for(const dir of [-1,1]){
+     const liga=dir===-1&&no==='33';
+     rotatePlot({x:dir*w/2,z:-d/2,angle:dir*Math.PI/2},()=>{
+      const count=Math.max(1,Math.round(d/1.53));
+      for(let f=liga?1:0;f<levels;f++){
+       const y=f?base+(f-.5)*step:1.04;
+       for(let j=0;j<count;j++)flatWindow(((j+.5)/count-.5)*d,y,.59,seed+j+f);
+      }
+      for(const sign of [-1,1])box(sign*(d/2-.15),h/2,.055,.086,h-.24,.083,stone);
+     });
+    }
+   }
+   for(const rear of [false,true]){
+    if(!rear&&no==='23')continue;
+    rotatePlot({x:0,z:rear?-d:0,angle:rear?Math.PI:0},()=>{
+     const bays=rear||span>=5?5:4,pitch=span/bays;
+     if(rear){
+      box(0,.16-foundation/2,.79,w-.12,foundation,1.58,'#8e8477');
+      if(no==='78'){
+       // At the west end the measured slope drops by two street units.
+       // Face the exposed retaining wall and guard the raised landing.
+       box(-w*.25,.13,1.58,w*.50,.105,.15,stone);
+       for(let j=0;j<=10;j++){
+        const x=-w/2+.11+j*(w/2-.16)/10;
+        box(x,.42,1.55,.037,.54,.037,iron);
+        if(j<10){
+         box(x+.43,-.83,1.60,.073,1.85,.075,'#776f62');
+         if(j%2===0){
+          box(x+.05,-.38,1.603,.53,.32,.07,stone);
+          box(x+.05,-.38,1.645,.45,.24,.04,iron);
+          for(let k=-1;k<=1;k++)box(x+.05,-.38+.065*k,1.67,.43,.018,.022,'#899390');
+         }
+        }
+       }
+       for(const y of [.37,.69])box(-w/4,y,1.55,w/2-.08,.036,.045,iron);
+      }
+      shape(sheet,paving,0,.172,1.14,w-.12,.86,1,-Math.PI/2);
+      box(0,.27,.03,w,.26,.12,stone);
+     }
+     for(const side of [-1,1]){
+      const x=side*(w/2-.12);
+      cyl(x,h/2,.106,.045,h-.22,'#7c8079');
+      for(let f=0;f<levels;f++)box(x,.66+f*step,.11,.115,.038,.112,iron);
+     }
+     for(let sec=0;sec<sections;sec++){
+      const centre=(sec+.5)*span-w/2;
+      if(rear){
+       box(centre,h/2,.015,.94,h-.15,.063,'#b4ab98');
+       courtDoor(centre,iron);
+       shape(sheet,slabs,centre,.177,.65,1.23,1.12,1,-Math.PI/2);
+       garden(centre+(sec%2?-1:1)*span*.29,.41,seed+sec);
+      }
+      for(let f=rear?0:1;f<levels;f++){
+       const y=f?base+(f-.5)*step:1.07;
+       for(let j=0;j<bays;j++){
+        const x=centre+(j+.5-bays/2)*pitch;
+        if(rear&&j===2){
+         if(f)flatWindow(centre,y-.22,.44,3);
+         continue;
+        }
+        flatWindow(x,y,Math.min(.78,pitch*.62),seed+f*3+j+sec);
+        const stack=rear?j===0:j===1||bays===5&&j===4&&span>5.85;
+        if(f&&stack)loggia(x,y,Math.min(1.13,pitch*.89),tone,(f+sec+seed+j)%3===0);
+       }
+      }
+     }
+    });
+   }
+  });
+ }
 }
 
 const surveyedModelAddresses=new Set([
@@ -8834,16 +9203,19 @@ const mappedHomes = (() => {
  // are illustrative. No. 20 faces the street end-on, unlike No. 18.
  function kirovWall(chunk,edge,front,building,y,top,storey,seed){
   const {len}=edge,block=building.levels>=4,street=edge===front;
-  const short=block&&len<4,compact=building.number==='20';
+  const short=block&&len<4,compact=building.number==='20',annex=building.id==='202426108';
   const trim=block?'#eee9df':['#fff2d8','#c9ded9','#efe7cc'][seed%3];
   const accent=block?(compact?'#846553':'#577478'):['#436566','#765348','#596b50'][seed%3];
   const strip=(x,w,b,t,d,color,slot=slots.solid)=>
    band(chunk,edge,x-w/2,x+w/2,b,t,d,slot,color);
+  // Keep the sill, reveal, steps and roof in the same wall coordinates.
+  const part=(x,h,d,w,height,depth,paint)=>{
+   const [u,,v]=wallPoint(edge,x,h,d);
+   box(u,h,v,w,height,depth,paint,0,Math.atan2(-edge.dz,edge.dx));
+  };
   const canopy=(x,w,h,d)=>{
-   const p=(u,v)=>wallPoint(edge,u,h,v);
-   roofFace(chunk,[p(x-w/2,0),p(x+w/2,0),p(x+w/2,d),p(x-w/2,d)],
-    slots.solid,accent,[[0,0],[1,0],[1,1],[0,1]]);
-   strip(x,w,h-.035,h,d,trim);
+   part(x,h-.028,d/2,w,.056,d,accent);
+   strip(x,w,h-.047,h-.027,d+.004,trim);
   };
   strip(len/2,len,top-.14,top-.10,.029,trim);
   for(const x of [.062,len-.062]){
@@ -8852,7 +9224,7 @@ const mappedHomes = (() => {
   }
   if(len<.48)return;
   // No. 18: pale brick with paired burnt-brick inserts and a painted basement.
-  if(block&&!compact){
+  if(block&&!compact&&!annex){
    strip(len/2,len,y+.015,y+.35,.024,'#894751');
    strip(len/2,len,y+.35,y+.38,.029,'#ad7071');
    for(let floor=0;floor<building.levels;floor++){
@@ -8875,6 +9247,10 @@ const mappedHomes = (() => {
     strip(x,.85,y+.52,y+.57,.293,'#31558b');
    }
   }
+  if(compact||annex){
+   strip(len/2,len,y+.004,y+.345,.026,annex?'#606d70':'#855d49');
+   strip(len/2,len,y+.345,y+.388,.032,trim);
+  }
   if(!block){
    strip(len/2,len,y+.27,y+.315,.033,accent);
    strip(len/2,len,top-.21,top-.155,.036,accent);
@@ -8882,26 +9258,84 @@ const mappedHomes = (() => {
     for(const x of [.15,len-.15])strip(x,.054,y+.32,top-.22,.03,trim);
    }
   }
-  const annex=building.id==='202426108';
+
   const stairs=block&&!short&&(compact?edge.nz>0:edge.nx<0);
   // Numbered entrances on the address cards, evenly spaced within the OSM walls.
   const sections=block&&!short?(compact?4:6):1;
-  const bays=short?2:block?(stairs?3:4):Math.max(1,Math.round((len-.22)/(street?.68:.88)));
+  // A narrow gable gets one full casement. Keep room for a door on the street.
+  if(!block&&street&&seed%3!==1){
+   // A capped brick chimney set back from the eaves.
+   const u=len*(seed%2?.29:.71);
+   part(u,top+.28,-.48,.185,.62,.20,'#855d49');
+   part(u,top+.596,-.48,.227,.072,.237,'#b7b2a1');
+  }
+  const porch=!block&&street&&len>=1.24;
+  const bays=short?2:block?(stairs?3:4):len<1.24?1:len>=2.04?3:2;
   const pitch=(len-.16)/(sections*bays);
   for(let section=0;section<sections;section++){
    for(let j=0;j<bays;j++){
     const x=.08+(section*bays+j+.5)*pitch;
-    const entry=annex&&edge.nx<-.65&&j===0||stairs&&j===1||!block&&!street&&len>1.25&&edge.nx*front.nx+edge.nz*front.nz<-.85&&j===0;
-    const width=Math.min(pitch*.63,block?.68:.47);
+    const entry=annex&&edge.nx<-.65&&j===0||stairs&&j===1||
+     porch&&j===(bays===3?1:seed%2)||
+     !block&&front.len<1.24&&len>=1.24&&edge.dx*front.nx+edge.dz*front.nz>.8&&j===0;
+    const width=Math.min(pitch*.72,block?.80:.64);
     if(entry){
-     strip(x,.46,y+.04,y+1.16,.043,'#ffffff',block?slots.entry:slots.door);
-     canopy(x,.62,y+1.21,.32);
+     // The six existing landings of No.18 are higher than its terrain datum.
+     const foot=stairs&&!compact?yard18.y+.085:y+(compact?.115:.075);
+     const lintel=foot+1.155,w=block?.61:.508;
+     strip(x,w+.065,foot,lintel+.045,.047,trim);
+     strip(x,w,foot,lintel,.055,'#ffffff',block?slots.entry:slots.door);
+     if(!block){
+      strip(x,.315,foot+.64,foot+.984,.064,'#ffffff',seed%2?slots.smallWindow:slots.woodWindow);
+      strip(x+.16,.059,foot+.526,foot+.555,.069,'#dec78b');
+     }
+     canopy(x,block?.92:Math.min(.73,pitch+.04),lintel+.112,block?.425:.29);
+     for(const side of [-1,1]){
+      const u=x+side*(w/2+.011);
+      part(u,lintel+.008,.118,.037,.14,.037,accent);
+      part(u,foot+.575,.06,.035,1.15,.049,accent);
+     }
+     if(!stairs||compact){
+      const [u,,v]=wallPoint(edge,x,0,.18);
+      const base=Math.min(civicGrade(u,v)-.08,foot-.045);
+      part(x,(foot+base)/2,.145,w+.105,foot-base,.29,'#aaa392');
+      if(porch)kirovPorches.set(building.id,{x:u,z:v,foot});
+     }
+     if(compact){
+      // The ground slopes across the four entrances. Follow it slab by slab.
+      const level=(u,d)=>{
+       const [px,,pz]=wallPoint(edge,u,0,d);
+       return Math.max(.05,civicGrade(px,pz)-.03);
+      };
+      const lane=level(x,1.48);
+      for(let k=0;k<4;k++){
+       const t=(k+.5)/4,cap=T.MathUtils.lerp(foot,lane,t);
+       part(x,cap-.165,.29+t*.95,.83,.33,.23,'#b7b2a1');
+      }
+      for(let k=-3;k<=3;k++){
+       const u=x+k*pitch*3/7,cap=level(u,1.48);
+       part(u,cap-.12,1.48,pitch*3/7-.008,.24,.68,'#bcbdb3');
+      }
+      for(const side of [-1,1]){
+       const u=x+.93*side,cap=level(u,.69);
+       part(u,cap-.03,.69,.79,.22,.52,'#966f55');
+       for(let k=-1;k<=1;k++){
+        const [px,,pz]=wallPoint(edge,u+.22*k,0,.68);
+        ball(px,cap+.15,pz,.19,.16,.19,k?'#637e46':'#799152');
+        ball(px,cap+.30,pz,.071,.052,.065,(section+k)%2?'#e08b79':'#ffdb85');
+       }
+      }
+     }
+     if(block){
+      strip(x+.37,.071,foot+.59,foot+.74,.058,'#435358');
+      strip(x+.37,.043,foot+.68,foot+.717,.063,'#dec78b');
+     }
     }
     if(block&&!entry&&j%2===0)strip(x,.19,y+.12,y+.21,.031,'#41484a');
     for(let row=entry?1:0;row<building.levels;row++){
      const sill=y+row*storey+(entry?.16:block?.44:.49);
-     const h=entry?.54:block?.71:.74;
-     const slot=entry?slots.smallWindow:block&&j%3===0?slots.tripleWindow:
+     const h=entry?.63:block?.785:.775;
+     const slot=entry?slots.smallWindow:block&&width>.68&&j%3===0?slots.tripleWindow:
       !block&&seed%2?slots.woodWindow:slots.whiteWindow;
      strip(x,width+.044,sill-.026,sill+h+.026,.025,trim);
      strip(x,width,sill,sill+h,.038,'#ffffff',slot);
@@ -8909,26 +9343,34 @@ const mappedHomes = (() => {
      if(!entry&&width>.28){
       strip(x,.021,sill,sill+h,.052,trim);
       strip(x,width,sill+h*.71,sill+h*.71+.02,.054,trim);
-      canopy(x,width+.067,sill-.022,.105);
+      strip(x,width+.067,sill-.059,sill-.032,.065,trim);
      }
      if(!block){
       strip(x,width+.076,sill+h+.02,sill+h+.062,.048,accent);
-      if(street&&pitch>width+.25){
+      if(street&&pitch>width+.19){
        for(const side of [-1,1])strip(x+side*(width/2+.065),.075,sill,sill+h,.041,accent);
       }
      }
      if(row>0&&(annex&&street&&j===1||block&&!short&&!stairs&&(j===1||j===3))){
       const w=Math.min(.87,pitch*.94),base=sill-.18;
       const closed=(section+row*3+j)%5<2;
-      balcony(chunk,edge,x,w,base,closed,accent);
-      strip(x,w-.026,base,base+.19,.208,(row+section)%3?accent:'#c3c4b9',slots.panel);
-      strip(x,w,base+.19,base+.214,.211,trim);
-      if(closed)canopy(x,w,base+.49,.215);
+      const paint=(row+section)%3?accent:'#c3c4b9';
+      part(x,base-.035,.167,w,.07,.334,'#aaa392');
+      part(x,base+.174,.315,w,.348,.04,paint);
+      for(const sign of [-1,1]){
+       part(x+sign*(w/2-.022),base+.174,.17,.044,.348,.32,paint);
+       part(x+sign*(w/2-.022),base+(closed?.709:.422),.316,.035,closed?.717:.154,.036,trim);
+      }
+      part(x,base+.465,.323,w,.041,.046,trim);
+      if(closed){
+       strip(x,w-.035,base+.36,base+1.07,.309,'#ffffff',slots.tripleWindow);
+       canopy(x,w,base+1.115,.35);
+      }
      }
     }
    }
   }
-  if(street&&building.number)label(edge,.21,y+1.27,.32,.16,building.number,false);
+  if(street&&building.number)label(edge,block?.36:len/2,block?y+1.38:top-.333,.344,.17,building.number,false);
  }
 
  function draw(building,gradeAt,roads,group){
@@ -10702,8 +11144,15 @@ for(let m=32;m<avenueLength-9;m+=13.7){
  if(m<90)continue;
  if(Math.abs(m-parishAddress.m)<12||leninBranches.some(arm=>Math.abs(arm.m-m)<4.0))continue;
  for(const side of [-1,1]){
-  const p=plot(m,side*(leninOuterEdge*leninProfileFactor(m)+.38));
-  // Keep the living room of each frontage and the two walking lines clear.
+  const offset=side*(leninOuterEdge*leninProfileFactor(m)+.38);
+  let p=plot(m,offset);
+  // Slide a post along the verge if it would stand across a shop door.
+  if(leninShopWalks.some(pad=>insideFootprint(pad,p.x,p.z,.42))){
+   p=[1.42,2.36,-2.36,-1.42].map(delta=>plot(m+delta,offset)).find(q=>
+    !leninShopWalks.some(pad=>insideFootprint(pad,q.x,q.z,.42))&&
+    !leninBranches.some(arm=>Math.abs(routeStation(q.x,q.z,leninPavedRoute).station-arm.m)<3.5));
+   if(!p)continue;
+  }
   if(Object.values(leninSurvey.addresses).some(a=>a.outline&&townPolygonGap(p.x,p.z,a.outline)<.55))continue;
   if((Math.floor(m/13.7)+side)%3===0){
    rotatePlot(p,()=>{
@@ -10713,7 +11162,7 @@ for(let m=32;m<avenueLength-9;m+=13.7){
    const light=doorView(p,0,.45);lightOnPaving(light.x,light.z,1.20,1.85,.161);
   }else if(Math.floor(m)%3!==0){
    const q=leninAt(m,side*(leninOuterEdge*leninProfileFactor(m)+.83));
-   if(kosmosWalkHeight(q.x,q.z)!==null)continue;
+   if(kosmosWalkHeight(q.x,q.z)!==null||leninShopWalks.some(pad=>insideFootprint(pad,q.x,q.z,.48)))continue;
    const [across,front]=leninLocal(civicSignSite,q.x,q.z);
    if(Math.abs(across)<4.35 && front> -1.10 && front<2.1)continue;
    if(!Object.values(leninSurvey.addresses).some(a=>a.outline&&townPolygonGap(q.x,q.z,a.outline)<1.40))
@@ -11007,6 +11456,17 @@ function drawMoscowFrontGardens() {
   for(const entryX of [32.49,46.67]){
     approachRibbon([[entryX,7.36],[entryX,20.12]],-.79,.79,.097,aggregate);
   }
+  const courtPaths=[
+    [[27.8,-21.45],[20.6,-21.45],[13,-21.45],[5.4,-21.45]],
+    [[13,-19.3],[13,-21.46]],[[5.9,-21.45],[5.9,-24.12]],
+    [[18.5,-21.45],[18.5,-24.12]],
+    [[-157.8,-15.35],[-157.8,-12],[-154.4,-10.3]],
+    [[90,-13],[90,1.04]],[[90,-19.7],[90,-22.3]],
+    [[79.38,-24.5],[79.38,-22.3],[98.62,-22.3],[98.62,-24.5]]
+  ];
+  for(const [i,path] of courtPaths.entries())
+   approachRibbon(path,-.53,.53,.112+i*.001,aggregate);
+  approachRibbon([[-21.71,-34.5],[-21.71,-32.8],[-22.1,-30.6]],-.54,.54,.265,aggregate);
   const plants=[],colors=[];
   let seed=817;
   const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
@@ -11034,7 +11494,9 @@ function drawMoscowFrontGardens() {
       }
     }
   }
-  for(const bed of [[7.9,-11.6,2.4,.62,31],[18.6,-11.1,1.6,.72,28],[58.1,-10.65,2.95,.74,44],[68.8,-10.3,2.15,.72,37],[38.8,17.4,2.9,.85,38],[34.7,-19,2.1,1.1,33],[40.6,-23.2,2.7,.86,37]])perennials(...bed);
+  for(const bed of [[10,-23.24,1.68,.37,21],[15.4,-23.29,1.58,.36,20],
+    [83,-23.53,1.78,.42,22],[94,-23.58,2.05,.39,24],
+    [86.35,-11.32,1.54,.58,22],[93.7,-11.28,1.46,.57,19],[7.9,-11.6,2.4,.62,31],[18.6,-11.1,1.6,.72,28],[58.1,-10.65,2.95,.74,44],[68.8,-10.3,2.15,.72,37],[38.8,17.4,2.9,.85,38],[34.7,-19,2.1,1.1,33],[40.6,-23.2,2.7,.86,37]])perennials(...bed);
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(plants,3));
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
@@ -16738,7 +17200,7 @@ for(let yy of [1.38,4.78])for(let zz of [-12.7]){let xx=-5.04;box(xx,yy,zz,.12,1
 
 
 function moscowV10Flowers() {
- streetPlaque(-2.8,2.98,.25,5.0,.62,'ЦВЕТЫ','#364f4c','#f3e8cd',{symbol:'flower'});
+ streetPlaque(-2.8,2.98,.25,4.16,.77,'ЦВЕТЫ','#364f4c','#f3e8cd',{symbol:'flower'});
  box(-2.7,2.57,.57,4.52,.11,.95,'#a0827b',.13);
  bouquetBuckets(-1.92,.76,['#d9b477','#d5a5a4','#eee1d4']);
  bouquetBuckets(-3.48,.78,['#a88aab','#e3adad','#dba877']);
@@ -17777,6 +18239,7 @@ function drawKirovSquare(){
 
 // The map compresses horizontal distances. Keep a shoulder-width clearance
 // from the two pavement centre lines where the bend would clip the houses.
+const kirovPorches=new Map();
 const kirovSetbacks={
  '201776865':[-.72,.47], '202426108':[-.28,.15], '406466368':[-.23,.14], '406466408':[-.16,1.28],
  '406466401':[.35,.76], '406466381':[.14,.28], '406466388':[.75,-.53]
@@ -18371,27 +18834,26 @@ function drawKirovVerges(){
   const paint=['#547977','#84604c','#667d68','#8b6954','#586c7a'][seed];
   const angle=Math.atan2(-p.dz,p.dx);
   const y=grade(gate);
-  // Keep the existing collision envelope. Carry the paving towards the house
-  // only within this half of the plot, stopping before walls or cross streets.
-  const reach=Math.min(dist-.22,width+walk+2.55);
-  for(let offset=width+walk+1.07;offset<reach;offset+=.24){
-   const q=axis.sample(station,side*offset);
-   if(civicOccupied(q.x,q.z,.23)||junction(q,.36))break;
-   box(q.x,civicGrade(q.x,q.z)+.025,q.z,.44,.038,.216,seed%2?'#b9afa0':'#bcbdb3',0,angle);
-   if(offset>width+walk+1.4){
-    const r=axis.sample(station+(seed%2?1:-1)*.52,side*offset);
-    if(!junction(r,.32)&&!civicOccupied(r.x,r.z,.26)&&townLineGap(r.x,r.z,road.route)>width+walk+.5){
-     const ground=civicGrade(r.x,r.z);
-     box(r.x,ground+.036,r.z,.38,.055,.23,'#80684d',0,angle);
-     ball(r.x,ground+.14,r.z,.16,.15,.13,seed%2?'#749347':'#608150');
+  const porch=kirovPorches.get(house.id);
+  if(porch){
+   const start=axis.sample(station,side*(width+walk));
+   const dx=porch.x-start.x,dz=porch.z-start.z,span=Math.hypot(dx,dz);
+   const count=Math.ceil(span/.255),turn=Math.atan2(dx,dz);
+   if(span<4.4)for(let k=0;k<count;k++){
+    const t=(k+.5)/count,u=start.x+t*dx,v=start.z+t*dz;
+    if(junction({x:u,z:v},.21)||civicOccupied(u,v,.085))break;
+    const cap=Math.max(.055,civicGrade(u,v)+.015,
+     T.MathUtils.lerp(grade(start)+.177,porch.foot,t)-Math.min(.11,span*.05)*Math.sin(t*Math.PI));
+    box(u,cap-.146,v,.48,.292,span/count-.009,seed%2?'#b9afa0':'#bcbdb3',0,turn);
+    if(k>3&&k%2===0&&k<count-1){
+     const sign=seed%2?1:-1,bx=u+.54*sign*dz/span,bz=v-.54*sign*dx/span;
+     if(!junction({x:bx,z:bz},.35)&&!civicOccupied(bx,bz,.25)){
+      const ground=Math.max(.045,civicGrade(bx,bz));
+      ball(bx,ground+.093,bz,.245,.21,.23,seed%2?'#749347':'#608150');
+      for(const offset of [-.09,.09])ball(bx+offset,ground+.27,bz,.061,.05,.058,seed%2?'#ffdb85':'#e08b79');
+     }
     }
    }
-  }
-  // Stepping stones descend from the pavement to the grass.
-  for(let i=0;i<4;i++){
-   const q=axis.sample(station,side*(width+walk+.11+i*.24));
-   if(civicOccupied(q.x,q.z,.15)||junction(q,.24))break;
-   box(q.x,grade(q)+.158-.042*i,q.z,.50,.042,.224,'#b7b2a1',0,angle);
   }
   for(const direction of [-1,1]){
    const q=axis.sample(station+direction*.66,side*(width+walk+.21));
@@ -21453,7 +21915,7 @@ function walkable(x,z,surfaceOnly=false){
  if(cafeDoorBlocks(x,z,.24)||marketGlassBlocks(x,z))return false;
  if(railUpperHeight(x,z,hero.position.y)!==null)return true;
  if(atRailDeckEdge(x,z,hero.position))return false;
- if(visitRailTrack(x,z)||marketBlocksRail(x,z))return false;
+ if((visitRailTrack(x,z)&&!pugaPavement(x,z,true))||marketBlocksRail(x,z))return false;
  if(civicBridgeSide(x,z))return false;
  if(residentialLawn(x,z)>0)return clear();
  if(civicCoversSquare(x,z)||kirovSquareContains(x,z)||drawShebekinoFlame.covers(flameSite,x,z)||civicStreetAt(x,z,3.8)||railLarisaGround(x,z)!==null)return clear();
@@ -23677,6 +24139,9 @@ function animateSeats(dt){
  }
 }
 function parkGround(x,z){
+ if(z< -119&&x< -100)for(const pad of leninShopWalks){
+  if(Math.abs(x-pad.x)<12&&Math.abs(z-pad.z)<12&&insideFootprint(pad,x,z,.025))return pad.level;
+ }
  if(x>-178&&x< -170&&z>-61&&z< -24&&townLineGap(x,z,marksLane)<2.16)return .165;
  const workshop=marksWorkshopFloor(x,z);if(workshop!==null)return workshop;
  const courtWalk=michurinaGround(x,z);if(courtWalk!==null)return courtWalk;
@@ -23731,6 +24196,7 @@ function parkGround(x,z){
  if(riverFloor!==null)return riverFloor;
  const rails=restoredCrossingFloor(x,z);if(rails!==null)return rails;
  const shop=railLarisaGround(x,z);if(shop!==null)return shop;
+ if(pugaPavement(x,z))return .19;
  const pugaDeck=stationPugachevaDeck(x,z);if(pugaDeck!==null)return pugaDeck;
  if(onRiversidePath(x,z))return .176;
  const shoreGround=shoreSurfaceAt(x,z);

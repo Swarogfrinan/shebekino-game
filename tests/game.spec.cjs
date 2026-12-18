@@ -1143,3 +1143,43 @@ test('выбор в атласе ведёт к жителю без телепо�
     expect(await page.evaluate(() => !activeJob && !parcelOwner && accepted.every(k => k === -1))).toBe(true);
   }
 });
+
+test('входы на Пугачёва и Ленина соединены с тротуаром и свободны от преград', async ({ game, page }) => {
+  await game.open();
+  const result = await page.evaluate(()=>{
+    const failures=[];
+    for(const {m,side,site,door,run,w,depth,deck} of pugaHomes){
+     let rails=0;
+     for(let i=0;i<=48;i++){
+      const distance=1.22+(run-1.22)*i/48;
+      for(const offset of [-.24,0,.24]){
+       const {x,z}=doorView(site,door+offset,distance);
+       if(!walkable(x,z)||Math.abs(parkGround(x,z)-.19)>.03)failures.push(['P',m,side,i,offset]);
+       if(visitRailTrack(x,z))rails++;
+      }
+     }
+     if(!!rails!==!!deck)failures.push(['crossing',m,side]);
+     for(let u=-w/2;u<=w/2;u+=.33){
+      for(let v=0;v>=-depth;v-=.33){
+       const {x,z}=doorView(site,u,v);
+       if(visitRailTrack(x,z))failures.push(['rails',m,side,u,v]);
+      }
+     }
+    }
+    for(const {no,gate,reach,level,localWidth} of leninShopWalks){
+     const site=leninSurvey.addresses[no].site;
+     for(const u of [-localWidth,0,localWidth]){
+      const {x,z}=doorView(site,gate+u,reach),gap=leninPavementGap(x,z);
+      if(Math.abs(gap)>.23)failures.push(['paving',no,u,gap]);
+     }
+     for(let i=0;i<=20;i++){
+      const {x,z}=doorView(site,gate,.5+(reach-.5)*i/20);
+      if(!walkable(x,z)||Math.abs(parkGround(x,z)-level)>.035)failures.push(['L',no,i]);
+     }
+    }
+    return [pugaHomes.length,leninShopWalks.length,failures.length,failures.slice(0,6)];
+  });
+  expect(result).toEqual([13, 6, 0, []]);
+  await game.place('pugaStreet');
+  await game.place('leninShop78');
+});
