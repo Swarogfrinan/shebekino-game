@@ -729,3 +729,52 @@ test('соседи на Кирова и площади помнят поруче
   await expect(page.locator('html')).toHaveClass(/\bgameReady\b/, { timeout: 60000 });
   expect(await page.evaluate(() => [finishedVisits.size, parcelOwner, keepsakes.get('asya').scale.x])).toEqual([6, null, 1]);
 });
+
+test('соседи проходят дневные маршруты, встречаются вечером и зовут Рыжика', async ({ game, page }) => {
+  await game.open();
+  const report = await page.evaluate(() => {
+    const { groups, tick, sample } = neighbourhood;
+    const visited = groups.map(() => new Set());
+    const errors = [];
+    // Advance the same simulation without waiting for five real minutes.
+    for (let frame = 0; frame < 4300; frame++) {
+      if (frame === 3750) setEvening(true);
+      const old = groups.map(g => g.m);
+      tick(.08, false);
+      for (const [i, g] of groups.entries()) {
+        if (g.ready) visited[i].add(g.task);
+        if (g.bought) visited[i].add('carrying');
+        if (Math.abs(old[i] - g.m) > .11) errors.push([frame, g.id, 'jump']);
+        if (g.m === old[i]) continue;
+        for (const m of [g.m, g.m + 1.28]) {
+          const p = sample(g, m);
+          if (!walkable(p.x, p.z)) errors.push([frame, g.id, 'blocked']);
+        }
+      }
+    }
+    for (const g of groups) {
+      let found = false;
+      for (let k = 0; k < 32; k++) {
+        const a = k * Math.PI / 16, x = g.x + Math.sin(a) * 1.8, z = g.z + Math.cos(a) * 1.8;
+        if (!walkable(x, z)) continue;
+        hero.position.set(x, parkGround(x, z), z);
+        tick(.02, false);
+        const id = 'daily-' + g.id;
+        if (resolveWorldAction()?.id !== id) continue;
+        useWorldAction(id);
+        found = g.activity > 0;
+        if (g.id === 'square') {
+          if (sword.visible) errors.push('dancing with sword');
+          tick(.05, true);
+          if (!sword.visible) errors.push('missing sword after movement');
+        }
+        break;
+      }
+      if (!found) errors.push([g.id, 'no evening action']);
+    }
+    return { errors, visited: visited.map(set => Array.from(set)), bed: localStorage.getItem('shebekino.flowerbed') };
+  });
+  expect(report.errors).toEqual([]);
+  expect(report.visited).toEqual(Array(5).fill(['work', 'shop', 'carrying', 'night']));
+  expect(report.bed).toBe('yes');
+});
