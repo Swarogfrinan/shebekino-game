@@ -715,7 +715,7 @@ test('соседи на Кирова и площади помнят поруче
       const talk = approach(n, false);
       useWorldAction(talk.id);
       if (invitation !== n) throw Error(n.name);
-      useWorldAction(talk.id);
+      document.querySelector('#chronicle [data-accept]').click();
       if (parcelOwner !== n) throw Error(n.parcel);
       const handoff = approach(n, true);
       useWorldAction(handoff.id);
@@ -807,7 +807,7 @@ test('восемь уличных квестов доступны пешком, 
       if (!marks().includes('!')) throw Error(j.title);
       const id = 'resident-' + j.id;
       interact(id);
-      interact(id);
+      document.querySelector('#chronicle [data-accept]').click();
       for (let k=0;k<=200;k++) {
         const a=x+(u-x)*k/200,b=z+(v-z)*k/200;
         if (!actionStepAllowed(a,b)||!walkable(a,b)) throw Error(j.area+' '+k);
@@ -843,7 +843,7 @@ test('пустая сумка, три истории и экипировка н�
     guildUI.open('shop');
     if (!document.querySelector('[data-item=sword]').disabled) throw Error('Бесплатный клинок');
     document.querySelector('#chronicle .dismiss').click();
-    for (const [i,s] of sagas.entries()) {
+    for (const [i,s] of sagas.slice(0,3).entries()) {
       for (const [k,ch] of s.chapters.entries()) {
         const [x,z]=ch.at;
         hero.position.set(x,parkGround(x,z),z);
@@ -861,6 +861,7 @@ test('пустая сумка, три истории и экипировка н�
       chapters[i]=2;trails[i].step=2;
       if(fieldTarget(i)) throw Error('Не найдено');
       useWorldAction('chapter-'+i+'-2');
+      document.querySelector('#chronicle [data-accept]').click();
       const trial=document.querySelector('#trial');
       if(!trial) throw Error(s.title);
       const buttons=[...trial.querySelectorAll('button')];
@@ -929,10 +930,216 @@ test('мини-карта, портрет и сумка оставляют об�
     await expect(page.locator('[data-item]')).toHaveCount(6);
     await press('#chronicle .dismiss');
   }
-  const mapImage = () => page.evaluate(() => document.querySelector('#open canvas').toDataURL());
-  const before = await mapImage();
-  await page.evaluate(() => { yaw+=1; dirty=true; });
-  await expect.poll(async () => (await mapImage())!==before).toBe(true);
+  // Compare pixels in the browser. Under SwiftShader a single frame plus
+  // a round trip for a full PNG can exceed the default assertion timeout.
+  const rotated = await page.evaluate(async () => {
+    const canvas = document.querySelector('#open canvas');
+    const before = canvas.toDataURL();
+    yaw += 1;
+    dirty = true;
+    for (let frame = 0; frame < 60; frame++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (canvas.toDataURL() !== before) return true;
+    }
+    return false;
+  });
+  expect(rotated).toBe(true);
   await press('#open');
   await expect(page.locator('#placeSearch')).toBeVisible();
+});
+
+test('новые истории, отказ, обереги и раскат против гоблина', async ({ game, page }) => {
+  await game.open();
+  const outcome = await page.evaluate(() => {
+    const click=selector=>{
+      const b=document.querySelector('#chronicle '+selector);
+      if(!b)throw Error(selector);
+      b.click();
+    };
+    function near(i,k){
+      const ch=sagas[i].chapters[k], [x,z]=ch.at;
+      hero.position.set(x,parkGround(x,z),z);
+      for(let j=0;j<90;j++)updateGuild(.2);
+      if(!ch.actor.path)throw Error(ch.name);
+      updateWalker(ch.actor,.01);
+      if(k===1){
+        const [u,v]=trails[i].vector;
+        for(let j=0;j<=140;j++)if(!walkable(x+j*u/10,z+j*v/10))throw Error(ch.area);
+      }
+    }
+    const rewards=[];
+    for(const i of [3,4,5]){
+      near(i,0);
+      useWorldAction('chapter-'+i+'-0');
+      click('[data-decline]');
+      if(accepted[i]!==-1||chapters[i]!==0)throw Error('Отказ засчитан');
+      near(i,1);
+      chapters[i]=1;
+      useWorldAction('chapter-'+i+'-1');click('[data-accept]');
+      const pads=document.querySelectorAll('#trial button');
+      for(const j of [[1],[2],[0,0,1,0]][i-3])pads[j].click();
+      if(chapters[i]!==2)throw Error(sagas[i].title);
+      click('.dismiss');
+      for(let step=0;step<2;step++){
+        const point=fieldTarget(i);
+        hero.position.set(point.x,parkGround(point.x,point.z),point.z);
+        useWorldAction('relic-'+i+'-'+step);
+        if(trails[i].step!==step+1)throw Error('Пропала улика');
+      }
+      near(i,2);useWorldAction('chapter-'+i+'-2');click('[data-accept]');
+      const seq=document.querySelectorAll('#trial button');
+      for(const j of sagas[i].chapters[2].sequence)seq[j].click();
+      click('.dismiss');
+      useWorldAction('chapter-'+i+'-2');
+      rewards.push([purse.coins,ownedCharms.size]);
+    }
+    const choose=id=>{
+      guildUI.open('pack');click('[data-charm="'+id+'"]');click('.dismiss');
+      if(charm!==id||!brooch.visible)throw Error(id);
+    };
+    const foe=crowd[0];
+    hero.position.set(-128,parkGround(-128,-12),-12);foe.model.position.set(-128,.05,-11);
+    function attack(counter,runic=false){
+      battle.foe=foe;foe.state=counter?'recoil':'follow';foe.exposed=counter;
+      battle.lock=battle.slash=battle.parry=0;battle.combo=0;foe.hp=30;
+      heroAttack(runic);
+      return 30-foe.hp;
+    }
+    energy=100;battle.foe=foe;dodge();const left=energy;releaseBattle();
+    choose('lens');const bonus=attack(true);releaseBattle();
+    choose('wheel');battle.hp=3;attack(true);attack(false);
+    energy=0;paintCombatCommands(foe);
+    const charge=resolvePips,burstDamage=attack(false,true);
+    const answer={rewards,left,bonus,hp:battle.hp,charge,burstDamage,spent:resolvePips,energy};
+    releaseBattle();return answer;
+  });
+  expect(outcome).toEqual({rewards:[[8,1],[20,2],[32,3]],left:88,bonus:4,hp:4,charge:3,burstDamage:6,spent:0,energy:0});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('html')).toHaveClass(/\bgameReady\b/,{timeout:60000});
+  expect(await page.evaluate(()=>[charm,ownedCharms.size,brooch.visible])).toEqual(['wheel',3,true]);
+});
+
+test('письмо на Московской можно принять и пройти с клавиатуры', async ({ game, page }) => {
+  await game.open();
+  await page.evaluate(()=>{
+    const ch=sagas[3].chapters[0],[x,z]=ch.at;
+    hero.position.set(x,parkGround(x,z),z);
+    for(let n=0;n<80;n++)updateGuild(.2);
+    updateWalker(ch.actor,.01);
+    // The resident's rig offsets its origin while walking. Start on the
+    // player's floor so closing the dialog cannot produce a settling frame.
+    const point = ch.actor.group.position;
+    hero.position.set(point.x,parkGround(point.x,point.z),point.z);
+    refreshWorldAction();
+  });
+  await page.keyboard.press('e');
+  await expect(page.locator('[data-accept]')).toBeVisible();
+  await expect(page.locator('.speaker h3')).toContainText('Тася');
+  await page.keyboard.press('e');
+  await expect(page.locator('#trial button')).toHaveCount(3);
+  const before = await page.evaluate(() => hero.position.toArray());
+  await page.keyboard.press('3');
+  await expect(page.locator('.next')).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(page.locator('#chronicle')).toBeHidden();
+  expect(await page.evaluate(()=>[chapters[3],purse.coins])).toEqual([1,4]);
+  expect(await page.evaluate(() => hero.position.toArray())).toEqual(before);
+  await page.keyboard.press('j');
+  await page.locator('[data-details="3"]').click();
+  await expect(page.locator('.speaker h3')).toContainText('Лука');
+  await expect(page.locator('.bounty')).toContainText('2 серебряные монеты');
+  await expect(page.locator('[data-accept]')).toHaveCount(0);
+  await page.locator('[data-pin]').click();
+  expect(await page.evaluate(() => hero.position.toArray())).toEqual(before);
+  expect(await page.evaluate(() => accepted[3])).toBe(-1);
+  await expect(page.locator('#trailCard')).toContainText('Потерянная стая');
+});
+
+test('тротуары жилых кварталов и проход у «Айсберга» свободны', async ({ game, page }) => {
+  await game.open();
+  const blocked = await page.evaluate(() => {
+    const ids = ['60082791','201776844','147248700','60228845','154319935','201776877','60228861',
+      '270221513','1548047996','364460501','248990141','1004292833','150077401','150596532','1140664449','60236644'];
+    const roads = [...civicRoads,...museumDistrictRoads,...stationRoads,...marketSideRoads];
+    const failures = [];
+    for (const id of ids) {
+      const r = roads.find(road => road.id === id);
+      for (let m = 0; m < r.axis.length; m += .08) {
+        const p = r.axis.sample(m), scale = r.widthAt?.(p.x,p.z) ?? 1;
+        // The narrow shared lane between the school and the cinema has one walking line.
+        const shared = id === '60228861' && p.x < -94 && p.x > -100.5;
+        for (const side of shared || !r.walk ? [0] : [-1,0,1]) {
+          const q = r.axis.sample(m,side*(r.width+r.walk/2)*scale);
+          if (!walkable(q.x,q.z)) failures.push({id,m,side});
+        }
+      }
+    }
+    for (const line of michurinaWalks) {
+      const axis = surveyedLine(line);
+      for (let m = 0; m < axis.length; m += .08) {
+        const {x,z} = axis.sample(m);
+        if (!walkable(x,z)) failures.push({x,z});
+      }
+    }
+    return failures.slice(0,10);
+  });
+  expect(blocked).toEqual([]);
+  const heights = await page.evaluate(() => {
+    const west = leninAt(38, -4);
+    return [parkGround(-92, -69), parkGround(west.x, west.z)];
+  });
+  for (const height of heights) expect(height).toBeCloseTo(.219, 3);
+  await game.place('michurinaCourt');
+  await walkTo(page, {x:-322.5, z:-245.9});
+  await expect(page.locator('#worldAction')).toHaveAttribute('data-action', /^bench-/);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#worldAction')).toHaveAttribute('data-action', 'stand');
+  await expect.poll(() => page.evaluate(() => Math.cos(yaw-hero.rotation.y))).toBeGreaterThan(.8);
+  await page.keyboard.press('KeyE');
+  await walkTo(page, {x:-322.5, z:-242.5});
+  await game.screenshot('michurina-court');
+});
+
+test('маршрут от башни до вокзала Белгорода без смены локации', async ({ game, page }) => {
+  await game.open();
+  await game.place('towerRide');
+  await expect(page.locator('#bikeStatus')).toBeVisible();
+  const result = await page.evaluate(() => {
+    const root = bike.root, road = belgorodRoad;
+    const link = id => museumDistrictRoads.find(r => r.id === id).route;
+    const points = [
+      ...towerRoad.court.slice(1), ...towerRoad.route.slice(5),
+      ...link('1004345736').slice(1), railBridgeRoute.route.at(-1), link('1004292858').at(-1),
+    ];
+    for (let m = 4; m < road.length - 9; m += 4) points.push([road.startX - m, road.center(m)]);
+    let frames = 0, jump = 0;
+    for (const [x,z] of points) {
+      while (Math.hypot(x - root.position.x, z - root.position.z) > 2.35) {
+        const d = Math.atan2(x - root.position.x, z - root.position.z) - root.rotation.y;
+        const y = root.position.y;
+        driveBike(1/30, 1, clamp(-Math.atan2(Math.sin(d), Math.cos(d))*2.2, -1, 1));
+        jump = Math.max(jump, Math.abs(y - root.position.y));
+        if (!driver.speed || ++frames > 16000) throw Error('Нет проезда у ' + root.position.toArray());
+      }
+    }
+    return { jump, mounted:driver.mounted, name:road.placeName(road.startX - root.position.x) };
+  });
+  expect(result.jump).toBeLessThan(.2);
+  expect(result.mounted).toBe(true);
+  expect(result.name).toContain('вокзал');
+});
+
+test('выбор в атласе ведёт к жителю без телепорта и принятия задания', async ({ game,page }) => {
+  await game.open();
+  const start = await player(page);
+  await expect(page.locator('#trailCard')).toBeHidden();
+  for (const [name, expected] of [['Ветер на Московской','Лида'], ['Почта на крыльях','Тася']]) {
+    await page.locator('#open').click();
+    await page.locator('#placeSearch').fill(name);
+    await page.locator('#placeSearch').blur();
+    await page.locator('.stop:visible').filter({hasText:name}).first().click();
+    await expect(page.locator('#trailCard')).toContainText(expected);
+    expect(await player(page)).toEqual(start);
+    expect(await page.evaluate(() => !activeJob && !parcelOwner && accepted.every(k => k === -1))).toBe(true);
+  }
 });
