@@ -733,6 +733,8 @@ test('соседи на Кирова и площади помнят поруче
 test('соседи проходят дневные маршруты, встречаются вечером и зовут Рыжика', async ({ game, page }) => {
   await game.open();
   const report = await page.evaluate(() => {
+    // The dance must restore an owned blade, even though new saves start unarmed.
+    earned.add('sword'); wear('sword', true);
     const { groups, tick, sample } = neighbourhood;
     const visited = groups.map(() => new Set());
     const errors = [];
@@ -828,4 +830,79 @@ test('восемь уличных квестов доступны пешком, 
   await page.reload({waitUntil:'domcontentloaded'});
   await expect(page.locator('html')).toHaveClass(/\bgameReady\b/, {timeout:60000});
   expect(await page.evaluate(() => [completedJobs.size,activeJob?.id,jobStep])).toEqual([7,'books',1]);
+});
+
+test('пустая сумка, три истории и экипировка не дублируют награды', async ({ game, page }) => {
+  await game.open();
+  const state = () => page.evaluate(() => [
+    purse.coins, earned.size, equipped.size, healthLimit(), sword.visible, guardShield.visible, cloak.visible,
+  ]);
+  expect(await state()).toEqual([0,0,0,6,false,false,false]);
+  const proof = await page.evaluate(() => {
+    const results=[];
+    guildUI.open('shop');
+    if (!document.querySelector('[data-item=sword]').disabled) throw Error('Бесплатный клинок');
+    document.querySelector('#chronicle .dismiss').click();
+    for (const [i,s] of sagas.entries()) {
+      for (const [k,ch] of s.chapters.entries()) {
+        const [x,z]=ch.at;
+        hero.position.set(x,parkGround(x,z),z);
+        for(let j=0;j<90;j++) updateGuild(.2);
+        if (!ch.actor.path) throw Error('Не вышел на улицу '+ch.name);
+        updateWalker(ch.actor,.01);
+        if(k===1){
+          const [u,v]=trails[i].vector;
+          for(let j=0;j<=140;j++){
+            if(!walkable(x+j*u/10,z+j*v/10)) throw Error('Закрыт путь '+s.title);
+          }
+        }
+      }
+      // Restore the final chapter at the end of the field search.
+      chapters[i]=2;trails[i].step=2;
+      if(fieldTarget(i)) throw Error('Не найдено');
+      useWorldAction('chapter-'+i+'-2');
+      const trial=document.querySelector('#trial');
+      if(!trial) throw Error(s.title);
+      const buttons=[...trial.querySelectorAll('button')];
+      const sequence=s.chapters[2].sequence;
+      if(sequence){
+        for(const n of sequence)buttons[n].click();
+      }else{
+        // Timed scissors use the animation clock. Feed the first, second and third golden passes.
+        let now=performance.now();
+        const previous=window.requestAnimationFrame;
+        const clock=performance.now.bind(performance);
+        document.querySelector('#chronicle .dismiss').click();
+        try{
+          let tick;
+          window.requestAnimationFrame=fn=>{tick=fn;return 0};
+          performance.now=()=>now;
+          useWorldAction('chapter-'+i+'-2');
+          const start=now;
+          for(let h=0;h<3;h++){
+            now=start+Math.PI*(.5+h)/(.0027+.00035*h);
+            tick(now);
+            document.querySelector('#trial button').click();
+          }
+        }finally{window.requestAnimationFrame=previous;performance.now=clock}
+      }
+      if(!earned.has(s.prize))throw Error(s.prize);
+      document.querySelector('#chronicle .dismiss').click();
+      useWorldAction('chapter-'+i+'-2');
+      results.push(purse.coins);
+    }
+    return results;
+  });
+  expect(proof).toEqual([6,12,18]);
+  await page.locator('#heroSeal').click();
+  await page.locator('[data-menu=shop]').click();
+  await page.locator('[data-item=sword]').click();
+  await expect(page.locator('[data-item=sword]')).toBeDisabled();
+  await expect(page.locator('[data-item=helm]')).toBeDisabled();
+  expect(await state()).toEqual([6,4,4,6,true,true,true]);
+  await page.locator('[data-menu=bag]').click();
+  await page.locator('[data-item=sword]').click();
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('html')).toHaveClass(/\bgameReady\b/, {timeout:60000});
+  expect(await state()).toEqual([6,4,3,6,false,true,true]);
 });
