@@ -930,10 +930,20 @@ test('мини-карта, портрет и сумка оставляют об�
     await expect(page.locator('[data-item]')).toHaveCount(6);
     await press('#chronicle .dismiss');
   }
-  const mapImage = () => page.evaluate(() => document.querySelector('#open canvas').toDataURL());
-  const before = await mapImage();
-  await page.evaluate(() => { yaw+=1; dirty=true; });
-  await expect.poll(async () => (await mapImage())!==before).toBe(true);
+  // Compare pixels in the browser. Under SwiftShader a single frame plus
+  // a round trip for a full PNG can exceed the default assertion timeout.
+  const rotated = await page.evaluate(async () => {
+    const canvas = document.querySelector('#open canvas');
+    const before = canvas.toDataURL();
+    yaw += 1;
+    dirty = true;
+    for (let frame = 0; frame < 60; frame++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (canvas.toDataURL() !== before) return true;
+    }
+    return false;
+  });
+  expect(rotated).toBe(true);
   await press('#open');
   await expect(page.locator('#placeSearch')).toBeVisible();
 });
