@@ -1070,6 +1070,11 @@ test('тротуары жилых кварталов и проход у «Айс
     return failures.slice(0,10);
   });
   expect(blocked).toEqual([]);
+  const heights = await page.evaluate(() => {
+    const west = leninAt(38, -4);
+    return [parkGround(-92, -69), parkGround(west.x, west.z)];
+  });
+  for (const height of heights) expect(height).toBeCloseTo(.219, 3);
   await game.place('michurinaCourt');
   await walkTo(page, {x:-322.5, z:-245.9});
   await expect(page.locator('#worldAction')).toHaveAttribute('data-action', /^bench-/);

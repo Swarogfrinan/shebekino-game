@@ -9895,6 +9895,12 @@ const tradeDoors=doorView(tradeLanding,0,4.8);
 const tradeApproachPath=[[tradeStreet.x,tradeStreet.z],[tradeDoors.x,tradeDoors.z]];
 approachRibbon(tradeApproachPath,-.68,.68,.157,leninPavers);
 
+// Keep the walking surface and the visible paving on the same side of each driveway.
+const leninVergeY=.219;
+const leninVergeWalks={
+ '-1':{inner:.94,outer:2.45,runs:[[8.1,24.5],[30.1,44.6],[49.1,58.4],[60.1,69.1]]},
+ '1':{inner:.73,outer:3.60,runs:[[10.9,38.2],[41.7,44.9],[49.1,70.8]]}
+};
 function drawOpeningVerges(){
  const grass=mapped(grassTex).clone(),iron='#4d534b';
  grass.side=T.DoubleSide;
@@ -9915,8 +9921,8 @@ function drawOpeningVerges(){
  for(const side of [-1,1]){
   const axis=vergeAxis(side);
   const sidewalk=mapped(moscowPavers);sidewalk.side=T.DoubleSide;
-  const walks=side>0?[[10.9,38.2],[41.7,44.9],[49.1,70.8]]:[[8.1,24.5],[30.1,44.6],[49.1,58.4],[60.1,69.1]];
-  for(const [a,b] of walks)leninRibbon(axis,side<0?2.45:.73,side<0?.94:3.60,.219,sidewalk,a,b);
+  const {inner,outer,runs:walks}=leninVergeWalks[side];
+  for(const [a,b] of walks)leninRibbon(axis,side<0?outer:inner,side<0?inner:outer,leninVergeY,sidewalk,a,b);
   const runs=side<0?[[8,24.7],[29.5,43.6],[49.1,57.4],[60.1,68],[75.0,77.4],[80.5,89]]:
     [[12.4,18.3],[21.5,25.9],[29.3,36.3],[41.4,44.5],[49.4,54],[57.5,60.9],[63.2,70.6],[80.8,88.6]];
   for(const [a,b] of runs){
@@ -23213,9 +23219,15 @@ function parkGround(x,z){
  if(alleyGap<9.5 && parkWaterLink.heightAt(x,z)===null)return entranceAlley.y+.006;
  const highway=belgorodRoad.groundAt(x,z);if(highway!==null)return highway;
  const schoolWalk=artsSchoolWalkSurface?.(x,z);if(schoolWalk!=null)return schoolWalk;
- if(x>-111&&x<-91&&z< -32&&z> -90){
+ if(x>-111&&x<-86&&z< -32&&z> -90){
   const {station,dist}=routeStation(x,z,leninPavedRoute);
   if(station>=34&&station<92&&dist<leninRoadHalf)return .245;
+  if(station>=34&&station<=70.8){
+   const q=leninAt(station),side=(x-q.x)*q.nx+(z-q.z)*q.nz>=0?1:-1;
+   const offset=dist-leninRoadHalf*leninProfileFactor(station);
+   const {inner,outer,runs}=leninVergeWalks[side];
+   if(offset>=inner&&offset<=outer&&runs.some(([a,b])=>station>=a&&station<=b))return leninVergeY;
+  }
  }
  const precinctGround=museumPrecinctGround(x,z);
  if(precinctGround!==null)return precinctGround;
