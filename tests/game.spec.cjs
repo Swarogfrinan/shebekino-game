@@ -778,3 +778,54 @@ test('соседи проходят дневные маршруты, встре�
   expect(report.visited).toEqual(Array(5).fill(['work', 'shop', 'carrying', 'night']));
   expect(report.bed).toBe('yes');
 });
+
+test('восемь уличных квестов доступны пешком, с метками, сохранением и одной наградой', async ({ game, page }) => {
+  await game.open();
+  const report = await page.evaluate(() => {
+    const coins = purse.coins;
+    const marks = () => {
+      updateQuestMarks(500);
+      return questMarks.filter(m => m.visible).map(m => m.geometry === questGlyphs[0].geometry ? '!' : '?');
+    };
+    function interact(id) {
+      const action = resolveWorldAction();
+      if (action?.id !== id) throw Error(id + ' вместо ' + action?.id);
+      useWorldAction(id);
+      return action;
+    }
+    for (const [i,j] of streetJobs.entries()) {
+      setEvening(i >= 4);
+      const [x,z] = j.a, [u,v] = j.b;
+      hero.position.set(x,parkGround(x,z),z);
+      for (let k=0;k<80;k++) updateGuild(.2);
+      for (const c of [j.giver,j.helper]) {
+        if (!c.path) throw Error('Нет маршрута у ' + c.name);
+        updateWalker(c,.02);
+      }
+      if (!marks().includes('!')) throw Error(j.title);
+      const id = 'resident-' + j.id;
+      interact(id);
+      interact(id);
+      for (let k=0;k<=200;k++) {
+        const a=x+(u-x)*k/200,b=z+(v-z)*k/200;
+        if (!actionStepAllowed(a,b)||!walkable(a,b)) throw Error(j.area+' '+k);
+        hero.position.set(a,parkGround(a,b),b);
+        if (k===64||k===136) {
+          const step=k===64?0:1;
+          drawStreetJobs(500);
+          if (!j.props[step].spark.visible) throw Error('Нет цели');
+          interact('task-'+j.id+'-'+step).run();
+          if (jobStep!==step+1) throw Error('Двойное действие');
+          if (i===7&&step===0) return [completedJobs.size,purse.coins-coins,jobStep];
+        }
+      }
+      if (!marks().includes('?')) throw Error(j.helper.name);
+      interact(id+'-end').run();
+      if (activeJob||!completedJobs.has(j.id)) throw Error(j.title);
+    }
+  });
+  expect(report).toEqual([7,28,1]);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('html')).toHaveClass(/\bgameReady\b/, {timeout:60000});
+  expect(await page.evaluate(() => [completedJobs.size,activeJob?.id,jobStep])).toEqual([7,'books',1]);
+});
