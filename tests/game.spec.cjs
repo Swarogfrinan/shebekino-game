@@ -1040,3 +1040,48 @@ test('письмо на Московской можно принять и про
   await expect(page.locator('#chronicle')).toBeHidden();
   expect(await page.evaluate(()=>[chapters[3],purse.coins])).toEqual([1,4]);
 });
+
+test('тротуары жилых кварталов и проход у «Айсберга» свободны', async ({ game, page }) => {
+  await game.open();
+  const blocked = await page.evaluate(() => {
+    const ids = ['60082791','201776844','147248700','60228845','154319935','201776877','60228861',
+      '270221513','1548047996','364460501','248990141','1004292833','150077401','150596532','1140664449','60236644'];
+    const roads = [...civicRoads,...museumDistrictRoads,...stationRoads,...marketSideRoads];
+    const failures = [];
+    for (const id of ids) {
+      const r = roads.find(road => road.id === id);
+      for (let m = 0; m < r.axis.length; m += .08) {
+        const p = r.axis.sample(m), scale = r.widthAt?.(p.x,p.z) ?? 1;
+        // The narrow shared lane between the school and the cinema has one walking line.
+        const shared = id === '60228861' && p.x < -94 && p.x > -100.5;
+        for (const side of shared || !r.walk ? [0] : [-1,0,1]) {
+          const q = r.axis.sample(m,side*(r.width+r.walk/2)*scale);
+          if (!walkable(q.x,q.z)) failures.push({id,m,side});
+        }
+      }
+    }
+    for (const line of michurinaWalks) {
+      const axis = surveyedLine(line);
+      for (let m = 0; m < axis.length; m += .08) {
+        const {x,z} = axis.sample(m);
+        if (!walkable(x,z)) failures.push({x,z});
+      }
+    }
+    return failures.slice(0,10);
+  });
+  expect(blocked).toEqual([]);
+  const heights = await page.evaluate(() => {
+    const west = leninAt(38, -4);
+    return [parkGround(-92, -69), parkGround(west.x, west.z)];
+  });
+  for (const height of heights) expect(height).toBeCloseTo(.219, 3);
+  await game.place('michurinaCourt');
+  await walkTo(page, {x:-322.5, z:-245.9});
+  await expect(page.locator('#worldAction')).toHaveAttribute('data-action', /^bench-/);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#worldAction')).toHaveAttribute('data-action', 'stand');
+  await expect.poll(() => page.evaluate(() => Math.cos(yaw-hero.rotation.y))).toBeGreaterThan(.8);
+  await page.keyboard.press('KeyE');
+  await walkTo(page, {x:-322.5, z:-242.5});
+  await game.screenshot('michurina-court');
+});
