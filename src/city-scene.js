@@ -69,6 +69,7 @@ function makeStreetScene(world,detail,hooks){
         // In the surveyed blocks the rows, openings and setbacks are explicit.
         const historic=x>-180&&x<34&&z>-30&&z<136||
           (s.name==='улица Ленина'&&z<1432&&x<278)||
+          s.id===60228843||
           s.id===60082791&&z>683&&z<847||
           (s.id===201776844||s.id===201483113)&&x<-704&&x>-925||
           s.name==='переулок Ломоносова'&&z>=155||
@@ -104,7 +105,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop'].includes(prop.kind))continue;
+      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','schoolRail'].includes(prop.kind))continue;
       drawStreetProp(batch,world,prop,quality);
     }
     for(const mark of cell.marks){

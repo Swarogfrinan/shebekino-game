@@ -217,6 +217,12 @@ function createStreetWorld(survey, detail) {
   }
   function prop(o){
     at(o.x,o.z).props.push(o);
+    if(o.fenceWidth){
+      const {x,z,a,step,fenceWidth}=o,dx=Math.sin(a),dz=Math.cos(a),p=[];
+      for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]])
+        p.push(x+dz*u*step/2+dx*v*fenceWidth/2,z-dx*u*step/2+dz*v*fenceWidth/2);
+      solid(p,'rail');
+    }
     if(o.kind==='car'){
       const {x,z,a,w=1.74,l=4.36}=o,dx=Math.sin(a),dz=Math.cos(a),p=[];
       for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){

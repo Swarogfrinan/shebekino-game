@@ -198,7 +198,8 @@ for e in street_items:
     if e['type'] == 'node':
         # The paired crossing tags at Parkovaya are seven metres apart.
         # Keep the older paint position and both walk graph connections.
-        if e['id'] == 14068576875:
+        # At Michurina the older crossing runs across Michurina only.
+        if e['id'] in (14068576875, 14078487474):
             continue
         marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
         continue
@@ -450,7 +451,14 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
             if g.geom_type == 'Polygon' and g.area >= 16:
                 # The rectangular roof in the square is the stage, not a house.
                 role = 'stage' if g.contains(Point(-736, 976)) else 'shed' if garage else 'auto'
-                record_block(0, '', '', 1 if garage else levels, role, g)
+                # Local negative keys identify two supplemental footprints at
+                # the T-junction. They are not current OSM way identifiers.
+                if g.contains(Point(-589, 1426)):
+                    record_block(-101, '', '', 1, 'shop', g)
+                elif g.contains(Point(-530, 1426)):
+                    record_block(-102, '', '', 3, 'school', g)
+                else:
+                    record_block(0, '', '', 1 if garage else levels, role, g)
 
 # Resample the one arcsecond Skadi tile on the metric game grid. Smoothing
 # suppresses tree tops and isolated roof spikes in the original radar DEM.

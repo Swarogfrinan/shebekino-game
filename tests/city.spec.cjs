@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -119,10 +119,11 @@ test('Парковки, аллея и лестница согласованы с
   for (const p of props) {
     if (p.kind==='car') continue;
     const road = w.nearest(p.x,p.z,undefined,s => s.level<=3 && s.deck==null);
-    if (w.contact(p.x,p.z,.1) || (road && road.dist < road.s.width/2+.1)) conflicts.push([p.kind,p.x,p.z]);
+    const touch=w.contact(p.x,p.z,.1);
+    if ((touch && !(p.fenceWidth && touch.kind==='rail')) || (road && road.dist < road.s.width/2+.1)) conflicts.push([p.kind,p.x,p.z]);
   }
   expect(conflicts).toEqual([]);
-  expect(props.filter(p => p.kind==='car').length).toBeGreaterThanOrEqual(120);
+  expect(props.filter(p => p.kind==='car').length).toBeGreaterThanOrEqual(157);
   expect(props.filter(p => p.kind==='honour')).toHaveLength(24);
   for (const [x,z] of [[-325.51,341.49],[-188.69,463.84],[-606.46,647.03]]) {
     expect(w.hit(x,z,.8466,true)).toBeNull();
@@ -148,6 +149,18 @@ test('Парковки, аллея и лестница согласованы с
   expect(w.areaName(-809,1307)).toBe('Храм «Всех скорбящих Радость»');
   expect(w.towns.get(160393854).number).toBe('60а');
   expect(w.hit(-842.63,1286.35,1.29,true)).toBeNull();
+  // Rabochiy terminates at the through street. The gate is offset from
+  // the carriageway and the two entrances to the market are independent.
+  const lane=w.byName.get('Рабочий переулок');
+  const end=lane[0], links=w.points.get([end.x,end.z].join(','));
+  expect(links.filter(s=>s.id===60228845)).toHaveLength(2);
+  expect(links.filter(s=>s.id===60228843)).toHaveLength(1);
+  const exits=lane.flatMap(s=>w.points.get([s.x,s.z].join(',')).map(t=>t.id));
+  expect(exits).toEqual(expect.arrayContaining([154319945,1547887423,1547887420]));
+  expect(w.hit(-564.12,1448.47,1.4,true)?.kind).toBe('rail');
+  expect(w.hit(-564.58,1453.91,1.4,false)).toBeNull();
+  expect(w.areaName(-821.61,1382.61)).toBe('Дом торговли');
+  expect(w.areaName(-722.38,1401.47)).toBe('«Олимп»');
   const west=props.find(o=>o.kind==='parishStairs');
   const upper=v=>w.travelHeight({x:west.x+Math.sin(west.a)*v,z:west.z+Math.cos(west.a)*v});
   expect(upper(4.2)-upper(0)).toBeCloseTo(1.26,2);
