@@ -39,10 +39,19 @@ def build():
     scripts = {
         "three.min.js": source(vendor / "three.min.js"),
         "world-data.js": source(src / "world-data.js"),
+        "city-data.js": source(src / "city-data.js"),
+        "city-world.js": source(src / "city-world.js"),
+        "city-streets.js": source(src / "city-streets.js"),
+        "city-ground.js": source(src / "city-ground.js"),
+        "city-art.js": source(src / "city-art.js"),
+        "city-scene.js": source(src / "city-scene.js"),
+        "city-map.js": source(src / "city-map.js"),
+        "city.js": source(src / "city.js"),
         "game.js": source(src / "game.js"),
     }
     license_text = source(vendor / "LICENSE")
-    editable = "\n".join((template, css, scripts["world-data.js"], scripts["game.js"]))
+    data_license = source(vendor / "CDLA-Permissive-2.0.txt")
+    editable = "\n".join([template, css] + [body for name, body in scripts.items() if name != "three.min.js"])
     if INLINE_MEDIA.search(editable):
         raise ValueError("Keep media as local files in src/assets.")
     external = set(WEB_URL.findall(editable)) - CREDIT_URLS - PANORAMA_URLS
@@ -82,6 +91,8 @@ def build():
         code = inline_media(body)
         if name == "three.min.js":
             code = "/*\n" + license_text + "*/\n" + code
+        if name == "city-data.js":
+            code = "/* Microsoft building footprints\n" + data_license + "*/\n" + code
         single = replace_once(single, f'<script src="{name}"></script>', f"<script>\n{code}</script>")
 
     output.mkdir(exist_ok=True)
@@ -95,6 +106,7 @@ def build():
         for name,body in scripts.items():
             (site_dir / name).write_text(body,encoding="utf-8")
         (site_dir / "game.css").write_text(css,encoding="utf-8")
+        (site_dir / "CDLA-Permissive-2.0.txt").write_text(data_license,encoding="utf-8")
         (site_dir / "THREE-LICENSE.txt").write_text(license_text,encoding="utf-8")
         (site_dir / "index.html").write_text(site,encoding="utf-8")
         (staging / "shebekino.html").write_text(single,encoding="utf-8")

@@ -1,0 +1,194 @@
+'use strict';
+
+function createStreetMode(hooks){
+  const {view,dialog,keys,held,clearInput,phone,runTouch}=hooks;
+  const get=id=>document.getElementById(id);
+  const hud=get('streetHUD'),rideButton=get('streetRide'),cameraButton=get('streetCamera');
+  const label=get('streetName'),info=get('streetNext'),hint=get('streetHint');
+  const player={x:-.5,z:-3.86,a:-1.188,look:-1.188,pitch:.096,boom:4.7,
+    speed:0,ride:false,walking:false,phase:0,steer:0,first:true};
+  let active=false,world,scene,atlas,changed=true,last=0,drag=null,noticeUntil=0;
+  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+  function reset(){
+    clearInput();last=0;drag=null;player.speed=player.steer=0;player.walking=false;changed=true;
+  }
+  function status(text){
+    noticeUntil=performance.now()+2600;hint.textContent=text;
+  }
+  function focus(){view.focus({preventScroll:true})}
+  function updateButtons(){
+    const p=player;
+    cameraButton.textContent=p.first?'Вид сзади':'От первого лица';
+    rideButton.textContent=p.ride?'Пешком':'На «Урал»';
+    cameraButton.setAttribute('aria-pressed',String(!p.first));
+    rideButton.setAttribute('aria-pressed',String(p.ride));
+    document.body.classList.toggle('streetsRiding',p.ride);
+  }
+  function begin(){
+    if(active)return;
+    if(!world){
+      const detail=shebekinoStreetDetails();
+      world=createStreetWorld(townSurvey,detail);
+      scene=makeStreetScene(world,detail,hooks);
+      atlas=makeStreetMap(world,player,go,toggleMap);
+    }
+    active=true;
+    if(dialog.open)dialog.close();
+    reset();hooks.onEnter();
+    document.body.classList.add('streets');
+    document.documentElement.classList.add('gameReady');
+    hud.hidden=false;updateButtons();focus();
+  }
+  function end(){
+    if(!active)return;
+    active=false;reset();atlas.close();scene.release();hud.hidden=true;
+    document.body.classList.remove('streets','streetsRiding');
+    hooks.onExit();focus();
+  }
+  function toggleMap(){
+    if(!active)return;
+    reset();
+    if(atlas.active){atlas.close();focus()}else atlas.open();
+  }
+  function setView(){
+    player.first=!player.first;player.pitch=player.first?.045:.21;
+    updateButtons();focus();changed=true;
+  }
+  function openSpot(x,z,a,ride){
+    for(const delta of [0,.5,-.5,1,-1,2,-2,3,-3,5,-5,9,-9,14,-14]){
+      const u=x+Math.sin(a)*delta,v=z+Math.cos(a)*delta;
+      if(!world.hit(u,v,a,ride))return {x:u,z:v,a};
+    }
+    return null;
+  }
+  function mount(){
+    const p=player,ride=!p.ride,a=ride?p.look:p.a;
+    const pos=openSpot(p.x,p.z,a,ride);
+    if(!pos||Math.hypot(p.x-pos.x,p.z-pos.z)>1.05){
+      status('Для коляски нужно чуть больше места');return;
+    }
+    reset();Object.assign(p,pos,{ride,look:a});
+    updateButtons();focus();
+  }
+  function go(x,z,a){
+    const pos=openSpot(x,z,a,player.ride);
+    if(!pos){get('atlasHelp').textContent='Здесь тесно. Выбери соседнюю улицу.';return false}
+    reset();Object.assign(player,pos,{look:a,pitch:player.first?.055:.21});atlas.close();focus();
+    return true;
+  }
+  function move(dt){
+    const p=player,f=hooks.forwardInput(),a=hooks.strafeInput(),turn=Number(held('KeyQ'))-Number(held('KeyX'));
+    const prev=p.walking;
+    p.look+=turn*dt*1.76;
+    p.walking=false;
+    if(p.ride){
+      const throttle=f*(f<0?4.1:18.9),rate=!f?6.6:p.speed*f<0?13:5.8;
+      p.speed+=clamp(throttle-p.speed,-dt*rate,dt*rate);
+      p.steer+=(a-p.steer)*(1-Math.exp(-9*dt));
+      if(Math.abs(p.speed)<.002&&!a&&!f&&!turn&&Math.abs(p.steer)<.01)return;
+      const d=p.speed*dt,angle=-p.steer*d*.48/(1+Math.abs(p.speed)*.105);
+      const old=p.a;
+      if(!world.advance(p,Math.sin(old+angle/2)*d,Math.cos(old+angle/2)*d,angle))p.speed=0;
+      if(!drag&&!turn&&Math.abs(p.speed)>.025){
+        p.look+=p.a-old;
+        p.look+=Math.atan2(Math.sin(p.a-p.look),Math.cos(p.a-p.look))*(1-Math.exp(-4.6*dt));
+      }
+      p.phase+=d;
+    }else if(a||f){
+      const speed=(held('ShiftLeft','ShiftRight')||runTouch.getAttribute('aria-pressed')==='true'?5.4:1.75);
+      const step=speed*dt/Math.max(1,Math.hypot(a,f));
+      const u=Math.sin(p.look),v=Math.cos(p.look);
+      const dx=(f*u-a*v)*step,dz=(f*v+a*u)*step;
+      const oldX=p.x,oldZ=p.z;
+      world.advance(p,dx,dz);
+      const dist=Math.hypot(p.x-oldX,p.z-oldZ);
+      p.phase+=dist;p.walking=dist>.0001;
+      const angle=Math.atan2(dx,dz);
+      p.a+=Math.atan2(Math.sin(angle-p.a),Math.cos(angle-p.a))*(1-Math.exp(-17*dt));
+    }else if(!prev&&!turn)return;
+    changed=true;
+  }
+  function describe(now){
+    const p=player,cell=world.at(p.x,p.z);
+    const closest=world.nearest(p.x,p.z,cell.roads,s=>s.name&&s.level<4);
+    const local=world.nearest(p.x,p.z);
+    const name=closest&&closest.dist<44?closest.s.name:local&&local.dist<15?'Проезд':'Шебекино';
+    let number='',gap=43;
+    if(closest)for(const h of world.addresses){
+      if(h.key!==closest.s.key)continue;
+      const d=Math.hypot(h.x-p.x,h.z-p.z);
+      if(d<gap){gap=d;number=', '+h.number}
+    }
+    const street=name[0].toUpperCase()+name.slice(1)+(closest&&closest.dist<44?number:'');
+    if(label.textContent!==street)label.textContent=street;
+    const compass=['Ю','ЮВ','В','СВ','С','СЗ','З','ЮЗ'][((Math.round(p.look*4/Math.PI)%8)+8)%8];
+    const txt=compass+'  ·  '+(p.ride?Math.round(Math.abs(p.speed)*3.6)+' км/ч':'Пешком')+'  ·  1:1';
+    if(info.textContent!==txt)info.textContent=txt;
+    if(now>noticeUntil){
+      const help=phone?'':(p.ride?'WASD — ехать':'WASD — идти · Shift — бег')+'  ·  Мышь — обзор  ·  M — карта';
+      if(hint.textContent!==help)hint.textContent=help;
+    }
+    atlas.drawMini();
+  }
+  function frame(now){
+    if(!active||atlas.active)return;
+    const dt=last?clamp((now-last)/1000,0,.1):0;last=now;
+    move(dt);scene.render(player,dt,changed);
+    if(changed||noticeUntil&&now>noticeUntil){
+      describe(now);if(now>noticeUntil)noticeUntil=0;
+    }
+    changed=false;
+  }
+  const motion=/^(Arrow(Up|Down|Left|Right)|Key[WASDQX]|Shift(Left|Right))$/;
+  function key(e){
+    if(!active||e.ctrlKey||e.altKey||e.metaKey)return;
+    const down=e.type==='keydown';
+    if(atlas.active&&e.code!=='Escape'&&(e.target===get('streetQuery')||e.code!=='KeyM')){
+      // Allow typing and the search field's Enter handler, isolate the quest controls.
+      return;
+    }
+    if((e.code==='Space'||e.code==='Enter'||e.code==='Tab')&&e.target.closest?.('button'))return;
+    e.stopImmediatePropagation();
+    if(motion.test(e.code)){
+      e.preventDefault();if(down)keys.add(e.code);else keys.delete(e.code);
+    }else if(down&&!e.repeat){
+      const action={Escape:atlas.active?toggleMap:end,KeyM:toggleMap,KeyC:setView,KeyE:mount}[e.code];
+      if(action){e.preventDefault();action()}
+    }
+  }
+  for(const type of ['keydown','keyup']){
+    addEventListener(type,key,true);
+    hud.addEventListener(type,e=>{if(active)e.stopPropagation()});
+  }
+  view.addEventListener('pointerdown',e=>{
+    if(!active)return;
+    e.stopImmediatePropagation();
+    if(drag||e.button!==0)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);focus();
+  },true);
+  view.addEventListener('pointermove',e=>{
+    if(!active||!drag||e.pointerId!==drag.id)return;
+    e.stopImmediatePropagation();
+    player.look-=(e.clientX-drag.x)*(phone?.006:.0044);
+    player.pitch=clamp(player.pitch+(e.clientY-drag.y)*.0042,player.first?-1.31:-.085,player.first?1.26:1.06);
+    drag.x=e.clientX;drag.y=e.clientY;changed=true;
+  },true);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,e=>{
+    if(active&&drag?.id===e.pointerId){drag=null;e.stopImmediatePropagation()}
+  },true);
+  view.addEventListener('wheel',e=>{
+    if(!active)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    player.boom=clamp(player.boom+.008*e.deltaY,2.7,8.5);changed=true;
+  },{capture:true,passive:false});
+  addEventListener('resize',()=>{changed=true});
+  addEventListener('blur',()=>{if(active)reset()});
+  document.addEventListener('visibilitychange',()=>{if(active)reset()});
+  view.addEventListener('webglcontextrestored',()=>{
+    if(active){document.documentElement.classList.add('gameReady');changed=true}
+  });
+  get('enterStreets').onclick=begin;get('leaveStreets').onclick=end;
+  get('streetCompass').onclick=toggleMap;rideButton.onclick=mount;cameraButton.onclick=setView;
+  if(location.hash==='#city'||new URLSearchParams(location.search).has('city'))requestAnimationFrame(begin);
+  return {begin,end,frame,go,player,get active(){return active},get world(){return world},get scene(){return scene}};
+}

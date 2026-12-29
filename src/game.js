@@ -26349,7 +26349,13 @@ worldAction.addEventListener('click',e=>{
  useWorldAction(worldAction.dataset.action);
 });
 
-function frame(now){requestAnimationFrame(frame);if(guildUI.book.open)guildUI.fitBook();if(document.hidden||dialog.open||guildUI.book.open||renderer.getContext().isContextLost()){weatherCycle.pause();return;}if(photoActive){weatherCycle.pause();last=now;if(dirty){framePhoto();dirty=false}return}
+function frame(now){requestAnimationFrame(frame);
+ if(streetMode.active){
+  weatherCycle.pause();last=now;
+  if(!document.hidden&&!renderer.getContext().isContextLost())streetMode.frame(now);
+  return;
+ }
+ if(guildUI.book.open)guildUI.fitBook();if(document.hidden||dialog.open||guildUI.book.open||renderer.getContext().isContextLost()){weatherCycle.pause();return;}if(photoActive){weatherCycle.pause();last=now;if(dirty){framePhoto();dirty=false}return}
  weatherCycle.tick(now);
  if(phoneMode)sampleMobileFrame(last?now-last:0);
  const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
@@ -27617,6 +27623,12 @@ const guildUI=(()=>{
  return {tick,open,actions,book,errand,fitBook};
 })();
 
+const streetMode=createStreetMode({
+ T,view,renderer,dialog,hero,body,legs,arms,sword,bike,sky,parkTrees,phone:phoneMode,
+ strafeInput,forwardInput,held,keys,clearInput,runTouch,
+ onEnter(){cityFoley.quiet();for(const el of document.querySelectorAll('audio'))el.pause()},
+ onExit(){dirty=true;last=0;renderer.shadowMap.needsUpdate=true;syncRadio();syncBardAtDestination();if(!muted)resumeTrack()}
+});
 requestAnimationFrame(frame);
 
 const atlasPanel=document.querySelector('#atlasPanel'),streetPlan=document.querySelector('#streetPlan');

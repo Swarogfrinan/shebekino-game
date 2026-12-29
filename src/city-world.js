@@ -1,0 +1,162 @@
+'use strict';
+
+// Ground coordinates are metres. Positive X is east, positive Z south.
+// Keep shared junctions and the full bend geometry for walking, riding and the map.
+function createStreetWorld(survey, detail) {
+  const {roads, houses, areas, marks, elevation: dem, names, limits}=survey;
+  const tileSize=96, index=new Map(), segments=[], addresses=[], byName=new Map();
+  const towns=new Map(), points=new Map(), size=tileSize;
+  const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  function ground(x,z) {
+    const u=clamp((x-dem.x)/dem.step,0,dem.width-1.00001);
+    const v=clamp((z-dem.z)/dem.step,0,dem.height-1.00001);
+    const i=Math.floor(u),j=Math.floor(v),k=i+j*dem.width,l=k+dem.width,h=dem.samples;
+    return mix(mix(h[k],h[k+1],u-i),mix(h[l],h[l+1],u-i),v-j)*.1;
+  }
+  function tile(i,j){
+    const id=i*8192+j;
+    if(!index.has(id))index.set(id,{i,j,id,x:i*size,z:j*size,roads:[],houses:[],areas:[],props:[],marks:[],solids:[]});
+    return index.get(id);
+  }
+  const at=(x,z)=>tile(Math.floor(x/size),Math.floor(z/size));
+  function put(a,b,c,d,slot,obj,margin) {
+    const x0=Math.floor((a-margin)/size),x1=Math.floor((c+margin)/size);
+    const z0=Math.floor((b-margin)/size),z1=Math.floor((d+margin)/size);
+    for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++)tile(i,j)[slot].push(obj);
+  }
+  function bounds(p){
+    let u=Infinity,v=u,w=-u,y=-v;
+    for(let i=0;i<p.length;i+=2){
+      u=Math.min(u,p[i]);v=Math.min(v,p[i+1]);w=Math.max(w,p[i]);y=Math.max(y,p[i+1]);
+    }
+    return [u,v,w,y];
+  }
+  function inPolygon(x,z,p){
+    let inside=false;
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      if((p[i+1]>z)!==(p[j+1]>z)&&x<(p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])inside=!inside;
+    }
+    return inside;
+  }
+  function solid(p,kind){
+    const [x0,z0,x1,z1]=bounds(p),obj={p,x0,z0,x1,z1,kind};
+    put(x0,z0,x1,z1,'solids',obj,3);
+    return obj;
+  }
+  function addArea([kind,p]){
+    const b=bounds(p);
+    put(...b,'areas',{kind,p},6);
+    if(kind==='water')solid(p,kind);
+  }
+  areas.forEach(addArea);
+  detail.patches.forEach(addArea);
+  for(const [id,key,level,width,flags,p] of roads){
+    let atStart=0;
+    for(let i=0;i<p.length-2;i+=2){
+      const x=p[i],z=p[i+1],X=p[i+2],Z=p[i+3],dx=X-x,dz=Z-z,d=Math.hypot(dx,dz);
+      if(!d)continue;
+      const s={id,key,name:names[key],level,width,flags,x,z,X,Z,dx:dx/d,dz:dz/d,d,atStart};
+      segments.push(s);
+      put(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),'roads',s,22);
+      if(level<=3){
+        if(key){
+          if(!byName.has(s.name))byName.set(s.name,[]);
+          byName.get(s.name).push(s);
+        }
+        for(const tag of [x+','+z,X+','+Z]){
+          if(!points.has(tag))points.set(tag,[]);
+          points.get(tag).push(s);
+        }
+      }
+      atStart+=d;
+    }
+  }
+  function nearest(x,z,list=at(x,z).roads,filter=s=>s.level<=3) {
+    let best=null,dist=Infinity;
+    for(const s of list){
+      if(!filter(s))continue;
+      const t=clamp((x-s.x)*s.dx+(z-s.z)*s.dz,0,s.d);
+      const qx=s.x+t*s.dx,qz=s.z+t*s.dz,d=(x-qx)**2+(z-qz)**2;
+      if(d<dist){dist=d;best={s,x:qx,z:qz,t,dist:Math.sqrt(d)}}
+    }
+    return best;
+  }
+  for(const [id,key,number,levels,type,p] of houses){
+    const {x0,z0,x1,z1}=solid(p,'house'),x=(x0+x1)/2,z=(z0+z1)/2;
+    const seed=Math.abs(Math.round(x*397+z*787));
+    const h={id,key,number,levels,type,p,x,z,seed};
+    at(x,z).houses.push(h);
+    if(id)towns.set(id,h);
+    if(key&&number)addresses.push(h);
+  }
+  for(const [kind,x,z,name] of marks){
+    const road=nearest(x,z,at(x,z).roads,s=>s.level<3);
+    if(road)at(x,z).marks.push({kind,x,z,name,road});
+  }
+  function prop(o){
+    at(o.x,o.z).props.push(o);
+    if(o.kind==='car'){
+      const {x,z,a,w=1.74,l=4.36}=o,dx=Math.sin(a),dz=Math.cos(a),p=[];
+      for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
+        p.push(x+dz*u*w/2+dx*v*l/2,z-dx*u*w/2+dz*v*l/2);
+      }
+      solid(p,'car');
+    }
+  }
+  detail.props.forEach(prop);
+  // Narrow circles follow the individual wheels, cylinders and sidecar, so
+  // a clear strip through a junction stays usable even at an oblique angle.
+  const bikeHull=[[0,1.05,.26],[0,.49,.42],[0,-.12,.41],[0,-.74,.33],[0,-1.05,.22],
+                  [.79,.66,.36],[.8,.12,.43],[.84,-.56,.46],[.84,-.94,.26]];
+  function contact(x,z,r){
+    const cell=at(x,z);
+    for(const o of cell.solids){
+      if(x+r<o.x0||x-r>o.x1||z+r<o.z0||z-r>o.z1)continue;
+      if(o.kind==='water'){
+        const deck=nearest(x,z,cell.roads,s=>s.level!==6);
+        if(deck&&deck.dist<deck.s.width*.5)continue;
+      }
+      const p=o.p;
+      for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+        const dx=p[i]-p[j],dz=p[i+1]-p[j+1],rx=x-p[j],rz=z-p[j+1];
+        const f=clamp((rx*dx+rz*dz)/(dx*dx+dz*dz||1),0,1);
+        const u=rx-dx*f,v=rz-dz*f,dd=u*u+v*v;
+        if(dd<r*r){
+          const d=Math.sqrt(dd)||1;
+          return {nx:u/d,nz:v/d,kind:o.kind};
+        }
+      }
+      if(inPolygon(x,z,p))return {nx:0,nz:0,kind:o.kind};
+    }
+    if(x<limits[0]-75||x>limits[2]+75||z<limits[1]-75||z>limits[3]+75)return {nx:0,nz:0,kind:'edge'};
+    return null;
+  }
+  function hit(x,z,a,ride){
+    if(!ride)return contact(x,z,.24);
+    const u=Math.sin(a),v=Math.cos(a);
+    for(const [w,l,r] of bikeHull){
+      const c=contact(x-v*w+u*l,z+u*w+v*l,r);
+      if(c)return c;
+    }
+    return null;
+  }
+  function advance(p,dx,dz,turn=0){
+    const steps=Math.max(1,Math.ceil((Math.hypot(dx,dz)+Math.abs(turn)*1.6)/.11));
+    const u=dx/steps,v=dz/steps;
+    for(let i=0;i<steps;i++){
+      let x=p.x+u,z=p.z+v,a=p.a+turn/steps,c=hit(x,z,a,p.ride);
+      if(c&&turn){a=p.a;c=hit(x,z,a,p.ride)}
+      if(c){
+        const d=u*c.nx+v*c.nz;
+        if(!c.nx&&!c.nz||Math.abs(d)>.997*Math.hypot(u,v))return false;
+        x-=c.nx*(d-.0002);z-=c.nz*(d-.0002);
+        if(hit(x,z,a,p.ride))return false;
+      }
+      p.x=x;p.z=z;p.a=a;
+    }
+    return true;
+  }
+  return {tileSize,at,tile,ground,nearest,segments,addresses,byName,towns,points,prop,
+          inPolygon,solid,contact,hit,advance,survey};
+}

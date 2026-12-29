@@ -33,6 +33,7 @@
 
 <dialog><button class="close" aria-label="Закрыть">×</button><h2>Места в городе</h2>
 <div id="guideTop"><button class="guideUtility" id="showAtlas" type="button"><i data-icon="map" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg></i>Карта</button><button class="guideUtility" id="photoOpen" type="button"><i data-icon="camera" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></i>Фоторежим</button></div>
+<button id="enterStreets" type="button"><span>Шебекино 1:1</span><small>Свободная прогулка от Ленина, 9</small><span aria-hidden="true">→</span></button>
 <details id="weatherSettings">
   <summary>Погода и время суток</summary>
   <div class="weather-fields">
@@ -84,7 +85,41 @@
 <div id="proof" hidden><div id="proofSheet"><div class="proofTitle"><h2>Снимок</h2><button type="button" id="proofClose" aria-label="Закрыть снимок"><i data-icon="x" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></i></button></div><img id="shotImage" alt="Твой снимок игрового Шебекино"><div class="proofFoot"><button id="retake" type="button">К камере</button><button type="button" id="shareShot" hidden>Поделиться</button><a id="saveShot" download>Сохранить фото</a></div></div></div>
 <span id="photoNotice" role="status" hidden></span></section>
 
+<section id="streetHUD" hidden aria-label="Шебекино в натуральном масштабе">
+  <button type="button" id="streetCompass" aria-label="Карта улиц" title="Карта улиц (M)"><canvas id="streetMini" width="300" height="300"></canvas><span>Карта</span></button>
+  <div id="streetCaption"><strong id="streetName"></strong><small id="streetNext"></small></div>
+  <button type="button" id="leaveStreets" title="Вернуться к заданиям (Esc)">К заданиям</button>
+  <div id="streetTools">
+    <button id="streetCamera" type="button" title="Сменить вид (C)">От первого лица</button>
+    <button id="streetRide" type="button" title="Сменить транспорт (E)">На «Урал»</button>
+  </div>
+  <div id="streetHint" aria-live="polite"></div>
+  <section id="streetAtlas" role="dialog" aria-modal="true" aria-label="Карта Шебекино" hidden>
+    <canvas id="streetAtlasPlan" aria-label="Нажми на улицу для перехода"></canvas>
+    <div id="streetFind"><div><strong>Шебекино</strong><span>1:1</span></div>
+      <input type="search" id="streetQuery" autocomplete="off" placeholder="Улица или адрес" aria-label="Улица или адрес">
+      <div id="streetResults"></div>
+    </div>
+    <div id="atlasTools">
+      <button id="streetClose" type="button" aria-label="Закрыть карту">×</button>
+      <button id="streetPlus" type="button" aria-label="Приблизить">+</button>
+      <button id="streetMinus" type="button" aria-label="Отдалить">−</button>
+      <button id="streetHere" type="button" aria-label="Моё положение">◎</button>
+    </div>
+    <div id="streetScale"></div>
+    <div id="atlasHelp">Нажми на улицу, чтобы переместиться</div>
+  </section>
+  <small id="streetCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · Microsoft · Mapzen</small>
+</section>
 <div hidden id="failure">Для 3D нужен WebGL. Открой этот файл в Chrome, Safari или Firefox с включённым аппаратным ускорением.</div>
 <script src="three.min.js"></script>
 <script src="world-data.js"></script>
+<script src="city-data.js"></script>
+<script src="city-world.js"></script>
+<script src="city-streets.js"></script>
+<script src="city-ground.js"></script>
+<script src="city-art.js"></script>
+<script src="city-scene.js"></script>
+<script src="city-map.js"></script>
+<script src="city.js"></script>
 <script src="game.js"></script></html>
