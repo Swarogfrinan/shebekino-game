@@ -230,6 +230,33 @@ for path_id in [201972146, 201972144]:
 if 201972146 not in by_way:
     street_items.append(autumn[201972146])
 
+# The two present-day park circles and the diagonal ramps by the gate
+# postdate the views at the dormitory. The 2014 walks still have their
+# original through vertices. Align the entrance walk with the current
+# survey of that same vertex. Project onto BOTH sides and Lenina, retaining
+# one shared node per join even though the road is not perfectly straight.
+lanes_2014 = {e['id']: e for e in read('lanes2014') if e['type'] == 'way'}
+assert all(k in lanes_2014 for k in (270221517, 270221545))
+assert 2752696771 in lanes_2014[270221545]['nodes']
+
+
+def vertex(way, node):
+    ref = by_way[way]
+    return points(ref)[ref['nodes'].index(node)]
+
+
+bhz_origin = vertex(270221545, 2752696771)
+bhz_axis = LineString([vertex(201483133, node) for node in (1725263366, 1725263350)])
+bhz_walk = LineString([vertex(270221517, node) for node in (2752696769, 2752696775)])
+
+
+def at_entrance(line):
+    pos = line.interpolate(line.project(Point(bhz_origin)))
+    return round(pos.x, 2), round(pos.y, 2)
+
+
+bhz_paint, bhz_end = at_entrance(bhz_axis), at_entrance(bhz_walk)
+
 # Names missing on the ways but present at the frontages (GAR or address
 # tags). Only match the named reach, not every continuation of an OSM way.
 road_labels = {
@@ -250,6 +277,9 @@ for e in street_items:
     kind = tags.get('highway', 'rail')
     name = tags.get('name', '')
     if e['type'] == 'node':
+        if e['id'] == 12486759526:
+            marks.append([kind, *bhz_paint, name])
+            continue
         # The paired crossing tags at Parkovaya are seven metres apart.
         # Keep the older paint position and both walk graph connections.
         # At Michurina the older crossing runs across Michurina only.
@@ -276,6 +306,8 @@ for e in street_items:
             continue
         marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
         continue
+    if e['id'] in (1349805125, 1349805126, 1548824788, 929170950, 929170951):
+        continue
     # The parking loop in front of No.71 belongs to the later arts centre.
     # A building site was fenced off here in October 2013. No public road
     # through the fence, nor a paved connection from the pool to that loop.
@@ -297,7 +329,15 @@ for e in street_items:
             add_area(polygon, 'parking' if tags.get('amenity') == 'parking' else 'square')
         continue
     guide = [street_point(node, p) for node, p in zip(e['nodes'], points(e), strict=True)]
+    if e['id'] == 1349805124:
+        guide = [bhz_end, bhz_paint, bhz_origin]
+    if e['id'] == 270221517:
+        guide.insert(e['nodes'].index(2752696775), bhz_end)
+    if e['id'] in (929170948, 929170947):
+        # Original straight approaches at the two ends of the flower bed.
+        guide = [guide[0], vertex(929170949, 8617305291 if e['id'] == 929170948 else 8617305281)]
     if e['id'] == 201483133:
+        guide[e['nodes'].index(12486759526)] = bhz_paint
         # Model only the visible side entry to No.76. Interpolate the mouth
         # on the existing axis so a second parallel street is never created.
         i = e['nodes'].index(748235256)
@@ -376,6 +416,8 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 1349805124:
+        width = 3.2
     if e['id'] == 1548268756:
         level, width = 3, 3.44
     if e['id'] == 160393867:
@@ -406,7 +448,7 @@ for e in street_items:
         flags = int(tags.get('bridge', 'no') != 'no') + 2 * int(one_way)
         if ring:
             flags |= 32
-        if tags.get('access') in ('no', 'private'):
+        if tags.get('access') in ('no', 'private') or e['id'] in (519137526, 519137525):
             flags |= 64
         if tags.get('lanes') == '2' and one_way:
             flags |= 128
@@ -598,7 +640,8 @@ fronts = [
     (-229, -939.6, 2010.3, 1, 'hall'), (-230, -994.5, 1984, 1, 'shed'),
     (-231, -967.2, 2064.8, 1, 'house'), (-232, -956, 2130.3, 1, 'house'),
     (-233, -953.4, 2141, 1, 'shed'), (-234, -949.1, 2172.7, 1, 'house'),
-    (-235, -918.85, 2341.2, 1, 'shop')
+    (-235, -918.85, 2341.2, 1, 'shop'), (-236, -896.55, 2489.3, 1, 'shop'),
+    (-237, -892.2, 2502.7, 1, 'shop')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -647,6 +690,11 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 matches = front_index.query(g, predicate='contains')
                 if len(matches):
                     key, _, _, count, typ = fronts[matches[0]]
+                    if key == -237:
+                        # The satellite roof also covers an open bench and
+                        # two blue posts. Keep the waiting space accessible.
+                        a, b, c, d = (np.array(p) for p in list(g.exterior.coords)[:-1])
+                        g = Polygon([a + .21 * (b-a), b, c, d + .21 * (c-d)])
                     record_block(key, '', '', count, typ, g)
                 else:
                     record_block(0, '', '', 1 if garage else levels, role, g)

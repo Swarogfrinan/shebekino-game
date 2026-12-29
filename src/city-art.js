@@ -239,6 +239,9 @@ function createStreetPalette(T){
     ['АВТОЗАПЧАСТИ ДЛЯ ИНОМАРОК','#f6f1d6','#183e78'],['Лариса',null,'#fcf8de'],
     ['С У П Е Р М А Р К Е Т','#efebdb','#c52f22'],['Салон цветов  «Камелия»','#a31d30','#fff5dc'],
     ['КВАС','#fcd369','#7c3c1f'],['Ленина  89','#2d5295','#fffce8'],['Ленина  82','#2d5295','#fffce8'],
+    ['ХРУСТАЛЬ','#275078','#fff5dc'],['БЕЛОГОРЬЯ','#275078','#fff5dc'],['ПИТЬЕВАЯ ВОДА','#275078','#e6e9e9'],
+    ['САЛЮТ','#fffbeb','#203653'],['Ленина  84','#285486','#fcf8ef'],['Ленина  91','#284580','#fcfbf0'],
+    ['МУЧНЫЕ','#ece5cd','#bb4331'],['ИЗДЕЛИЯ','#ece5cd','#bb4331'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -565,6 +568,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.bhz&&drawBhzFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.market&&drawMarketFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.frunze&&drawFrunzeFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.dairy&&drawDairyFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -787,6 +791,18 @@ function drawStreetProp(B,world,o,quality){
     if(quality&&!fir&&!o.wild)post(0,-.15,0,r*1.27,1.14+(seed%5)*.032,'#e7e5d7',r*1.16,8);
     return;
   }
+  if(kind==='poplar'&&height>8){
+    const h=height*(.954+.009*(seed%11)),angle=seed*.229,wide=.282+(seed%7)*.012;
+    const tint=['#b8c982','#cecf89','#b4c694','#a4bc87'][seed%4];
+    post(0,-.18,0,.203,h*.387,'#574f40',.127,6);
+    for(let i=0;i<(quality?3:2);i++)
+      B.tree(seed%5,x,y+h*.016,z,h*.97,angle+Math.PI*i/(quality?3:2),tint,wide,.39);
+    if(quality)for(let i=0;i<6;i++){
+      const a=i*2.4+angle,t=i/6,r=h*(.061+.028*Math.sin(a)),v=h*(.343+t*.491);
+      B.tree(10,x+Math.cos(a)*r,y+v,z+Math.sin(a)*r,h*.172,a+1.6,tint,.592);
+    }
+    return;
+  }
   if(kind==='bush'||kind==='topiary'||kind==='hedge'||kind==='poplar'){
     const conical=kind==='poplar',tall=kind==='topiary'||conical,free=kind==='bush',h=o.height||(conical?height:tall?1.87:free?1.04:.75);
     const radius=o.radius||(conical?h*.184:tall?.48:free?.83:.857),round=tall||free;
@@ -982,6 +998,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawBhzProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMarketProp(B,f,o,quality))return;
   if(kind!=='car'&&drawFrunzeProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawDairyProp(B,f,o,quality,world))return;

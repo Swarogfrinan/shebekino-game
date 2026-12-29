@@ -262,7 +262,24 @@ function createStreetWorld(survey, detail) {
     const mark={kind,x,z,name,road};
     at(x,z).marks.push(mark);
     // Geometry belongs to one tile. Road paint must continue into the next tile.
-    if(kind==='crossing')put(road.x,road.z,road.x,road.z,'paint',mark,16);
+    if(kind==='crossing'){
+      // Where a lay-by continues underneath the zebra, the far kerb
+      // is the edge for both the last stripe and the sign. Use the same
+      // cross section in the two renderers, including at a tile seam.
+      const {x:X,z:Z,s}=road;
+      const edge=side=>{
+        const half=s.width/2;
+        for(let i=1;i<=55;i++){
+          const d=side*(half+i*.1),u=X+d*s.dz,v=Z-d*s.dx;
+          if(!at(u,v).areas.some(a=>a.kind==='parking'&&inPolygon(u,v,a.p)))
+            return half+(i-1)*.1;
+        }
+        // A parking lot with an unbounded forecourt is not a lay-by.
+        return half;
+      };
+      mark.left=edge(-1);mark.right=edge(1);
+      put(X,Z,X,Z,'paint',mark,16);
+    }
     if(kind==='hump'&&road.dist<1&&road.s.deck==null){
       const o={x:road.x,z:road.z,road:road.s,flat:name==='table'?1.93:0,
         run:name==='table'?1.22:1.75,rise:name==='table'?.09:.068};

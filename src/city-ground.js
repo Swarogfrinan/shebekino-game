@@ -88,7 +88,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2376));
+      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2526));
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
@@ -269,18 +269,19 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.restore();
     }
-    for(const {kind,road} of marks)if(kind==='crossing'){
+    for(const {kind,road,left,right} of marks)if(kind==='crossing'){
       const {x,z,s}=road;
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
       if(s.id===201483133){
         ctx.fillStyle='#dedbcd';
         for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*12.1,.144);
       }
-      ctx.fillStyle='#77726b';ctx.fillRect(-2,-s.width/2,4,s.width);
-      const n=Math.ceil((s.width-.3)/.48),step=(s.width-.3)/n;
+      const width=left+right;
+      ctx.fillStyle='#77726b';ctx.fillRect(-2,-right,4,width);
+      const n=Math.ceil((width-.3)/.48),step=(width-.3)/n;
       for(let i=0;i<n;i++){
         ctx.fillStyle=i%2?'#e7e5d6':s.level===0?'#debc59':'#77726b';
-        ctx.fillRect(-1.92,-s.width/2+.15+i*step,3.84,step);
+        ctx.fillRect(-1.92,-right+.15+i*step,3.84,step);
       }
       ctx.restore();
     }

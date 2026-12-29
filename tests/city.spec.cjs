@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -244,6 +244,25 @@ test('Парковки, аллея и лестница согласованы с
   expect(stairHeight(turn1,2.6)-stairHeight(turn1,-.01)).toBeCloseTo(1.09,2);
   expect(stairHeight(turn1,2.6)).toBeCloseTo(stairHeight(turn2,0),2);
   expect(stairHeight(turn2,2.36)-stairHeight(turn1,-.01)).toBeCloseTo(2.09,2);
+  // In the October views the road markings and the entrance to No.84
+  // face the sheltered end of the bakery. The western lay-by continues
+  // across the entire zebra, so the two sides have unequal lengths.
+  const bhz=reaches(1349805124);
+  expect(bhz).toHaveLength(2);
+  const mid=bhz[1];
+  expect(atNode(mid).some(s=>s.id===201483133)).toBe(true);
+  for(const [u,v,id] of [[bhz[0].x,bhz[0].z,270221517],[mid.X,mid.Z,270221545]]){
+    expect(reaches(id).some(s=>s.x===u&&s.z===v||s.X===u&&s.Z===v)).toBe(true);
+  }
+  const lines=w.at(mid.x,mid.z).marks.find(o=>o.kind==='crossing'&&o.x===mid.x&&o.z===mid.z);
+  expect(lines.left).toBeGreaterThan(8);
+  expect(lines.left).toBeLessThan(9);
+  expect(lines.right).toBeCloseTo(4.7);
+  for(const s of bhz)for(let t=0;t<s.d;t+=.25){
+    expect(w.contact(s.x+s.dx*t,s.z+s.dz*t,.38)).toBeFalsy();
+  }
+  expect(reaches(519137526).every(s=>s.flags&64)).toBe(true);
+  expect(props.filter(o=>o.kind==='bhzStop')).toHaveLength(1);
   for (const [from,x,z,to] of w.survey.turns) {
     const ids = w.points.get([x,z].join(',')).map(s => s.id);
     expect(ids).toEqual(expect.arrayContaining([from,to]));
