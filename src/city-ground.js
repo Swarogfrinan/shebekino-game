@@ -90,7 +90,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
+      if(s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
         s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
       if(s.name==='улица Богдана Хмельницкого'){
@@ -115,21 +115,6 @@ function createStreetGround(T,world,renderer,phone) {
       else patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
     }
     paintLeninaSquare(ctx,quality,areas,poly);
-    for(const o of areas)if(o.kind==='flowers'){
-      drawArea(o,.24);
-      if(quality===2){
-        ctx.save();ctx.clip();
-        const {p}=o;
-        const u=(p[2]-p[0]),v=(p[3]-p[1]),a=p[6]-p[0],b=p[7]-p[1];
-        const n=Math.hypot(u,v)*Math.hypot(a,b)*12;
-        for(let i=1;i<n;i++){
-          const l=(i*.4179)%1,r=(i*.29664)%1;
-          ctx.fillStyle=['#687636','#929343','#864432','#c69235','#a64f33','#606d33'][i%6];
-          ctx.fillRect(p[0]+l*u+r*a,p[1]+l*v+r*b,.25,.25);
-        }
-        ctx.restore();
-      }
-    }
     for(const o of areas)if(o.kind==='water')drawArea(o);
     for(const s of roads)if(s.level===6){
       patch(s,.7,'#716558');
@@ -140,6 +125,12 @@ function createStreetGround(T,world,renderer,phone) {
       if(s.flags&1){patch(s,1.52,'#605551');patch(s,1.22,'#cac4b4')}
       if(s.level===3){patch(s,.2,'#a69579');edgeLines(s,.81,.55,'#c0af95');continue}
       if(s.id===160393867){patch(s,.29,'#948671');continue}
+      if(s.id===201483134){
+        // Past the wash the southeast side is a dirt shoulder. The
+        // narrow sidewalk on the other side is the mapped way 270221534.
+        if(s.atStart>100)patch(s,s.atStart>280?2.36:1.55,'#8e8577');
+        continue;
+      }
       const central=s.level<2&&Math.abs(s.x)<1200&&s.z<3000;
       patch(s,.5,central?'#484747':'#a39888');
       if(central&&quality){
@@ -152,7 +143,31 @@ function createStreetGround(T,world,renderer,phone) {
       poly([-2244,3835,-2219,3825,-2152,3807,-2144,3822,-2160,3835,-2198,3837,-2220,3840]);
       ctx.fillStyle='#726f6d';ctx.fill();
     }
-    for(const o of areas)if(o.kind==='parking'||o.kind==='gravel')drawArea(o,.26);
+    // Gravel has no painted outline. Draw planting beds after the paved
+    // apron they interrupt and before laying down carriageways.
+    for(const o of areas)if(o.kind==='gravel')drawArea(o);
+    for(const o of areas)if(o.kind==='parking')drawArea(o,.19);
+    for(const o of areas)if(o.kind==='flowers'){
+      drawArea(o,.24);
+      if(quality===2){
+        ctx.save();ctx.clip();
+        const {p}=o;
+        // A rounded island can have many more than four corners. Sample
+        // its whole bounding rectangle and clip against the actual border.
+        let minX=p[0],minZ=p[1],maxX=p[0],maxZ=p[1];
+        for(let i=2;i<p.length;i+=2){
+          minX=Math.min(minX,p[i]);maxX=Math.max(maxX,p[i]);
+          minZ=Math.min(minZ,p[i+1]);maxZ=Math.max(maxZ,p[i+1]);
+        }
+        const u=maxX-minX,v=maxZ-minZ,n=u*v*8;
+        for(let i=1;i<n;i++){
+          const l=(i*.4179)%1,r=(i*.29664)%1;
+          ctx.fillStyle=['#687636','#929343','#864432','#c69235','#a64f33','#606d33'][i%6];
+          ctx.fillRect(minX+l*u,minZ+r*v,.193,.193);
+        }
+        ctx.restore();
+      }
+    }
     for(const o of areas)if(o.kind==='puddle'){
       const [x,z,u,v,, ,a,b]=o.p;
       for(let j=0;j<14;j++){
@@ -215,7 +230,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.lineCap='round';
     }
-    for(const s of roads)if(s.level===0&&s.width>6&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
+    for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
@@ -277,11 +292,11 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.fillStyle='#dedbcd';
         for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*(s.apron?6.6:12.1),.144);
       }
-      const width=left+right;
+      const width=left+right,whiteOnly=s.id===201483134&&s.atStart>80;
       ctx.fillStyle='#77726b';ctx.fillRect(-2,-right,4,width);
       const n=Math.ceil((width-.3)/.48),step=(width-.3)/n;
       for(let i=0;i<n;i++){
-        ctx.fillStyle=i%2?'#e7e5d6':s.level===0?'#debc59':'#77726b';
+        ctx.fillStyle=i%2?'#e7e5d6':s.level===0&&!whiteOnly?'#debc59':'#77726b';
         ctx.fillRect(-1.92,-right+.15+i*step,3.84,step);
       }
       ctx.restore();
@@ -365,6 +380,7 @@ function drawStreetKerbs(batch,world,cell,quality){
       const m=(k+.5)*unit,cx=s.x+s.dx*m,cz=s.z+s.dz*m;
       if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12)continue;
       for(const side of [-1,1]){
+        if(s.id===201483134&&(s.atStart+m>286||side>0&&s.atStart+m>55))continue;
         const inset=s.width/2+.102,dx=s.dz*side,dz=-s.dx*side;
         const cut=s.trim?.[side<0?0:1];
         const from=Math.max(k*unit,cut?.[0]??0),to=Math.min((k+1)*unit,cut?.[1]??s.d);

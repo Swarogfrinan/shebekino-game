@@ -124,11 +124,11 @@ function drawMuseumFace(B,F,i,L,H,bottom,q,m){
 // Ceramic panels with projecting pairs of loggias. Each is aligned to its
 // own setback, including the small rotation halfway along the west block.
 function drawPairedPanels(B,F,i,L,H,bottom,q,m){
-  const west=m.museum==='west',{box,plane,p}=F,R=L*.5;
-  const front=(west?[32,36,42,46,52,56]:[23,29]).includes(i);
-  const bay=(west?[34,38,44,48,54,58]:[21,25,27,31]).includes(i);
-  const blank=west?(i===29||i===59||i===60):i===20||i===0;
-  const darker=west?'#9b4b3b':'#ca7e48',white='#e5dfd1',n=Math.max(1,Math.round(L/3.36));
+  const annex=m.museum==='annex',west=m.museum==='west'||annex,{box,plane,p}=F,R=L*.5;
+  const front=(annex?[5,9]:west?[32,36,42,46,52,56]:[23,29]).includes(i);
+  const bay=(annex?[7,11]:west?[34,38,44,48,54,58]:[21,25,27,31]).includes(i);
+  const blank=annex?(i===2||i===12):west?(i===29||i===59||i===60):i===20||i===0;
+  const darker=annex?'#c3ac91':west?'#9b4b3b':'#ca7e48',white='#e5dfd1',n=Math.max(1,Math.round(L/3.36));
   const rise=2.997;
   plane(0,bottom,.049,L,.79-bottom,west?'#8f5043':'#ad765c');
   for(let k=0;k<5;k++){
@@ -138,13 +138,14 @@ function drawPairedPanels(B,F,i,L,H,bottom,q,m){
     }else plane(0,y,.042,L,rise,color);
   }
   if(blank){
-    if(west&&i===59){
+    if(west&&(i===59||i===29)){
       for(const d of [-1,1])plane(d*.86,.78,.062,.395,H-.917,darker);
-      plane(-R+.979,3.11,.132,1.56,.367,'white','Ленина  93',1);
+      if(i===59)plane(-R+.979,3.11,.132,1.56,.367,'white','Ленина  93',1);
     }
     if(!west&&i===20)plane(R-1.11,3.11,.132,1.56,.367,'white','Ленина  92',1);
     return true;
   }
+  if(annex&&i===11)plane(R-.25,3.71,1.238,.96,.53,'white','93А',1);
   if(L<2.82)return true;
   if(front){
     box(1.11,H-.12,-3.81,2.38,.83,1.165,'#98897c');
@@ -160,7 +161,7 @@ function drawPairedPanels(B,F,i,L,H,bottom,q,m){
     const w=Math.min(L/n-.041,3.68);
     for(let k=0;k<5;k++){
       const y=.812+k*rise,choice=(j*31+k*11+i)%6;
-      if(balcony&&k>0){
+      if(balcony&&(west||k>0)){
         box(u,y,.566,w,1.034,1.224,white,'balcony');
         const open=choice===1||choice===5;
         if(!open){
@@ -176,7 +177,8 @@ function drawPairedPanels(B,F,i,L,H,bottom,q,m){
         const slices=q?12:5;
         for(let l=0;l<slices;l++){
           const a=Math.PI*(l/slices-.5);
-          B.tri(start,point(a),point(a+Math.PI/slices),darker,F.s);
+          if(annex&&q)B.rod(point(a),point(a+Math.PI/slices),.038,darker,4);
+          else if(!annex)B.tri(start,point(a),point(a+Math.PI/slices),darker,F.s);
         }
       }else if(!k&&!bay&&!front&&n>=4&&j===2){
         plane(u,.15,.166,1.509,2.54,'white','door');

@@ -277,6 +277,7 @@ function createStreetWorld(survey, detail) {
       const {x:X,z:Z,s}=road;
       const edge=side=>{
         const half=s.width/2;
+        if(s.id===201483134&&s.atStart>80)return half;
         for(let i=1;i<=55;i++){
           const d=side*(half+i*.1),u=X+d*s.dz,v=Z-d*s.dx;
           if(!at(u,v).areas.some(a=>a.kind==='parking'&&inPolygon(u,v,a.p)))

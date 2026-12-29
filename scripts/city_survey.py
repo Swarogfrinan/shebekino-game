@@ -645,7 +645,9 @@ fronts = [
     (-231, -967.2, 2064.8, 1, 'house'), (-232, -956, 2130.3, 1, 'house'),
     (-233, -953.4, 2141, 1, 'shed'), (-234, -949.1, 2172.7, 1, 'house'),
     (-235, -918.85, 2341.2, 1, 'shop'), (-236, -896.55, 2489.3, 1, 'shop'),
-    (-237, -892.2, 2502.7, 1, 'shop')
+    (-237, -892.2, 2502.7, 1, 'shop'),
+    (-238, -1135.15, 2967.27, 1, 'shed'), (-239, -947.63, 2778, 1, 'hall'),
+    (-240, -1160.12, 3014.13, 1, 'hall')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -691,6 +693,10 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 # roof and collision. The satellite box included the apron.
                 if g.contains(Point(-849.53, 2520.66)):
                     continue
+                # Vacant lot behind the blue-and-white fence opposite 93A.
+                # Both roofs in the satellite layer are from a later period.
+                if g.contains(Point(-1054.7, 2881.61)) or g.contains(Point(-1041.29, 2869.23)):
+                    continue
                 # Two later roofs over the frontage at Shevchenko are
                 # open flowerbeds and a walkway in the 2013 view.
                 if g.contains(Point(-879.95, 2193.5)) or g.contains(Point(-898.71, 2196.73)):
@@ -706,6 +712,13 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                     record_block(key, '', '', count, typ, g)
                 else:
                     record_block(0, '', '', 1 if garage else levels, role, g)
+
+# A white-only zebra in front of the car wash is missing from the newer
+# centre line. Anchor its position to the inside of the short service loop.
+wash_axis = LineString(points(by_way[201483134]))
+wash_east = Point(points(by_way[201972150])[-1])
+wash_at = wash_axis.interpolate(wash_axis.project(wash_east) + 4.93)
+marks.append(['crossing', round(wash_at.x, 2), round(wash_at.y, 2), ''])
 
 # Resample the one arcsecond Skadi tile on the metric game grid. Smoothing
 # suppresses tree tops and isolated roof spikes in the original radar DEM.

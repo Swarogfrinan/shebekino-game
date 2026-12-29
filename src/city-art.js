@@ -273,6 +273,9 @@ function createStreetPalette(T){
     ['САЛЮТ','#fffbeb','#203653'],['Ленина  84','#285486','#fcf8ef'],['Ленина  91','#284580','#fcfbf0'],
     ['МУЧНЫЕ','#ece5cd','#bb4331'],['ИЗДЕЛИЯ','#ece5cd','#bb4331'],
     ['ЛЮБИМЫЙ','#1e3471','#f5ede1'],['ДОМ МЕБЕЛИ','#793e2c','#f9dba3'],['Комета ТВ','#2c4f80','#f3eee6'],
+    ['93А',null,'#9b5b46'],['АВТОМОЙКА','#20549a','#fffbed'],['АВТОСЕРВИС','#e9e9df','#254776'],
+    ['ШИНОМОНТАЖ','#c3342e','#fffdee'],['Автокредит','#c64639','#fff9de'],['без переплат','#c64639','#ffeed0'],
+    ['ПРОДАЁТСЯ','#ebe8db','#b42d2d'],
     ['МУЗЕЙ','#352e28','#e5ce91'],['Ленина  93','#305785','#faf4e5'],['Ленина  92','#305785','#faf4e5'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
@@ -601,6 +604,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.southwest&&drawLeninaWestFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.museum&&drawMuseumFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.ring&&drawRingFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.bhz&&drawBhzFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1033,6 +1037,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawWestProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMuseumProp(B,f,o,quality))return;
   if(kind!=='car'&&drawRingProp(B,f,o,quality))return;
   if(kind!=='car'&&drawBhzProp(B,f,o,quality))return;
