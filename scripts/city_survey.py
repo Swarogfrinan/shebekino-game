@@ -220,6 +220,13 @@ for e in street_items:
         # At Michurina the older crossing runs across Michurina only.
         if e['id'] in (14068576875, 14078487474):
             continue
+        # At the dairy the 2013 shelter was by the clock pavilion beyond
+        # Lesnaya. The two signal heads at Frunze are later additions.
+        if e['id'] in (746628120, 748234996):
+            continue
+        if e['id'] == 5062679972:
+            marks.append([kind, *boulevard(1221.14, 3.78), name])
+            continue
         if e['id'] == 14081709161:
             # 2013 had two marked crossings, at the end of the northbound
             # stop and BETWEEN the offset drives to the club and No.74.
@@ -240,6 +247,10 @@ for e in street_items:
     if e['id'] in (457326477, 1548268746, 1548268747, 1548268748, 1549283395):
         continue
     name = road_labels.get(e['id'], name)
+    # The lay-by in the October view begins at the stop, not at Lesnaya.
+    # Its apron is set out against the pavilion in city-dairy.js.
+    if e['id'] == 1549030966:
+        continue
     if tags.get('area') == 'yes' or tags.get('amenity') == 'parking':
         for polygon in regions(e):
             if e['id'] == 364465984:
@@ -267,6 +278,21 @@ for e in street_items:
         roads.append([-76, 0, 2, 4.12, 0, compact(street.coords, 2)])
         ways.append(street)
         road_surfaces.append(street.buffer(1.93, cap_style='flat'))
+    if e['id'] == 992753203:
+        # Keep the older path on the street side of the low brick fence.
+        k = e['nodes'].index(5207843488)
+        guide[k:k+1] = [boulevard(1214.18, 2.67), boulevard(1204.61, 2.36),
+                        boulevard(1184.77, 5.38)]
+    if e['id'] == 1548268756:
+        # A gravel continuation beside the picket fence joins the same
+        # Lesnaya vertex as the side lane. No extra mouth onto Lenina.
+        corner = next(a for a in street_items if a['id'] == 160393867 and a['type'] == 'way')
+        join = points(corner)[corner['nodes'].index(2117905265)]
+        driveway = LineString([guide[-1], boulevard(1154.35, 14.56),
+                               boulevard(1169.19, 11.56), join])
+        roads.append([-81, 0, 3, 3.36, 0, compact(driveway.coords, 2)])
+        ways.append(driveway)
+        road_surfaces.append(driveway.buffer(1.52, cap_style='flat'))
     if e['id'] == 270221519:
         guide[e['nodes'].index(7869912412)] = boulevard(1060.56, -10.53)
     if e['id'] == 1549283394:
@@ -299,6 +325,10 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 1548268756:
+        level, width = 3, 3.44
+    if e['id'] == 160393867:
+        width = 4.65
     if kind == 'path' and tags.get('surface') in ('asphalt', 'paving_stones'):
         level = 4
     if e['id'] == 44948980:
@@ -508,7 +538,9 @@ fronts = [
     (-219, -931.6, 1699.7, 1, 'pavilion'), (-220, -915.1, 1861.8, 2, 'shed'),
     (-221, -922.4, 1889.3, 1, 'shed'), (-222, -993, 1896.6, 1, 'house'),
     (-223, -990.6, 1917.9, 1, 'house'), (-224, -985.5, 1931.7, 1, 'shed'),
-    (-225, -985.6, 1945.3, 1, 'house'), (-226, -942.4, 1968.1, 1, 'shop')
+    (-225, -985.6, 1945.3, 1, 'house'), (-226, -942.4, 1968.1, 1, 'hall'),
+    (-227, -981.1, 1978.9, 1, 'house'), (-228, -942.6, 1988, 2, 'hall'),
+    (-229, -939.6, 2010.3, 1, 'hall'), (-230, -994.5, 1984, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:

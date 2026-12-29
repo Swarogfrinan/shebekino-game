@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -200,6 +200,17 @@ test('Парковки, аллея и лестница согласованы с
   expect(w.points.get([service76[0].x,service76[0].z].join(',')).some(s=>s.name==='улица Ленина')).toBe(true);
   expect(w.points.get([service76.at(-1).X,service76.at(-1).Z].join(','))).toHaveLength(1);
   expect(w.segments.some(s=>s.id===457326477)).toBe(false);
+  const track=w.segments.filter(s=>s.id===-81);
+  expect(track.length).toBeGreaterThan(0);
+  expect(w.points.get([track.at(-1).X,track.at(-1).Z].join(',')).some(s=>s.id===160393867)).toBe(true);
+  expect(w.points.get([track[0].x,track[0].z].join(',')).some(s=>s.id===1548268756)).toBe(true);
+  const dairyLinks=[992753202,160393867,60228853,60228869].map(id=>w.segments.find(s=>
+    s.id===201483133&&w.points.get([s.x,s.z].join(',')).some(r=>r.id===id)));
+  const offsets=dairyLinks.map(s=>s.atStart);
+  expect(offsets[1]-offsets[0]).toBeCloseTo(81,0);
+  expect(offsets[3]-offsets[2]).toBeGreaterThan(16);
+  expect(offsets[3]-offsets[2]).toBeLessThan(20);
+  expect(props.filter(p=>p.kind==='waterTower')).toHaveLength(1);
   const flight76=props.filter(s=>s.kind==='shopStairs'&&w.areaName(s.x,s.z)==='«Нежеголь»');
   expect(flight76).toHaveLength(2);
   const [turn2,turn1]=flight76.sort((a,b)=>b.profile[0][1]-a.profile[0][1]);

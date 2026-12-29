@@ -68,8 +68,9 @@ function makeStreetScene(world,detail,hooks){
         const seed=Math.abs(Math.floor(x*43+z*79));
         // In the surveyed blocks the rows, openings and setbacks are explicit.
         const historic=x>-180&&x<34&&z>-30&&z<136||
-          (s.name==='улица Ленина'&&z<1963&&x<278)||
-          s.id===60228843||
+          (s.name==='улица Ленина'&&z<2071&&x<278)||
+          s.id===60228843||s.id===992753201||s.id===992753202||
+          s.id===160393867&&x>-1020||
           s.id===60082791&&z>683&&z<847||
           (s.id===201776844||s.id===201483113)&&x<-704&&x>-925||
           s.name==='переулок Ломоносова'&&z>=155||

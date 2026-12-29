@@ -532,7 +532,7 @@ function drawChurchFront(B,F,i,L,H,bottom,q,role){
 }
 
 function paintParishRoad(ctx,x,z,size,quality){
-  if(x+size< -980||x> -712||z+size<1024||z>1803)return;
+  if(x+size< -980||x> -712||z+size<1024||z>2041)return;
   ctx.save();ctx.translate(-732.2,809);ctx.rotate(1.7685);
   if(quality&&z<1457&&z+size>1411){
     // Checker paving at the recess linking the two shopfronts.
@@ -550,7 +550,7 @@ function paintParishRoad(ctx,x,z,size,quality){
   for(let i=0;i<13;i++)ctx.fillRect(455.96+3.15*i,-9.38,.096,5.07);
   // Pairs of children on the painted warning triangles. Travel has
   // opposite directions on the two halves of the carriageway.
-  for(const [u,v,side] of [[289,-.59,-1],[394,3.8,1],[480,-1.03,-1],[602,1.56,1],[671,-2.07,-1],[808.5,1.11,1],[884.3,-4.21,-1],[893.62,.49,1],[966.62,-4.76,-1]]){
+  for(const [u,v,side] of [[289,-.59,-1],[394,3.8,1],[480,-1.03,-1],[602,1.56,1],[671,-2.07,-1],[808.5,1.11,1],[884.3,-4.21,-1],[893.62,.49,1],[966.62,-4.76,-1],[1206.66,-5.58,1]]){
     ctx.save();ctx.translate(u,v);ctx.rotate(side*Math.PI/2);
     ctx.beginPath();ctx.moveTo(-1.28,1.99);ctx.lineTo(1.28,1.99);
     ctx.lineTo(0,-2.14);ctx.closePath();

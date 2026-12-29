@@ -88,8 +88,9 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<1963));
+      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2071));
       const gap=s.width/2+(s.level===0?4.7:3.35);
+      if(s.id===160393867||s.id===992753201||s.id===992753202)continue;
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
       }else if(!center||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
@@ -136,6 +137,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<4){
       if(s.flags&1){patch(s,1.52,'#605551');patch(s,1.22,'#cac4b4')}
       if(s.level===3){patch(s,.2,'#a69579');edgeLines(s,.81,.55,'#c0af95');continue}
+      if(s.id===160393867){patch(s,.29,'#948671');continue}
       const central=s.level<2&&Math.abs(s.x)<1200&&s.z<3000;
       patch(s,.5,central?'#484747':'#a39888');
       if(central&&quality){
@@ -160,10 +162,16 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const s of roads)if(s.level===2)patch(s,0,'#817e79');
     for(const s of roads)if(s.level<2){
+      if(s.id===160393867){patch(s,0,'#8e867e');continue}
       patch(s,0,'#575656');patch(s,-.46,s.level===0?'#696868':'#777473');
     }
     // Same edge-to-edge surface at junctions. Reflect apron and wheel wear.
     for(const s of roads)if(s.level<2){
+      if(s.id===160393867){
+        patch(s,-.38,'#898380');
+        edgeLines(s,.79,.51,'#8d8882');
+        continue;
+      }
       patch(s,-.5,s.level===0?'#696868':'#777473');
       if(quality){
         ctx.globalAlpha=.07;
@@ -323,7 +331,7 @@ function drawStreetKerbs(batch,world,cell,quality){
       world.inPolygon(x+s.dz*sign*.61,z-s.dx*sign*.61,o.p));
   }
   for(const s of lanes){
-    if(s.flags&1||s.level>=2||s.interchange)continue;
+    if(s.flags&1||s.level>=2||s.interchange||s.id===160393867)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;
