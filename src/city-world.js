@@ -124,16 +124,30 @@ function createStreetWorld(survey, detail) {
     const y=span.profile(t),entry=t<-span.before+6||t>span.d+span.after-6;
     return {s,t,lat,y,entry};
   }
+  // The clinic has two flights and an intermediate paved terrace. A
+  // smooth eye path follows the same landings as the visible step geometry.
+  const terraces=detail.props.filter(o=>o.kind==='clinicTerrace');
   function travelHeight(p,x=p.x,z=p.z){
     const q=p.deck&&deckAt(x,z);
-    return q?q.y:ground(x,z);
+    if(q)return q.y;
+    const floor=ground(x,z);
+    for(const o of terraces){
+      const X=x-o.x,Z=z-o.z;
+      if(X*X+Z*Z>45*45)continue;
+      const s=Math.sin(o.a),c=Math.cos(o.a),u=Math.abs(X*c-Z*s),d=-X*s-Z*c;
+      if(u>o.half||d<0||d>18.8)continue;
+      const y=ground(o.x,o.z);
+      const first=1.84*clamp(d/4.83,0,1),second=.92*clamp((d-10.6)/2.76,0,1);
+      return Math.max(floor,y+first+second);
+    }
+    return floor;
   }
   function bridgeContact(x,z,r,upper){
     const q=deckAt(x,z);
     if(!q||q.entry)return null;
     const {lat,s,t}=q;
     if(upper){
-      if(Math.abs(lat)+r<5.12)return null;
+      if(Math.abs(lat)+r<(s===span?4:5.07))return null;
       const dir=-Math.sign(lat);
       return {nx:s.dz*dir,nz:-s.dx*dir,kind:'rail'};
     }
@@ -223,10 +237,44 @@ function createStreetWorld(survey, detail) {
   // A motorcycle's reference point lies between its wheels. A sidecar is on
   // its right. At tight entrances, allow both wheels to use the available
   // carriageway instead of insisting that the bike stay on the centre line.
+  // A service way may run across a wider paved court. Parked cars can
+  // straddle its mapped axis. Pick one continuous clear line on the actual
+  // apron rather than snapping sideways between the bumpers every metre.
+  function courtLane(s){
+    const x=(s.x+s.X)/2,z=(s.z+s.Z)/2,cell=at(x,z);
+    if(!cell.areas.some(o=>o.kind==='parking'&&inPolygon(x,z,o.p)))return 0;
+    const a=Math.atan2(s.dx,s.dz);
+    function fits(shift){
+      for(let j=0,n=Math.ceil(s.d*2);j<=n;j++){
+        const d=s.d*j/n,X=s.x+d*s.dx+shift*s.dz,Z=s.z+d*s.dz-shift*s.dx;
+        for(const edge of [-.9,.9]){
+          const u=X+edge*s.dz,v=Z-edge*s.dx;
+          if(Math.abs(shift+edge)>s.width/2&&!at(u,v).areas.some(o=>o.kind==='parking'&&inPolygon(u,v,o.p)))return false;
+        }
+        for(const dir of [-1,1]){
+          const b=.445*dir;
+          if(hit(X+s.dz*b,Z-s.dx*b,a+(dir===1?0:Math.PI),true,.18))return false;
+        }
+      }
+      return true;
+    }
+    for(let i=0;i<=60;i++){
+      const shift=(i%2?-1:1)*Math.ceil(i*.5)*.12;
+      if(fits(shift))return shift;
+    }
+    return 0;
+  }
   function lanePoint(s,t,direction=1,ride=true){
     const a=Math.atan2(s.dx*direction,s.dz*direction),cx=s.x+s.dx*t,cz=s.z+s.dz*t;
     const min=(ride?1.31:.24)-s.width/2,max=s.width/2-(ride?.42:.24);
     const mid=ride?.445:0;
+    if(s.level===2&&ride){
+      if(s.court===undefined)s.court=courtLane(s);
+      if(s.court){
+        const lateral=mid+s.court*direction;
+        return {x:cx+s.dz*direction*lateral,z:cz-s.dx*direction*lateral,a,lateral,deck:false};
+      }
+    }
     // Prefer a small steering margin, then try the physical hull at very
     // tight doorways. This margin is not used for player collisions.
     for(const margin of [.17,0])for(let i=0;i<1+Math.ceil((max-min)/.11);i++){
@@ -256,6 +304,6 @@ function createStreetWorld(survey, detail) {
     return true;
   }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {tileSize,at,tile,ground,nearest,segments,addresses,byName,towns,points,prop,areaName,
+  return {tileSize,at,tile,ground,nearest,segments,placements:detail.props,addresses,byName,towns,points,prop,areaName,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

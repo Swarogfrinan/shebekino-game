@@ -47,9 +47,12 @@ def regions(item):
         if p[0] == p[-1]:
             yield from split(Polygon(p).buffer(0))
     elif item['type'] == 'relation':
-        rings = [LineString(points(m)) for m in item['members']
-                 if 'geometry' in m and m['role'] == 'outer']
-        yield from polygonize(rings)
+        def rings(role):
+            return list(polygonize(LineString(points(m)) for m in item['members']
+                                   if 'geometry' in m and m['role'] == role))
+        cutouts = unary_union(rings('inner'))
+        for ring in rings('outer'):
+            yield from split(ring.difference(cutouts))
 
 
 def split(g):
@@ -108,10 +111,27 @@ def label(s):
     return names.index(s)
 
 
-def add_area(poly, kind):
-    for g in split(poly.intersection(bounds)):
-        if g.geom_type != 'Polygon' or g.area < 1:
+def simple_pieces(poly):
+    # The renderer uses simple contours. Split around fields inside a wood
+    # and islands in the river. Do not silently fill interior rings.
+    for area in split(poly):
+        if area.geom_type != 'Polygon' or area.area < 1:
             continue
+        x, y, X, Y = area.bounds
+        if area.interiors:
+            edge = Polygon(area.interiors[0]).representative_point().x
+        elif len(area.exterior.coords) > 160 and X - x > 500:
+            edge = (x + X) / 2
+        else:
+            yield area
+            continue
+        if x < edge < X:
+            for a, b in ((x, edge), (edge, X)):
+                yield from simple_pieces(area.intersection(box(a, y - 1, b, Y + 1)))
+
+
+def add_area(poly, kind):
+    for g in simple_pieces(poly.intersection(bounds)):
         coords = compact(list(g.exterior.coords)[:-1])
         if len(coords) >= 6:
             plots.append([kind, coords])
@@ -119,9 +139,12 @@ def add_area(poly, kind):
                 water.append(g)
 
 
-for e in read('land'):
+# --- Land cover
+land = read('land')
+parks = read('parks')
+for e in land + parks:
     tags = e['tags']
-    if e['type'] == 'node':
+    if e['type'] == 'node' or 'historic' in tags:
         continue
     natural = tags.get('natural')
     use = tags.get('landuse')
@@ -129,9 +152,11 @@ for e in read('land'):
     if natural == 'water' or tags.get('waterway') == 'riverbank':
         kind = 'water'
     elif natural in ('wood', 'scrub') or use == 'forest':
-        kind = 'wood'
+        kind = 'pine' if tags.get('leaf_type') == 'needleleaved' else 'wood'
     elif leisure in ('pitch', 'playground', 'stadium'):
         kind = 'pitch'
+    elif natural == 'wetland':
+        kind = 'wetland'
     elif natural in ('sand', 'beach'):
         kind = 'sand'
     else:
@@ -144,22 +169,56 @@ for e in read('land'):
 street_items = read('streets')
 extra_ids = connectors - {item['id'] for item in street_items if item['type'] == 'way'}
 street_items.extend(e for e in read('links') if e['id'] in extra_ids)
+
+# Four narrow courtyards would otherwise paint the estimated 3.8 m wide
+# service road through a wall (as little as 0.57 m from the centre line).
+# Offsets in local metres respect the join on every incident way, including
+# the side walk, without moving any building or the main street axes.
+court_offsets = {
+    # Svobody 21, corner on the east
+    12480025204: (.66, -.44), 12480025202: (1.44, -.6),
+    # Lenina 33, driveway to the west of the pedestrian crossing
+    9271485290: (.35, -.4), 5351782597: (1, -1.15), 8158369023: (1.13, -1.27),
+    14081709214: (.45, -.51),
+    # Lenina 35 and the turnaround behind 37
+    8158369027: (1.74, .05), 9271485331: (.66, -.75), 7782290538: (.66, -.75),
+    9271485405: (.23, -.26), 7782290537: (.19, -.22),
+}
+
+
+def street_point(node, pos):
+    a, b = court_offsets.get(node, (0, 0))
+    return round(pos[0] + a, 2), round(pos[1] + b, 2)
+
+
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
     name = tags.get('name', '')
     if e['type'] == 'node':
-        marks.append([kind, *xy(e['lon'], e['lat']), name])
+        marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
         continue
     if tags.get('area') == 'yes' or tags.get('amenity') == 'parking':
         for polygon in regions(e):
             add_area(polygon, 'parking' if tags.get('amenity') == 'parking' else 'square')
         continue
-    path = LineString(points(e))
+    guide = [street_point(node, p) for node, p in zip(e['nodes'], points(e), strict=True)]
+    if e['id'] == 876546168 and e['nodes'][-2:] == [12480025202, 8158076864]:
+        # Clear the second corner without shifting the junction on Svobody.
+        guide.insert(-1, (217.83, 142.45))
+    path = LineString(guide)
     width = WIDTH[kind]
+    ring = tags.get('junction') == 'roundabout'
+    one_way = tags.get('oneway') in ('yes', '1', 'true', '-1') or (ring and tags.get('oneway') != 'no')
+    if tags.get('oneway') == '-1':
+        path = LineString(list(path.coords)[::-1])
     if tags.get('lanes') == '4':
         width = 14
-    elif tags.get('lanes') == '1' or tags.get('oneway') == 'yes':
+    elif ring:
+        width = 5.2 if tags.get('lanes') == '1' else 7
+    elif one_way and tags.get('lanes') == '2':
+        width = 7
+    elif tags.get('lanes') == '1' or one_way:
         width = min(width, 4.5)
     if name == 'улица Ленина' and e['id'] == 201483133:
         width = 9.4
@@ -189,7 +248,13 @@ for e in street_items:
         pts = compact(part.coords, 2)
         if len(pts) < 4:
             continue
-        flags = int(tags.get('bridge', 'no') != 'no') + 2 * int(tags.get('oneway') == 'yes')
+        flags = int(tags.get('bridge', 'no') != 'no') + 2 * int(one_way)
+        if ring:
+            flags |= 32
+        if tags.get('access') in ('no', 'private'):
+            flags |= 64
+        if tags.get('lanes') == '2' and one_way:
+            flags |= 128
         if tags.get('tunnel') == 'building_passage':
             flags |= 4
             passages.append((e['id'], part, width))
@@ -201,6 +266,45 @@ for e in street_items:
         ways.append(part)
         if level < 4 or level == 6:
             road_surfaces.append(part.buffer(width * .46, cap_style='flat'))
+
+# Junctions are identified by their actual shared node, never by plain
+# intersection of two lines (for example above and below an overpass).
+turns, barriers = [], []
+traffic = read('traffic')
+for e in traffic:
+    tags = e['tags']
+    if e['type'] == 'relation' and 'restriction' in tags:
+        members = {m['role']: m for m in e['members']}
+        via = members.get('via', {})
+        if via.get('type') == 'node':
+            turns.append([members['from']['ref'], *xy(via['lon'], via['lat']),
+                          members['to']['ref'], tags['restriction']])
+    if e['type'] == 'way':
+        kind = tags.get('barrier', tags.get('natural'))
+        if kind in ('hedge', 'wall', 'fence', 'tree_row', 'guard_rail'):
+            for line in split(LineString(points(e)).intersection(bounds)):
+                if line.geom_type == 'LineString' and line.length > .25:
+                    barriers.append([kind, compact(line.coords)])
+    if e['type'] != 'node':
+        continue
+    x, z = xy(e['lon'], e['lat'])
+    if tags.get('railway') in ('level_crossing', 'crossing'):
+        marks.append(['rail_crossing' if tags.get('railway') == 'level_crossing' else 'foot_rail', x, z, ''])
+    if tags.get('traffic_calming') in ('hump', 'table'):
+        marks.append(['hump', x, z, tags['traffic_calming']])
+    if tags.get('natural') == 'tree':
+        marks.append(['tree', x, z, ''])
+for e in parks:
+    if 'historic' not in e['tags']:
+        continue
+    if e['type'] == 'way':
+        p = Polygon(points(e)).representative_point()
+        x, z = round(p.x, 2), round(p.y, 2)
+    elif e['type'] == 'node':
+        x, z = xy(e['lon'], e['lat'])
+    else:
+        continue
+    marks.append(['memorial', x, z, e['tags'].get('name', '')])
 
 # A through-driveway is open at street height, while the upper floors and
 # the roof cross the road. Cut only the ground-storey collision footprint.
@@ -346,7 +450,7 @@ def elevation():
 
 data = dict(names=names, limits=list(map(round, (west, north, east, south))), roads=roads,
             areas=plots, marks=marks, houses=blocks, passages=passage_walls,
-            styles=styles, elevation=elevation())
+            turns=turns, barriers=barriers, styles=styles, elevation=elevation())
 out = ROOT / 'src' / 'city-data.js'
 with out.open('w', encoding='utf8', newline='\n') as f:
     f.write('// Metric city. OSM contributors (ODbL), Microsoft (CDLA Permissive 2.0), Mapzen. See ASSETS.md.\n')
@@ -355,7 +459,7 @@ with out.open('w', encoding='utf8', newline='\n') as f:
         return json.dumps(v, ensure_ascii=False, separators=(',', ':'))
     for key, value in data.items():
         f.write('  ' + key + ': ')
-        if key in ('roads', 'areas', 'marks', 'houses'):
+        if key in ('roads', 'areas', 'marks', 'houses', 'turns', 'barriers'):
             f.write('[\n' + ',\n'.join('    ' + encode(r) for r in value) + '\n  ],\n')
         else:
             f.write(encode(value) + ',\n')

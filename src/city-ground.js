@@ -5,7 +5,7 @@
 // The border texel gutter keeps the mip levels continuous across patch edges.
 function createStreetGround(T,world,renderer,phone) {
   const size=world.tileSize;
-  const colors={water:'#719596',wood:'#677849',green:'#809356',pitch:'#98a566',
+  const colors={water:'#719596',wood:'#677849',pine:'#6f7545',wetland:'#778652',green:'#809356',pitch:'#98a566',
     parking:'#797674',square:'#c1ac96',flowers:'#705239',pavers:'#ada69a',sand:'#c4b48d'};
   const grain=document.createElement('canvas');
   grain.width=grain.height=256;
@@ -88,11 +88,11 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z<430&&s.z>-120;
+      const center=s.id===201483133&&s.z<490&&s.z>-120;
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
-      }else if(!center||s.z>135||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
+      }else if(!center||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
     }
     for(const o of areas)if(o.kind==='square'||o.kind==='pavers'){
       drawArea(o);
@@ -200,7 +200,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.lineCap='round';
     }
-    for(const s of roads)if(s.level===0&&s.width>6&&!s.interchange&&!s.name.includes('Хмельницкого')){
+    for(const s of roads)if(s.level===0&&s.width>6&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10?[]:[3.8,5.1]);
@@ -209,6 +209,23 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.setLineDash([3.8,6]);edgeLines(s,s.width/4,.12,'#ccc9b8');
       }
       ctx.setLineDash([]);ctx.lineDashOffset=0;
+    }
+    // A roundabout has an island, not a branch through its centre. Render
+    // arrows on its approaches only, leaving small circles free of clutter.
+    if(quality)for(const s of roads){
+      if(!(s.flags&2)||s.flags&32||s.level>2||s.deck!=null||s.d<11)continue;
+      ctx.save();
+      const n=Math.max(1,Math.floor(s.d/45));
+      for(let j=0;j<n;j++){
+        const d=(j+.5)*s.d/n;
+        ctx.save();ctx.translate(s.x+s.dx*d,s.z+s.dz*d);ctx.rotate(Math.atan2(s.dz,s.dx));
+        for(const v of (s.flags&128?[-s.width*.25,s.width*.25]:[0])){
+          poly([-1.55,v-.097,.27,v-.097,.16,v-.49,1.56,v,.16,v+.49,.27,v+.097,-1.55,v+.097]);
+          ctx.fillStyle='#d5d4cb';ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     }
     for(const s of roads)if(s.level===0&&s.width>6){
       // Terminate paint before entering a crossing street.

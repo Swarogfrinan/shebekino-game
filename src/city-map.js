@@ -24,7 +24,12 @@ function makeStreetMap(world,player,go,leave){
   const shortcuts=[
     {name:'Ленина, 9 · начало прогулки',x:-.5,z:-3.9,a:-1.188},
     {name:'Кинотеатр «Космос»',x:-130,z:65,a:-2.28},
-    {name:'Богдана Хмельницкого · к школе',x:-125,z:136,a:-2.19}
+    {name:'Богдана Хмельницкого · к школе',x:-125,z:136,a:-2.19},
+    {name:'Площадь у Дворца культуры',x:256,z:-45,a:-1.12},
+    {name:'Ленина · к переулку Ломоносова',x:-207.64,z:184.08,a:-.725},
+    {name:'Аллея Славы · вход из города',x:-325.51,z:341.49,a:.8466},
+    {name:'Вечный огонь',x:-188.69,z:463.84,a:.8466},
+    {name:'Поликлиника · Ленина, 46',x:-606.46,z:647.03,a:.8466}
   ];
   for(const q of shortcuts)q.text=normalize(q.name);
   let cx=player.x,cz=player.z,zoom=1,drag=null;
@@ -80,8 +85,9 @@ function makeStreetMap(world,player,go,leave){
       ctx.closePath();ctx.fill();
     }
     ctx.lineJoin=ctx.lineCap='round';
-    for(const o of areas){
-      ctx.fillStyle=({water:'#71aaba',green:'#afbf8c',wood:'#95af79',pitch:'#c3cf8f',square:'#dfbb88',
+    // Land cover may enclose a smaller lake or a clearing.
+    for(const o of [...areas].sort((a,b)=>Number(a.kind==='water')-Number(b.kind==='water'))){
+      ctx.fillStyle=({water:'#71aaba',green:'#afbf8c',wood:'#95af79',pine:'#86a374',wetland:'#9dac84',pitch:'#c3cf8f',square:'#dfbb88',
         sand:'#f3d9a8',parking:'#c8c0ab',puddle:'#8a8480',flowers:'#9e9561',pavers:'#dad0b9'})[o.kind];
       poly(o.p);
     }

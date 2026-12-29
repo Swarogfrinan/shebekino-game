@@ -7,7 +7,7 @@ function shebekinoStreetDetails(){
   function model(id,style){buildings.set(id,style)}
   function part(kind,x,z,a=0,opts={}){props.push({kind,x,z,a,...opts})}
   function park(x,z,a,color,shape='saloon'){
-    const [l,w,h]=shape==='hatch'?[3.74,1.64,1.45]:shape==='jeep'?[4.36,1.82,1.72]:
+    const [l,w,h]=shape==='flatbed'?[7.28,2.38,2.8]:shape==='hatch'?[3.74,1.64,1.45]:shape==='jeep'?[4.36,1.82,1.72]:
       shape==='wagon'?[4.68,1.8,1.5]:shape==='classic'?[4.15,1.63,1.44]:[4.47,1.76,1.46];
     part('car',x,z,a,{color,shape,l,w,h});
   }
@@ -234,6 +234,8 @@ function shebekinoStreetDetails(){
   line('hedge',-119.5,134.2,-100.5,147.2,1.46);
   line('tree',-126.8,141.5,-68,182.5,6.4,{height:11});
   part('tree',-107,142,0,{height:12});
+  detailLeninaWest({model,site,part,line,patches,zones});
+  detailLeninaClinic({model,site,patches,zones});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(
@@ -241,6 +243,14 @@ function shebekinoStreetDetails(){
     ['wood',[-2225,3704,-2094,3673,-2039,3719,-2209,3755]],
     ['wood',[-2154,3855,-2088,3811,-1995,3819,-2005,3934,-2080,3940]],
     ['wood',[-2221,3893,-2197,3948,-2210,3951,-2234,3900]]);
+  for(const [x,z,X,Z] of [[-2265,3664,-2220,3745],[-2307,3667,-2262,3754],
+      [-2164,3857,-2115,3968],[-2205,3870,-2155,3972]]){
+    for(let i=0;i<=15;i++){
+      const j=i/15;
+      part('tree',x+j*(X-x)+1.2*Math.sin(i*2.7),z+j*(Z-z),0,
+        {height:13+i%6,width:.25+.012*(i%5),wild:true});
+    }
+  }
   part('lamp',-2181,3812,0);
   part('lamp',-2247,3828,0);
   for(const [x,z,X,Z] of [[-2217,3845,-2193,3837],[-2193,3837,-2163,3840],
@@ -249,4 +259,319 @@ function shebekinoStreetDetails(){
     for(let i=0;i<n;i++)part('barrier',x+(X-x)*(i+.5)/n,z+(Z-z)*(i+.5)/n,a,{step:len/n});
   }
   return {buildings,props,patches,zones};
+}
+
+// In this block the even side faces north-west. The two opposite approaches
+// are staggered. The zebra is beyond the side street, not across its mouth.
+function detailLeninaWest({model,site,patches,zones}){
+  // shop fronts: distance from the left edge as viewed from the street,
+  // frontage, inscription, cladding, optional entrance treatment.
+  const cream='#e7d9b8',ivory='#ece9dd',pink='#dcab9a',straw='#d6c6a1',blue='#356797';
+  model(554568500,{floors:2,flatRoof:true,color:'#dddcd0',office26:3});
+  model(554568499,{floors:2,roof:'#6082a0',color:'#e4d7c6',shape:'gabled',ridge:1,phoneShop:0,pitch:1.55});
+  model(201483105,{floors:2,roof:'#668573',color:'#d2a368',floorHeight:3.37,pizza:true,pitch:2.08});
+  model(554568502,{floors:5,color:cream,ends:true,flatRoof:true,plinth:'#aa6757',
+    balconyPaint:straw,coat:'ochre',front:3});
+  model(554568503,{floors:5,color:ivory,ends:true,flatRoof:true,coat:'rose',balconyPaint:straw,
+    front:2,units:{2:[[9,8,'КАРАТ','#d6ae9b','green'],[33,9,'TELE2','#696a64','dark']]}});
+  model(554568516,{floors:5,color:cream,roof:blue,ends:true,coat:'blue',balconyPaint:straw,front:1,
+    units:{1:[[5,17,'','#8d8053'],[22,18,'','#856e5c']]}});
+  model(554568517,{floors:4,color:cream,roof:blue,ends:true,coat:'lemon',balconyPaint:straw,front:1,
+    units:{1:[[.9,6.1,'ЖИВЫЕ ЦВЕТЫ','#e5b7a3'],[9,6.7,'У З И','#bda78c','shut'],
+      [15.7,6.2,'ДИАГНОСТИКА','#bda78c','shut'],[21.9,9,'ЛАДУШКИ','#d8cbb5'],
+      [30.9,5.7,'','#77b368','green'],[50.8,7.3,'СВЕЖЕСТЬ','#d8cfc1','blue'],
+      [64.55,10.55,'ВЕСНА','#be886d','display']],2:[[0,13.63,'ВЕСНА','#b58067','curtain']]}});
+  model(554568518,{floors:4,color:ivory,roof:'#aaa79b',ends:true,coat:'sand',balconyPaint:straw,front:1,
+    units:{1:[[1,6,'ГРАД СТИЛЬ','#b3967a'],[7,6,'ОПТИКА','#adbec1'],
+      [13,9.3,'Модный','#674937','high'],[22.3,11.8,'А до Я','#bf9f67']],
+      2:[[0,12.5,'СУМКИ • ОДЕЖДА • ОБУВЬ','#c5a77d','side']]}});
+  model(554568519,{floors:4,color:ivory,roof:'#aa483b',ends:true,coat:'white',balconyPaint:straw,front:2,
+    units:{2:[[15,10.8,'Веста','#b8bcc0','high'],[25.8,10.5,'Миледи','#b8bcc0','high']]}});
+  model(554568461,{floors:1,color:'#eae9df',roof:'#3976a3',shape:'gabled',shed32:4,floorHeight:3.76,pitch:2.14});
+
+  model(554568460,{floors:1,color:'#e6b797',roof:blue,ridge:1,pitch:1.55,front:1,stationery:1});
+  model(1004879554,{floors:1,roof:'#6c856a',color:'#e4c69d',floorHeight:3.34,ridge:7,shape:'gabled',pitch:1.55,
+    front:7,roofBands:[[30.8,'#863d3d'],[54.47,'#45745c'],[Infinity,'#4379a5']],
+    units:{7:[[0,15.91,'','#dcc3a2','display'],[15.91,5.08,'Хорошие люди','#d3ac8a','dormer'],
+      [20.99,4.87,'Любимый','#edc783','dormer'],[25.86,4.94,'РЕМОНТ','#cebca0','dormer'],
+      [30.8,11.29,'МАГАЗИН ДЕТСКИХ ТОВАРОВ','#edcc99'],[42.09,5.13,'СЕМКИ','#d8bc92'],
+      [47.22,7.25,'СТАМБУЛ','#e4c99c'],[54.47,13.3,'АПТЕКА','#e3e3da','blue']]}});
+  model(554568523,{floors:4,color:cream,ends:true,coat:'mint',balconyPaint:ivory,roof:'#a54d40',front:0,
+    units:{0:[[0,8,'АПТЕКА','#eddfc6','green'],[8,7.85,'МИР ОКОН','#d1d8da','high'],
+      [15.85,7.18,'МТС','#c3433c'],[23.03,9.3,'','#7d9bb5','blue']]}});
+  model(554568524,{floors:4,color:'#e3deb9',ends:true,coat:'pistachio',roof:blue,balconyPaint:ivory,front:0,
+    units:{0:[[0,10.26,'ПАРИКМАХЕРСКАЯ','#d0bfa4','high']]}});
+  model(554568525,{floors:4,color:cream,ends:true,coat:'jade',roof:'#447963',balconyPaint:ivory,front:0,
+    units:{0:[[0,9.86,'АПТЕЧНЫЙ ПУНКТ','#dddeda','green'],[9.86,10.2,'PODIUM','#594846'],
+      [20.06,9.7,'RELAX','#cebba6','high']],3:[[4.82,7.7,'АПТЕЧНЫЙ ПУНКТ','#e1e3df','display']]}});
+  model(554568513,{floors:1,color:'#ac7656',roof:'#80513c',pitch:1.23});
+  model(554568528,{floors:5,color:'#e9e2cd',ends:true,coat:'arcade',flatRoof:true,balconyPaint:cream,front:0,
+    units:{0:[[0,10.2,'','#d1bc8a','arcade'],[10.2,12.58,'','#d9c6a9','gable'],
+      [22.78,10.7,'','#d7c4a4','arcade'],[33.48,10.64,'','#d7c4a4','gable'],[44.12,10.46,'','#bfb392','arcade']]}});
+
+  const {put,row,point,fence,rect,car}=site(-171.2,142.88,-2.295);
+  const poly=(kind,...pts)=>patches.push([kind,pts.flatMap(([u,v])=>point(u,v))]);
+  const along=Math.PI/2;
+  // No. 26 has a long parallel lay-by. Keep a strip of grass to the footway.
+  poly('parking',[7,-4],[10,-7.16],[56,-6.61],[59,-3.3]);
+  rect('pavers',3,-21.65,38,-18.48);
+  rect('pavers',17,-19,18.55,-6.4);
+  rect('pavers',38,-21.39,53.35,-18.6);
+  rect('pavers',43,-19,45,-15.08);
+  rect('flowers',35.3,-17,40.5,-15);
+  rect('flowers',45.8,-18.29,53.4,-16.3);
+  rect('pavers',73.5,-17.8,89.86,-13.1);
+  rect('pavers',86.63,-33.5,91.51,-14);
+  rect('flowers',65,-18.37,72,-15.98);
+  rect('parking',53.6,-53,67,-32);
+  rect('parking',-3.1,-19.5,3.8,-8);
+  car(2.56,-13.4,0,'#868585','hatch');
+  car(13.45,-5.84,-along,'#78363b','classic');
+  car(34.15,-5.59,-along,'#41494f','wagon');
+  car(51.24,-5.45,-along,'#424e58');
+  car(59,-40.58,-.34,'#874143','classic');
+  car(64.2,-42.9,-.35,'#c6c6c1');
+  for(const [w,t] of [[4,-11.2],[8.46,-10.7],[13.84,-10.5],[21.5,-10.5],[22.87,-11.16],[35.3,-10.21]]){
+    put('tree',w,t,0,{height:11.2+w%4,width:.43,birch:true});
+  }
+  put('tree',4.4,-8.6,0,{height:10});
+  // School fence, corner of the school yard and the low hedging across it.
+  fence('iron',22,17.92,75.2,17.44);
+  fence('iron',75.2,17.44,75.38,73.29);
+  rect('square',22,23.5,66,34.4);
+  row('hedge',27,19.5,67,19,1.3);
+  row('bench',37,21,65,21,13);
+  rect('pavers',18,15.92,76.45,17.26);
+  row('tree',73.34,26.8,73.68,65.35,8.65,{height:6.4,width:.5});
+  row('tree',28,42,70,43,9.61,{height:7.7});
+  rect('pavers',81.55,13.67,102.4,16.15);
+  rect('pavers',94.29,14.2,101.89,41.43);
+  rect('pavers',97.41,40,100.63,103);
+  rect('parking',83.11,43.89,97.43,92);
+  for(const [u,v,c,t] of [[93.8,49.2,'#d7d4ca','jeep'],[93.5,63.4,'#40505c'],[93.7,67.1,'#80434b'],[94.12,71,'#404143']])
+    car(u,v,-along+.27,c,t);
+  // Matching corner strips, opening to the alley and to Peschany Lane.
+  poly('pavers',[100,-15.4],[159,-15.8],[160,-12.39],[100,-12.23]);
+  poly('pavers',[173,-16.64],[231.7,-18.7],[232,-12.63],[172.9,-12.52]);
+  poly('pavers',[99,13.88],[176.7,11.59],[177.4,15.64],[99,17.42]);
+  poly('pavers',[185,11.93],[221,11.52],[221,16.7],[185,16.81]);
+  poly('pavers',[234,11.25],[274,10.63],[274,14.88],[234,15.6]);
+  rect('pavers',94.44,16,101.97,31);
+  row('hedge',108,10.82,123.8,10.18,1.47);
+  row('hedge',142.96,9.84,163.91,9.25,1.4);
+  row('tree',103.16,-7.8,153.4,-8.63,3.26,{height:12.75,width:.46,birch:true});
+  row('tree',174.9,-8.66,202,-9.22,8.91,{height:11.2,width:.49,birch:true});
+  row('tree',207.74,-9.13,218.2,-9.34,5.25,{height:13.33,width:.39,birch:true});
+  put('tree',202,-9.71,0,{height:9.33,width:.44});
+  put('tree',229.44,-9.6,0,{height:13.44,width:.44,pine:true});
+  row('tree',127.08,7.43,138.6,7.3,4.52,{height:8.73,width:.46});
+  // Kerb parking, not the cars or vans passing through the junction.
+  car(108.2,4.62,along+.024,'#81353b');
+  car(125.38,4.24,along+.024,'#594e41','jeep');
+  car(140.3,3.84,along+.024,'#b3b0a9');
+  car(148.7,3.36,along+.024,'#316364','flatbed');
+  car(192.15,2.83,along+.012,'#bbc363','hatch');
+  car(199.09,2.40,along+.012,'#8a9499','flatbed');
+  rect('parking',176,17,185,31.25);
+  car(178.01,21.5,Math.PI,'#823935','classic');
+  car(177.98,26.8,Math.PI,'#384149','hatch');
+  rect('puddle',180,15.8,184.1,18.8);
+  rect('parking',221.77,12.08,235.82,33.61);
+  rect('puddle',220.99,10.52,231.7,14.6);
+  ['#bebdb3','#626367','#3d4448','#a7b3b1','#526376'].forEach((c,i)=>
+    car(233.16,16.63+i*2.88,-along,c,i===0?'wagon':'saloon'));
+  car(223.36,17.94,along,'#484947','wagon');
+  // Six cars in the paved pocket by the walk, alternating their orientation.
+  rect('parking',232.81,-14.28,261.93,-5.52);
+  rect('pavers',231.84,-20,263,-14.14);
+  ['#46454a','#a7b0b8','#4b5357','#4b5155','#4f555c','#242a28'].forEach((c,i)=>
+    car(235.22+i*3.03,-11.23,i===0||i===3?.08:Math.PI-.015,c,
+        ['saloon','saloon','hatch','hatch','wagon','saloon'][i]));
+  put('walkWarning',230.58,-7.56,along);
+  put('walkArch',250.92,-27.65,0,{width:5.86});
+  rect('pavers',247.24,-43.15,254.86,-16);
+  // Mature belts on the two sides of the commemorative walk. The line
+  // through the trees follows the mapped path all the way to the monument.
+  poly('wood',[8,-40],[51,-35],[51,-63],[84,-60],[87,-110],[22,-110]);
+  poly('wood',[111,-33],[168,-37],[176,-102],[114,-107]);
+  poly('wood',[205,-34],[240,-39],[243,-176],[213,-172]);
+  poly('wood',[262,-44],[351,-39],[343,-145],[262,-170]);
+  for(const s of [-1,1]){
+    for(let i=0;i<17;i++){
+      const u=251.6+i*.04+s*(7.5+Math.cos(i*13.53)*.63),t=-35.6-i*10.4;
+      put('tree',u,t,0,{height:11.2+Math.sin(i*17+s)*2.21,width:.49,birch:i%3===0,pine:i%3!==0});
+      put('bush',u-s*1.77,t-2.37);
+      if(!(i%2))put('globe',u-s*3.23,t+3.46);
+    }
+    for(const v of [-40,-63,-84,-126,-162,-182])put('seat',251.9+s*4.42,v,s*along);
+    for(let i=0;i<12;i++){
+      const v=-45-i*12.98;
+      put('honour',251.8+s*3.86,v,-s*along,{side:s});
+      put('fir',251.7+s*5.77,v-2.85,0,{height:4.3+.68*Math.cos(i*17)});
+    }
+  }
+  rect('pavers',248.04,-208,255.7,-43.1);
+  rect('square',237.47,-231.6,266.91,-207.96);
+  put('monument',252.2,-221);
+  zones.push({name:'Аллея Славы',p:[...point(241,-12.1),...point(262,-12.1),...point(262,-195),...point(241,-195)]});
+  zones.push({name:'Вечный огонь',p:[...point(237,-195),...point(267,-195),...point(267,-232),...point(237,-232)]});
+  fence('iron',261.75,-38,288.81,-37.76,{paint:'#37608c'});
+  fence('iron',261.74,-38.01,261.91,-21.57,{paint:'#37608c'});
+  // Vehicle bays of No. 38 are set back behind a break in the pines.
+  rect('pavers',264.17,-19.45,307.65,-14.38);
+  poly('parking',[279.21,-19.56],[294.02,-19.62],[294.46,-10],[296.52,-5.27],[276.6,-5.56],[279.17,-10]);
+  for(const u of [264.4,268.71,272.43,276.8,297.45,304.5])
+    put('tree',u,-11.67,0,{pine:true,height:11.89+Math.sin(u*11)*2.25,width:.43});
+  rect('parking',308.82,-34.2,318.9,-13.1);
+  put('gateHouse',316.9,-19.79);
+  fence('iron',309,-18.48,315.16,-18.52,{paint:'#3a5f7c'});
+  rect('pavers',319.71,-18.78,343.34,-13.56);
+  rect('pavers',346,-17.5,414,-13.3);
+  rect('pavers',353,-14.3,356.3,-4.75);
+  rect('pavers',398,-14.48,415,-5.04);
+  rect('flowers',389,-12.39,397,-10.61);
+  row('tree',320,-10.6,340,-10,5.41,{height:11.2,birch:true});
+  for(const u of [309,311.52,345.12,349.13,357.21,376,379.48,387.12,395])
+    put('tree',u,-9.6+.5*Math.sin(u),0,{birch:u%2>.65,height:10.64+Math.sin(u*11)*1.76});
+  car(358.18,-4.12,along-.012,'#8e3744','classic');
+  car(364.72,-4.02,-along-.012,'#b4b1a3');
+  car(382,-3.96,-along-.014,'#767a7b');
+  car(395.77,-3.68,-along-.014,'#babbbe','hatch');
+  car(402.91,-3.51,-along-.014,'#843b33','wagon');
+  // Остановка «Больница». Kiosk and shelter form one line, with the
+  // pedestrian route on the back of the shelter, clear of the crossing.
+  put('stop',406.03,-8.59,0,{blue:true});
+  put('kiosk',410.68,-8.87,0,{plain:true});
+  put('bin',403.28,-8.12);
+  rect('pavers',285,11.34,319.7,15.64);
+  rect('pavers',334.35,11.19,368.68,15.52);
+  rect('pavers',383.79,10.84,418.51,15.46);
+  rect('pavers',370.31,5.25,379.56,12.04);
+  rect('parking',320.09,14.4,333.78,27.87);
+  car(324.08,23.1,Math.PI,'#375282');
+  car(327.36,23,Math.PI,'#373f45','wagon');
+  car(344.62,3.01,along-.014,'#b9b8b2');
+  rect('pavers',389.1,4.32,392.18,11.23);
+  row('hedge',287.81,10.16,297,9.86,1.27);
+  row('hedge',351,9.28,362.42,9.19,1.31);
+  put('seat',376,9.23);
+  put('bin',374.45,9.2);
+  for(const u of [306,314.5,335.1,349.8,371.61,379.27,383.05,400.72])
+    put('tree',u,6.65+.011*(u-304),0,{birch:true,width:.39,height:10.22+1.31*Math.sin(u)});
+  rect('parking',418.8,12.18,432.87,29.3);
+  ['#cbccc7','#696b6c','#374974'].forEach((c,i)=>car(421.15,15.15+i*3.46,-along,c,i===2?'hatch':'saloon'));
+  // No. 33 is recessed by another twelve metres, on a distinct service
+  // lane. Its edge and the extra stopping bay use separate kerbs.
+  poly('parking',[432.73,12.52],[499.8,13.97],[501.37,24.92],[435.32,23.41]);
+  poly('pavers',[437.84,23.35],[494,24.67],[493.88,28.27],[437.89,27.18]);
+  fence('iron',445.12,10.79,454.27,10.91);
+  car(447.1,13.86,along-.024,'#49685a','classic');
+  car(458.24,14.05,along-.024,'#304d6b');
+  row('tree',438.35,-14.92,492.84,-14.2,5.96,{pine:true,width:.46,height:14.25});
+  row('tree',441.04,-21.19,496.93,-20.4,7.23,{pine:true,width:.48,height:15.7});
+  rect('pavers',430.35,-17.78,497.13,-15.42);
+  put('walkWarning',437.58,-6.29,-along);
+  // Cables to the next support use both ground samples, including on slopes.
+  const poles=[[14.41,6.09],[45,6.58],[73.82,6.85],[117.83,6.82],[146.2,5.84],
+    [176.33,5.45],[208.46,4.81],[227.06,4.45],[264.87,4.08],[293.94,4.98],[324.78,5.36],
+    [357.86,5.64],[386.39,5.97],[412.68,6.64],[424.87,6.45]];
+  poles.forEach(([u,t],i)=>put('pole',u,t,Math.PI,{next:poles[i+1]&&point(...poles[i+1])}));
+  for(const [u,v,turn] of [[73.87,6.92,-along],[175.22,5.52,-along]])put('priority',u,v,turn);
+}
+
+
+// Separate the frontages from the through carriageway. All dimensions below
+// share the frame of the preceding block, including short driveways.
+function detailLeninaClinic({model,site,patches,zones}){
+  const origin=site(-171.2,142.88,-2.295),{put,point,rect,row,fence,car}=origin;
+  const along=Math.PI/2,gray='#d9d4c2';
+  const poly=(kind,...pts)=>patches.push([kind,pts.flatMap(([u,v])=>point(u,v))]);
+  model(554568530,{floors:5,color:'#e8e4d7',ends:true,coat:'arcade',roof:'#928b7f',pitch:1.04,
+    balconyPaint:'#e4ce93',front:3,units:{3:[[0,9.54,'Fashion   студия красоты','#214577','display'],
+      [9.56,2.4,'','#214577'],[16.31,7.19,'ФОТО','#d4c5ac','high'],[27.19,7.3,'','#603735','high'],
+      [34.49,6.53,'','#778597','high'],[41.02,12.7,'ПРОДУКТЫ','#7488a8','blue']]}});
+  model(554568537,{floors:5,color:'#edbea4',flatRoof:true,coat:'peach',ends:true,balconyPaint:'#deded9'});
+  model(554568538,{floors:5,color:'#eac0a2',flatRoof:true,coat:'saffron',ends:true,balconyPaint:'#e8e6e3'});
+  model(1547542879,{floors:2,flatRoof:true,color:'#dfb796'});
+  model(554568547,{floors:1,flatRoof:true,front:0,color:'#ecece6',
+    units:{0:[[0,13.85,'АПТЕЧНЫЙ ПУНКТ','#dfdfd7','green']]}});
+  model(554568552,{floors:4,color:'#e6d6bc',flatRoof:true,ac:true,civic:true,coat:'clinic'});
+  model(554568553,{floors:2,color:'#dddacc',flatRoof:true,civic:true});
+  model(554568554,{floors:4,flatRoof:true,color:'#dbc09c',floorHeight:3.47,clinic:3,front:3,ac:true,civic:true,platform:1.24});
+
+  // The straight edge of the wide asphalt pocket is a kerb, including the
+  // transition back to the grass. Tall street lights are on the pine side.
+  poly('parking',[434.33,4.35],[439.24,9.82],[481.62,10.43],[487.2,4.24]);
+  poly('pavers',[437.12,9.73],[484.12,10.36],[484.15,13.5],[437.1,13]);
+  fence('lowKerb',438.91,9.93,481.78,10.42);
+  fence('lowKerb',434.53,4.85,438.91,9.93);
+  fence('lowKerb',481.78,10.42,486.85,5.02);
+  put('bin',479.2,14.18);
+  rect('parking',493.17,17.81,505.33,40.44);
+  rect('parking',496.24,14.91,508.48,22.94);
+  rect('pavers',505.23,23.91,559.34,28.28);
+  rect('pavers',518.36,12.81,520.44,24.73);
+  rect('pavers',544.13,13.33,548.69,24.55);
+  rect('pavers',551.71,13.43,559.52,25.72);
+  rect('pavers',558.56,14.39,571.07,42.38);
+  rect('parking',558.68,15.46,570.86,42.3);
+  rect('parking',556.54,34.65,560.26,43.18);
+  rect('puddle',566.34,13.84,569.13,23.35);
+  car(497.9,25.18,.19,'#9b9f9e','hatch');
+  car(505.63,20.61,-along,'#c7c8c0');
+  car(505.31,17.33,along-.1,'#a1a7b3','classic');
+  car(495.42,34.84,-along-.08,'#b3b0a7');
+  car(546.41,19.92,Math.PI,'#e1e2dd','hatch');
+  car(559.42,16.72,-along+.04,'#3b434f');
+  car(559.61,19.74,-along+.08,'#bcc16c','hatch');
+  car(560.08,23.62,Math.PI,'#657585','jeep');
+  car(568.02,25.45,-.04,'#6089ac','hatch');
+  car(567.22,35.18,-.21,'#49564e','wagon');
+  car(559.79,37.42,Math.PI,'#3f4651');
+  car(562.18,37.57,Math.PI,'#c5c6bf');
+  car(564.61,37.65,Math.PI,'#8e949a');
+  for(const u of [482,484.3,488,493,503.47,508.47,514.67,523,529,534,541,553,556])
+    put('tree',u,15.45+Math.sin(u*19)*.89,0,{height:11.2+Math.cos(u)*1.79,width:.39,birch:true});
+  for(const u of [476,499.6,531.2,564.75,650.18])put('bin',u,12.23);
+  put('priority',565.6,7.02,-along);
+  put('noParking',565.6,7.02,-along,{low:true});
+  put('noParking',589.5,6.78,-along);
+  put('noParking',656.58,7.16,-along,{both:true});
+  poly('pavers',[572.22,13.58],[645.77,14.23],[645.94,17.56],[572.34,16.62]);
+  poly('pavers',[655.02,13.75],[740.28,14.03],[740.31,18.86],[655.02,18.8]);
+  for(const u of [581,597,604,621,632,641,684,690,698,712,723])
+    put('tree',u,8.4+Math.sin(u)*.86,0,{height:9.96+1.6*Math.cos(u),width:.41,birch:true});
+  row('hedge',576.08,8.46,580.19,8.55,1.26);
+  row('hedge',623.16,9.68,642.02,9.99,1.28);
+  // A line of slender pines and a two-part pedestrian approach. The drive
+  // to the gate at the pharmacy has no confirmed through-road beyond it.
+  fence('iron',431.01,-20.4,566.52,-22.79);
+  fence('iron',582.7,-23,583.01,-33.5);
+  fence('iron',594.01,-31,618.37,-31.55);
+  rect('pavers',487,-18.48,579.21,-15.58);
+  poly('parking',[583.1,-3.35],[584.81,-12.94],[584.82,-29.97],[590.83,-29.97],[591.49,-14],[594.59,-3.59]);
+  put('gateHouse',592.79,-30.4);
+  fence('iron',584.62,-26.41,591.54,-26.51);
+  row('tree',499.64,-11,545.2,-11.47,5.54,{height:13.33,pine:true,width:.42});
+  row('tree',501.27,-20.16,548.71,-19.67,7.38,{height:15.16,pine:true,width:.49});
+  row('tree',438.78,-8.84,493.48,-9.41,6.01,{height:13.68,pine:true,width:.4});
+  poly('pine',[420,-28],[532,-27],[543,-43],[532,-96],[443,-102]);
+  rect('pavers',566.43,-20.22,582.65,-16.49);
+  poly('sand',[554,-4.75],[560.19,-15.72],[576,-15.79],[570.69,-4.82]);
+  car(572.44,-3.22,-along-.037,'#4786b7','classic');
+  for(const u of [548,552,560,580.8,599,603,610.22,619.67,631,636,643.49,648.86,657.46,675.58,689,695,702.71])
+    put('tree',u,-11.66+2.49*Math.sin(u),0,{pine:!(u%5<1.53),birch:u%5<1.53,height:12.27+Math.sin(u)*2.12,width:.41});
+  put('tree',571.66,-13.95,0,{birch:true,height:10.91});
+  rect('pine',596.51,-50.21,624.15,-20.81);
+  zones.push({name:'Поликлиника · Ленина, 46',p:[...point(626,-5),...point(703,-5),...point(703,-37),...point(626,-37)]});
+  put('clinicTerrace',664.84,-19.46,0,{half:37.32,stairs:13.86});
+  rect('pavers',647.82,-22.23,680.2,-16.11);
+  rect('pavers',664.45,-16.61,667.27,-4.01);
+  put('seat',638.15,-18.93,Math.PI);
+  put('bin',636.22,-18.94);
+  put('seat',689.44,-18.89,Math.PI);
+  car(675.81,-2.75,-along-.018,'#516579');
+  const poles=[[444,-7.12],[471.5,-7.33],[501,-6.62],[530.4,-6.63],[559.16,-6.44],[590.06,6.79],[622.22,7.03],
+    [649.97,7.17],[683.53,7.38],[715.1,7.55]];
+  poles.forEach(([u,t],i)=>put('pole',u,t,t>0?Math.PI:0,{next:poles[i+1]&&point(...poles[i+1])}));
 }

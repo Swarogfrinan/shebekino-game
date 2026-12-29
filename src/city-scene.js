@@ -41,6 +41,12 @@ function makeStreetScene(world,detail,hooks){
     const map=new T.TextureLoader().load(path,()=>{pending=true});map.colorSpace=T.SRGBColorSpace;
     trees.push([.58,new T.MeshBasicMaterial({map,alphaTest:.32,side:T.DoubleSide,vertexColors:true})]);
   }
+  // Reuse the same painted clusters as the original park. A Scots pine
+  // has an open trunk and irregular crown quite unlike a spruce.
+  for(const m of [...forestCrownMats,leafGoldMat]){
+    const basic=new T.MeshBasicMaterial({map:m.map,alphaTest:m.alphaTest,side:T.DoubleSide,vertexColors:true});
+    trees.push([1.37,basic]);
+  }
   const ground=createStreetGround(T,world,renderer,phone);
   const cache=new Map(),size=world.tileSize;
   let pending=true,queue=[],previous='';
@@ -51,7 +57,7 @@ function makeStreetScene(world,detail,hooks){
       if(world.at(x,z)!==cell||world.contact(x,z,radius))return false;
       const road=world.nearest(x,z,cell.roads,s=>s.level!==5);
       if(road&&road.dist<road.s.width*.5+radius)return false;
-      if(cell.areas.some(o=>o.kind!=='green'&&o.kind!=='wood'&&world.inPolygon(x,z,o.p)))return false;
+      if(cell.areas.some(o=>!['green','wood','pine'].includes(o.kind)&&world.inPolygon(x,z,o.p)))return false;
       return !cell.props.some(p=>(p.x-x)**2+(p.z-z)**2<radius*radius*12);
     };
     for(const s of cell.roads){
@@ -62,7 +68,8 @@ function makeStreetScene(world,detail,hooks){
         const seed=Math.abs(Math.floor(x*43+z*79));
         // In the surveyed blocks the rows, openings and setbacks are explicit.
         const historic=x>-180&&x<34&&z>-30&&z<136||
-          (s.name==='улица Ленина'&&x>=34&&x<278)||
+          (s.name==='улица Ленина'&&x>=-648&&x<278)||
+          s.name==='переулок Ломоносова'&&z>=155||
           s.name==='улица Карла Маркса'&&z<7||
           s.name==='Московская улица'&&z>-127&&z<-31;
         for(const side of [-1,1]){
@@ -75,10 +82,15 @@ function makeStreetScene(world,detail,hooks){
         }
       }
     }
-    const woods=cell.areas.filter(o=>o.kind==='wood');
-    if(woods.length)for(let i=0;i<80;i++){
-      const x=cell.x+(i*31.84+cell.id%11+96)%size,z=cell.z+(i*i*3.89+cell.id%17+96)%size;
-      if(woods.some(o=>world.inPolygon(x,z,o.p))&&valid(x,z,1.35))world.prop({kind:i%4?'tree':'fir',x,z,height:8+(i%7)});
+    const woods=cell.areas.filter(o=>o.kind==='wood'||o.kind==='pine');
+    let seed=(Math.imul(cell.i,73856093)^Math.imul(cell.j,19349663))>>>0;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    if(woods.length)for(let i=0;i<152;i++){
+      const x=cell.x+random()*size,z=cell.z+random()*size;
+      const grove=woods.find(o=>world.inPolygon(x,z,o.p));
+      if(!grove||!valid(x,z,1.03))continue;
+      const pine=grove.kind==='pine'&&i%6!==0;
+      world.prop({kind:pine||i%4?'tree':'fir',x,z,wild:true,pine,height:(pine?12:8)+random()*6});
     }
   }
   function load(cell,quality){
@@ -90,7 +102,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!['tree','fir','car','stop','kiosk'].includes(prop.kind))continue;
+      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument'].includes(prop.kind))continue;
       drawStreetProp(batch,world,prop,quality);
     }
     for(const mark of cell.marks){

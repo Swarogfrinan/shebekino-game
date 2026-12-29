@@ -84,6 +84,62 @@ test('Каждый автомобильный участок можно прое
   expect(failures).toEqual([]);
 });
 
+test('Коляска проходит повороты между смежными отрезками, включая дворы', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
+  const w = loadWorld(), blocked = [];
+  let checked = 0;
+  // Approach a shared node from 1.6 m away, then advance while turning.
+  // Very acute folds require a wider arc and are outside this geometry test.
+  for (const [node, links] of w.points) {
+    if (links.length < 2) continue;
+    const [x,z] = node.split(',').map(Number);
+    const outward = s => s.x===x && s.z===z ? 1 : -1;
+    for (const a of links) for (const b of links) {
+      if (a===b) continue;
+      const from = -outward(a), to = outward(b);
+      if ((a.flags&2 && from<0) || (b.flags&2 && to<0)) continue;
+      const u = w.lanePoint(a,from>0 ? Math.max(0,a.d-1.6) : Math.min(a.d,1.6),from);
+      const v = w.lanePoint(b,to>0 ? Math.min(b.d,1.6) : Math.max(0,b.d-1.6),to);
+      if (!u || !v) {blocked.push([node,a.id,b.id,'approach']); continue}
+      const yaw = Math.atan2(Math.sin(v.a-u.a),Math.cos(v.a-u.a));
+      if (Math.abs(yaw)>2.38) continue;
+      checked++;
+      const p = {...u,ride:true};
+      if (!w.advance(p,v.x-u.x,v.z-u.z,yaw) || Math.hypot(p.x-v.x,p.z-v.z)>.1 ||
+          Math.abs(p.a-u.a-yaw)>.08) blocked.push([node,a.id,b.id]);
+    }
+  }
+  expect(checked).toBeGreaterThan(16000);
+  expect(blocked).toEqual([]);
+});
+
+test('Парковки, аллея и лестница согласованы с дорогами и рельефом', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Все кварталы используют одну модель');
+  const w = loadWorld(), props = w.placements, conflicts = [];
+  for (const p of props) {
+    if (p.kind==='car') continue;
+    const road = w.nearest(p.x,p.z,undefined,s => s.level<=3 && s.deck==null);
+    if (w.contact(p.x,p.z,.1) || (road && road.dist < road.s.width/2+.1)) conflicts.push([p.kind,p.x,p.z]);
+  }
+  expect(conflicts).toEqual([]);
+  expect(props.filter(p => p.kind==='car').length).toBeGreaterThan(80);
+  expect(props.filter(p => p.kind==='honour')).toHaveLength(24);
+  for (const [x,z] of [[-325.51,341.49],[-188.69,463.84],[-606.46,647.03]]) {
+    expect(w.hit(x,z,.8466,true)).toBeNull();
+  }
+  expect(w.areaName(-325.51,341.49)).toBe('Аллея Славы');
+  expect(w.areaName(-188.69,463.84)).toBe('Вечный огонь');
+  const stair = props.find(o => o.kind==='clinicTerrace');
+  const height = d => w.travelHeight({x:stair.x-d*Math.sin(stair.a),z:stair.z-d*Math.cos(stair.a)});
+  expect(height(5)-height(0)).toBeCloseTo(1.84,2);
+  expect(height(10)-height(5)).toBeCloseTo(0,2);
+  expect(height(14)-height(10)).toBeCloseTo(.92,2);
+  for (const [from,x,z,to] of w.survey.turns) {
+    const ids = w.points.get([x,z].join(',')).map(s => s.id);
+    expect(ids).toEqual(expect.arrayContaining([from,to]));
+  }
+});
+
 test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
   const w = loadWorld(), span = w.span;
@@ -141,6 +197,12 @@ test('Открыть город из «Мест», найти улицу, сме
   });
   expect(eye).toBeCloseTo(1.75,2);
   await testInfo.attach('Ленина, 9', {body:await page.screenshot(), contentType:'image/png'});
+  await click('#streetCompass');
+  await page.locator('#streetQuery').fill('аллея славы');
+  await click('#streetResults button:first-child');
+  await expect(page.locator('#streetName')).toHaveText('Аллея Славы');
+  await page.waitForFunction(() => streetMode.scene.ready);
+  await testInfo.attach('Аллея Славы', {body:await page.screenshot(), contentType:'image/png'});
   await click('#streetCompass');
   await page.locator('#streetQuery').fill('Богдана Хмельницкого');
   await click('#streetResults button:first-child');
