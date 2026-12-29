@@ -210,7 +210,17 @@ function createStreetPalette(T){
     ['Аптека','#f2f2ef','#367153'],['АГЕНТСТВО НЕДВИЖИМОСТИ','#294685','#fffee8'],['ЮРИДИЧЕСКИЙ ЦЕНТР','#c7ccd2','#344c79'],
     ['ПРОФЕССИОНАЛ','#e0e0da','#972725'],['РАСПРОДАЖА','#f3eee8','#318094'],['ТОВАРЫ ПО ОПТОВЫМ ЦЕНАМ','#203b32','white'],
     ['Мир Пива','#e5bc44','#843a29'],['Камелия','#7e232a','#fff3e0'],['САЛОН ЦВЕТОВ','#882a28','white'],
+    ['АЙСБЕРГ','#bbbfc1','#18508a'],['CLUB','#9da1a1','#f5ede1'],
+    ['МНОГОФУНКЦИОНАЛЬНЫЙ','#d1dce3','#235a86'],['ЦЕНТР','#d1dce3','#235a86'],
+    ['ОДНО   ОКНО','#d1dce3','#235a86'],['ТАКСИ','#e5dbbe','#282b34'],
     ['СТРОИТЕЛЬНЫЙ МИР','#b94d44','#f6dcb1'],
+    ['ПЛАВАТЕЛЬНЫЙ БАССЕЙН','#ded9c8','#26538c'],['«ДЕЛЬФИН»','#ded9c8','#26538c'],
+    ['КАФЕ','#244e7d','#f3efe3'],['РАБОЧАЯ УЛИЦА','#285281','#f7f5eb'],
+    ['МАГАЗИН','#efe3b3','#762427'],['ПРОМТОВАРЫ','#efe3b3','#762427'],
+    ['ПРОБИЗНЕСБАНК','#307860','#fffde8'],['КРЕДИТЫ','#307860','#fffde8'],
+    ['ВКЛАДЫ','#307860','#fffde8'],['ОКНА','#fbf3d9','#aa3827'],['Ленина  74','#345c8b','white'],
+    ['Нежеголь','#725744','#f7e6ac'],['РЕСТОРАН',null,'#fff8df'],
+    ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
   ];
   let count=0;
@@ -497,6 +507,14 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       drawPalaceFace(batch,F,i,L,height,bottom,quality,model);
       continue;
     }
+    if(model.skeleton){
+      drawOpenFrame71(batch,F,i,L,height,bottom,quality);
+      continue;
+    }
+    if(model.openSides){
+      drawOpenStreetBay(batch,F,i,L,height,bottom,quality,model);
+      continue;
+    }
     plane(0,bottom,0,L,height+.085-bottom,wallColor,'',s);
     if(!h.passage)plane(0,bottom,.018,L,.46-bottom,low?'#655b50':'#80473d','',s*.84);
     if(!flat&&!model.pizza&&(quality||area>=90)){
@@ -516,6 +534,8 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.river&&drawNezhegolFace(batch,F,i,L,height,bottom,quality,model))continue;
+    if(model.basin&&drawBasinFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.boulevard&&drawBoulevardFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.cottage&&drawLeninaCottage(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.lane&&drawRabochiyFace(batch,F,i,L,height,bottom,quality,model.lane))continue;
@@ -678,7 +698,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       tri(q(-3.8,3.67,3.53),q(3.8,3.67,3.53),q(0,4.59,3.53),'#447968',.77);
     }
   }
-  if(quality&&!flat&&longest>7&&area>70&&!model.palace){
+  if(quality&&!flat&&longest>7&&area>70&&!model.palace&&!model.noChimney){
     const count=model.pizza||model.roofBands||model.stationery!==undefined||model.shed32!==undefined?0:Math.max(1,Math.floor(longest/11));
     for(let i=0;i<count;i++){
       const u=l+(i+.5)*(r-l)/count,v=(b+f)/2,q=u*ux-v*uz,t=u*uz+v*ux;
@@ -724,7 +744,7 @@ function drawStreetProp(B,world,o,quality){
     const fir=kind==='fir',k=fir?5+seed%2:seed%5;
     const tint=fir?'#d8e1de':['#f4daac','#eee4ae','#c9d3a8','#daca8c','#ffbe7b','#f4e1b5'][seed%6];
     const count=quality?3:2;
-    const width=fir?.81+(seed%7)*.026:o.width||.54+(seed%8)*.04;
+    const width=o.width||(fir?.81+(seed%7)*.026:.54+(seed%8)*.04);
     const lift=fir?0:Math.min(height*.21,1.11+(seed%13)*.11);
     for(let i=0;i<count;i++)B.tree(k,x,y-.08,z,height,seed*.21+i*Math.PI/count,tint,width,lift);
     const r=fir?.19:Math.max(.112,Math.min(.24,width*height*.024));
@@ -734,8 +754,8 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='bush'||kind==='topiary'||kind==='hedge'||kind==='poplar'){
-    const conical=kind==='poplar',tall=kind==='topiary'||conical,free=kind==='bush',h=conical?height:tall?1.87:free?1.04:.75;
-    const radius=conical?h*.184:tall?.48:free?.83:.857,round=tall||free;
+    const conical=kind==='poplar',tall=kind==='topiary'||conical,free=kind==='bush',h=o.height||(conical?height:tall?1.87:free?1.04:.75);
+    const radius=o.radius||(conical?h*.184:tall?.48:free?.83:.857),round=tall||free;
     const colours=['#647a38','#637f41','#5a743a','#687c3e','#5c7237','#607e40'];
     const color=colours[seed%6],n=quality>1?9:6;
     if(tall)post(0,-.09,0,conical?.134:.054,h*.27+.15,'#564235');
@@ -745,7 +765,7 @@ function drawStreetProp(B,world,o,quality){
       const roundish=u=>Math.sign(u)*Math.abs(u)**q;
       const t=(conical?[.2,1,.82,.39,.03]:[.36,.96,1,.75,.03])[k]*(1+.07*Math.sin(i*17+k*5+seed));
       return p(radius*roundish(Math.cos(theta))*t,h*[tall?.14:.015,.24,.63,.94,1.12][k],
-               (conical?radius:free?.66:.43)*roundish(Math.sin(theta))*t);
+               (conical?radius:free?radius*.795:.43)*roundish(Math.sin(theta))*t);
     };
     for(let i=0;i<n;i++)for(let k=0;k<4;k++){
       const j=(i+1)%n;
@@ -928,6 +948,8 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawNezhegolProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawBasinProp(B,f,o,quality))return;
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);

@@ -45,7 +45,7 @@ function createStreetWorld(survey, detail) {
   }
   function tile(i,j){
     const id=i*8192+j;
-    if(!index.has(id))index.set(id,{i,j,id,x:i*size,z:j*size,roads:[],houses:[],areas:[],props:[],marks:[],paint:[],solids:[]});
+    if(!index.has(id))index.set(id,{i,j,id,x:i*size,z:j*size,roads:[],houses:[],areas:[],props:[],marks:[],paint:[],solids:[],fronts:[]});
     return index.get(id);
   }
   const at=(x,z)=>tile(Math.floor(x/size),Math.floor(z/size));
@@ -67,6 +67,30 @@ function createStreetWorld(survey, detail) {
       if((p[i+1]>z)!==(p[j+1]>z)&&x<(p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])inside=!inside;
     }
     return inside;
+  }
+  // Concave blocks often have their bounding-box centre in a courtyard.
+  // Choose an interior map label. Refine the cell with greatest clearance
+  // only for the few labels which actually need relocating.
+  function interiorLabel(h){
+    const {x,z,p}=h;
+    if(inPolygon(x,z,p))return {x,z};
+    let [a,b,c,d]=bounds(p),u=x,v=z,radius=0;
+    for(let pass=0;pass<4;pass++){
+      const dx=(c-a)/16,dz=(d-b)/16;
+      for(let j=0;j<16;j++)for(let k=0;k<16;k++){
+        const X=a+dx*(j+.5),Z=b+dz*(k+.5);
+        if(!inPolygon(X,Z,p))continue;
+        let clearance=Infinity;
+        for(let l=0,r=p.length-2;l<p.length;r=l,l+=2){
+          const ex=p[l]-p[r],ez=p[l+1]-p[r+1],qx=X-p[r],qz=Z-p[r+1];
+          const t=clamp((ex*qx+ez*qz)/(ex*ex+ez*ez||1),0,1);
+          clearance=Math.min(clearance,(qx-ex*t)**2+(qz-ez*t)**2);
+        }
+        if(clearance>radius){radius=clearance;u=X;v=Z}
+      }
+      a=u-dx;b=v-dz;c=u+dx;d=v+dz;
+    }
+    return {x:u,z:v};
   }
   function solid(p,kind){
     const [x0,z0,x1,z1]=bounds(p),obj={p,x0,z0,x1,z1,kind};
@@ -199,14 +223,38 @@ function createStreetWorld(survey, detail) {
     const passage=gate?survey.passages[gate]:null;
     if(passage){
       for(const wing of passage.walls)solid(wing,'house');
-    }else solid(p,'house');
+    }else if(!detail.buildings?.get(id)?.openSides)solid(p,'house');
     const [x0,z0,x1,z1]=bounds(p),x=(x0+x1)/2,z=(z0+z1)/2;
     const seed=Math.abs(Math.round(x*397+z*787));
     // The atlas and the facade use the same floor count on surveyed blocks.
     const h={id,key,number,levels:detail.buildings?.get(id)?.floors||levels,type,p,x,z,seed,passage,style:survey.styles?.[id]};
     at(x,z).houses.push(h);
     if(id)towns.set(id,h);
-    if(key&&number)addresses.push(h);
+    if(number)h.label=interiorLabel(h);
+    if(key&&number){
+      addresses.push(h);
+      const street=byName.get(names[key]);
+      if(!street)continue;
+      let best=Infinity;
+      for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+        const dx=p[i]-p[j],dz=p[i+1]-p[j+1],len=Math.hypot(dx,dz);
+        if(len<.32)continue;
+        const u=(p[i]+p[j])*.5,v=(p[i+1]+p[j+1])*.5;
+        const loc=nearest(u,v,street);
+        if(!loc)continue;
+        const along=Math.abs((dx*loc.s.dx+dz*loc.s.dz)/len);
+        const score=loc.dist+5.4*(1-along)-Math.min(len*.086,3.8);
+        if(score<best){
+          best=score;
+          h.front={u,v,loc};
+        }
+        if(along<.49||loc.dist>83)continue;
+        const item={key,number,x:p[j],z:p[j+1],dx:dx/len,dz:dz/len,len,
+          maxGap:Math.min(66,Math.max(14.5,loc.dist+loc.s.width*.5+4.8))};
+        put(Math.min(p[i],p[j]),Math.min(p[i+1],p[j+1]),
+          Math.max(p[i],p[j]),Math.max(p[i+1],p[j+1]),'fronts',item,item.maxGap);
+      }
+    }
   }
   for(const [kind,x,z,name] of marks){
     const road=nearest(x,z,at(x,z).roads,s=>s.level<3);
@@ -374,7 +422,27 @@ function createStreetWorld(survey, detail) {
     const warp=Math.abs(rr-rl-fr+fl)*.25;
     return {dx,dz,y:y-Math.min(.034,warp)-(van?.01:truck?.009:.019),warp};
   }
+  // Read the actual frontage on the current street. A distant building
+  // across a junction must not keep its number in the HUD. A sideways
+  // view favours the side being looked at, even on a broad forecourt.
+  function numberAt(x,z,view,s){
+    let best=Infinity,result='';
+    const vx=Math.sin(view),vz=Math.cos(view),across=Math.abs(s.dx*vz-s.dz*vx);
+    for(const f of at(x,z).fronts){
+      if(f.key!==s.key)continue;
+      const t=(x-f.x)*f.dx+(z-f.z)*f.dz;
+      if(t< -5||t>f.len+5)continue;
+      const u=clamp(t,0,f.len),dx=f.x+u*f.dx-x,dz=f.z+u*f.dz-z;
+      const dist=Math.hypot(dx,dz);
+      if(dist>f.maxGap||Math.abs(dx*s.dx+dz*s.dz)>Math.max(6,dist*.18))continue;
+      const dot=(vx*dx+vz*dz)/(dist||1);
+      if(across>.79&&dot<-.45)continue;
+      const score=dist*(1-.45*dot*across)+Math.abs(t-u)*2;
+      if(score<best){best=score;result=f.number}
+    }
+    return result;
+  }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {tileSize,at,tile,ground,meshStep,surface,carPlane,nearest,segments,placements:detail.props,addresses,byName,towns,points,prop,areaName,
+  return {tileSize,at,tile,ground,meshStep,surface,carPlane,nearest,segments,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

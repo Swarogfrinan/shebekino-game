@@ -6,7 +6,7 @@
 function createStreetGround(T,world,renderer,phone) {
   const size=world.tileSize;
   const colors={water:'#719596',wood:'#677849',pine:'#6f7545',wetland:'#778652',green:'#809356',pitch:'#98a566',
-    parking:'#797674',square:'#c1ac96',flowers:'#705239',pavers:'#ada69a',sand:'#c4b48d'};
+    gravel:'#887e71',parking:'#797674',square:'#c1ac96',flowers:'#705239',pavers:'#ada69a',sand:'#c4b48d'};
   const grain=document.createElement('canvas');
   grain.width=grain.height=256;
   const noise=grain.getContext('2d'),img=noise.createImageData(256,256);
@@ -77,7 +77,7 @@ function createStreetGround(T,world,renderer,phone) {
       line(s.x+u,s.z+v,s.X+u,s.Z+v,w,c);
       line(s.x-u,s.z-v,s.X-u,s.Z-v,w,c);
     }
-    for(const o of areas)if(!['parking','square','pavers','water','puddle','flowers'].includes(o.kind))drawArea(o);
+    for(const o of areas)if(!['parking','gravel','square','pavers','water','puddle','flowers'].includes(o.kind))drawArea(o);
     // Mottled grass using the same deterministic world patch on every visit.
     if(quality){
       let r=cell.id;
@@ -88,7 +88,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<1689));
+      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<1963));
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
@@ -148,7 +148,7 @@ function createStreetGround(T,world,renderer,phone) {
       poly([-2244,3835,-2219,3825,-2152,3807,-2144,3822,-2160,3835,-2198,3837,-2220,3840]);
       ctx.fillStyle='#726f6d';ctx.fill();
     }
-    for(const o of areas)if(o.kind==='parking')drawArea(o,.26);
+    for(const o of areas)if(o.kind==='parking'||o.kind==='gravel')drawArea(o,.26);
     for(const o of areas)if(o.kind==='puddle'){
       const [x,z,u,v,, ,a,b]=o.p;
       for(let j=0;j<14;j++){
@@ -242,6 +242,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     paintParishRoad(ctx,x,z,size,quality);
+    paintNezhegol(ctx,x,z,size,quality);
     for(const {kind,road} of marks)if(kind==='crossing'){
       const {x,z,s}=road;
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
@@ -303,7 +304,7 @@ function createStreetGround(T,world,renderer,phone) {
 // sloping streets do not produce floating or stair-stepped kerbs.
 function drawStreetKerbs(batch,world,cell,quality){
   if(quality<1)return;
-  const {roads,areas}=cell,terrains=areas.filter(o=>o.kind==='parking');
+  const {roads,areas}=cell,terrains=areas.filter(o=>o.kind==='parking'||o.kind==='gravel');
   const lanes=roads.filter(s=>s.level<=3&&s.deck==null);
   const x0=cell.x,z0=cell.z,x1=x0+world.tileSize,z1=z0+world.tileSize;
   function blocked(x,z,s){

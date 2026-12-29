@@ -104,6 +104,11 @@ LEVEL = {'primary': 0, 'secondary': 0, 'tertiary': 0, 'tertiary_link': 1,
 
 
 def label(s):
+    # Avoid detaching house numbers from the same road spelt the other way
+    # round. Keep streets and their namesake lanes as separate destinations.
+    s = {'9 Мая улица': 'улица 9 Мая',
+         'улица Нежегольское шоссе': 'Нежегольское шоссе',
+         'улица Ржевское шоссе': 'Ржевское шоссе'}.get(s, s)
     if not s:
         return 0
     if s not in names:
@@ -191,6 +196,20 @@ def street_point(node, pos):
     return round(pos[0] + a, 2), round(pos[1] + b, 2)
 
 
+# Names missing on the ways but present at the frontages (GAR or address
+# tags). Only match the named reach, not every continuation of an OSM way.
+road_labels = {
+    555025373: 'улица Маршала Жукова', 272006865: 'Ржевский переулок',
+    272006882: 'Зелёная улица', 552895472: 'Восточный переулок'
+}
+
+
+def boulevard(u, v):
+    a = -1.7685
+    return (round(-732.2 + u*math.cos(a) + v*math.sin(a), 2),
+            round(809 - u*math.sin(a) + v*math.cos(a), 2))
+
+
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
@@ -203,21 +222,57 @@ for e in street_items:
             continue
         if e['id'] == 14081709161:
             # 2013 had two marked crossings, at the end of the northbound
-            # stop and on the raised table by the pool. Anchor the paint to
-            # the road without displacing later footway junctions.
+            # stop and BETWEEN the offset drives to the club and No.74.
+            # Keep the current crossing node in the graph for the footway.
             line = next(r for r in street_items if r['type'] == 'way' and r['id'] == 201483133)
             loc = dict(zip(line['nodes'], points(line), strict=True))
             before = LineString([loc[2117905414], loc[e['id']]])
             marks.append([kind, *(round(c, 2) for c in before.interpolate(-57.4).coords[0]), name])
-            marks.append([kind, *loc[14091483839], name])
+            between = LineString([loc[4534903115], loc[2117905361]])
+            centre = between.interpolate(.5, normalized=True)
+            marks.append([kind, *(round(c, 2) for c in centre.coords[0]), name])
             continue
         marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
         continue
+    # The parking loop in front of No.71 belongs to the later arts centre.
+    # A building site was fenced off here in October 2013. No public road
+    # through the fence, nor a paved connection from the pool to that loop.
+    if e['id'] in (457326477, 1548268746, 1548268747, 1548268748, 1549283395):
+        continue
+    name = road_labels.get(e['id'], name)
     if tags.get('area') == 'yes' or tags.get('amenity') == 'parking':
         for polygon in regions(e):
+            if e['id'] == 364465984:
+                # The earlier nose-in bays stopped at the side door of the
+                # restaurant. Keep the footway behind and the corner lawn.
+                polygon = polygon.intersection(Polygon([
+                    boulevard(u, v) for u, v in [(995, -22), (1053, -22), (1053, 0), (995, 0)]
+                ]))
             add_area(polygon, 'parking' if tags.get('amenity') == 'parking' else 'square')
         continue
     guide = [street_point(node, p) for node, p in zip(e['nodes'], points(e), strict=True)]
+    if e['id'] == 201483133:
+        # Model only the visible side entry to No.76. Interpolate the mouth
+        # on the existing axis so a second parallel street is never created.
+        i = e['nodes'].index(748235256)
+        entry = LineString(guide[i-1:i+1]).interpolate(.546, normalized=True)
+        end = [round(entry.x, 2), round(entry.y, 2)]
+        guide.insert(i, tuple(end))
+        side = [tuple(end), boulevard(1055.65, -12.06), boulevard(1055.6, -15.0),
+                boulevard(1055.4, -26.96), boulevard(1053.18, -33.2)]
+        # Use the actual sidewalk vertex at the crossing.
+        path_row = next(a for a in street_items if a['id'] == 270221519 and a['type'] == 'way')
+        side[2] = points(path_row)[path_row['nodes'].index(3685101153)]
+        street = LineString(side)
+        roads.append([-76, 0, 2, 4.12, 0, compact(street.coords, 2)])
+        ways.append(street)
+        road_surfaces.append(street.buffer(1.93, cap_style='flat'))
+    if e['id'] == 270221519:
+        guide[e['nodes'].index(7869912412)] = boulevard(1060.56, -10.53)
+    if e['id'] == 1549283394:
+        guide = guide[:2]
+    if e['id'] == 1548268754:
+        guide = guide[e['nodes'].index(14081709101):]
     if e['id'] == 876546168 and e['nodes'][-2:] == [12480025202, 8158076864]:
         # Clear the second corner without shifting the junction on Svobody.
         guide.insert(-1, (217.83, 142.45))
@@ -277,7 +332,17 @@ for e in street_items:
             flags |= 8
         if tags.get('highway') == 'steps':
             flags |= 16
-        roads.append([e['id'], label(name), level, width, flags, pts])
+        if e['id'] == 272006852:
+            # From the east: a cul-de-sac, then the main street as far as
+            # Vostochny. The remaining piece has no confirmed name.
+            left, right = [2 * e['nodes'].index(node) for node in (2769362541, 5337576799)]
+            assert len(pts) == len(e['nodes']) * 2 and left < right
+            for key, reach in [('Зелёный переулок', pts[:left+2]), ('Зелёная улица', pts[left:right+2]),
+                               (name, pts[right:])]:
+                if len(reach) >= 4:
+                    roads.append([e['id'], label(key), level, width, flags, reach])
+        else:
+            roads.append([e['id'], label(name), level, width, flags, pts])
         ways.append(part)
         if level < 4 or level == 6:
             road_surfaces.append(part.buffer(width * .46, cap_style='flat'))
@@ -437,7 +502,13 @@ fronts = [
     (-207, -884.6, 1505.8, 1, 'shed'), (-208, -887.6, 1516.5, 1, 'auto'),
     (-209, -889.6, 1526.2, 1, 'shed'), (-210, -892.3, 1536.6, 1, 'auto'),
     (-211, -896.6, 1552.0, 1, 'auto'), (-212, -900.5, 1574.8, 1, 'shop'),
-    (-213, -914.1, 1610.6, 1, 'auto')
+    (-213, -914.1, 1610.6, 1, 'auto'), (-214, -931.1, 1624.6, 1, 'auto'),
+    (-215, -950.1, 1628.8, 3, 'house'), (-216, -939.3, 1647.2, 1, 'shed'),
+    (-217, -954.0, 1664.3, 1, 'house'), (-218, -980.0, 1684.4, 2, 'house'),
+    (-219, -931.6, 1699.7, 1, 'pavilion'), (-220, -915.1, 1861.8, 2, 'shed'),
+    (-221, -922.4, 1889.3, 1, 'shed'), (-222, -993, 1896.6, 1, 'house'),
+    (-223, -990.6, 1917.9, 1, 'house'), (-224, -985.5, 1931.7, 1, 'shed'),
+    (-225, -985.6, 1945.3, 1, 'house'), (-226, -942.4, 1968.1, 1, 'shop')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -525,4 +596,5 @@ with out.open('w', encoding='utf8', newline='\n') as f:
 print(f'{town.area/1e6:.2f} km², {len(roads)} ways, {len(plots)} areas, '
       f'{known} mapped + {len(blocks)-known} supplemental buildings')
 print(Counter(a[2] for a in roads), len({r[1] for r in roads if r[1] and r[2] < 4}))
-print(sum(l.length for l, r in zip(ways, roads) if r[2] < 4) / 1000, 'km including drives/tracks')
+print(sum(math.hypot(p[i+2]-p[i], p[i+3]-p[i+1]) for _, _, level, _, _, p in roads if level < 4
+          for i in range(0, len(p)-2, 2)) / 1000, 'km including drives/tracks')

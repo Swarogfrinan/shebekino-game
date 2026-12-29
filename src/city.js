@@ -127,12 +127,8 @@ function createStreetMode(hooks){
     const closest=world.nearest(p.x,p.z,cell.roads,s=>s.name&&s.level<4);
     const local=world.nearest(p.x,p.z);
     const name=closest&&closest.dist<44?closest.s.name:local&&local.dist<15?'Проезд':'Шебекино';
-    let number='',gap=43;
-    if(closest)for(const h of world.addresses){
-      if(h.key!==closest.s.key)continue;
-      const d=Math.hypot(h.x-p.x,h.z-p.z);
-      if(d<gap){gap=d;number=', '+h.number}
-    }
+    const match=closest&&world.numberAt(p.x,p.z,p.look,closest.s);
+    let number=match?', '+match:'';
     if(name==='улица Ленина'&&Math.hypot(p.x,p.z)<7)number=', 8 и 9';
     let street=name[0].toUpperCase()+name.slice(1)+(closest&&closest.dist<44?number:'');
     street=p.deck?'Путепровод 14К-3':world.areaName(p.x,p.z)||street;

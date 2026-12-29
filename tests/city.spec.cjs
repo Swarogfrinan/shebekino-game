@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -51,6 +51,12 @@ test('До всех названных улиц есть дорога из це�
     }
   }
   expect([...world.byName.keys()].filter(name => !connected.has(name))).toEqual([]);
+  expect(world.addresses.filter(h => !h.front || !world.inPolygon(h.label.x,h.label.z,h.p)).map(h => h.id)).toEqual([]);
+  // One camera location, two frontages. The pool across the wide garden
+  // is farther away than the residential tower on the opposite side.
+  const x=-918.38,z=1754.86,s=world.nearest(x,z).s;
+  expect(world.numberAt(x,z,-1.6685,s)).toBe('69');
+  expect(world.numberAt(x,z,Math.PI-1.6685,s)).toBe('74');
   expect(world.addresses.filter(h => h.id===60236648).map(h => world.survey.names[h.key])).toEqual(['Московская улица']);
 });
 
@@ -124,7 +130,7 @@ test('Парковки, аллея и лестница согласованы с
   }
   expect(conflicts).toEqual([]);
   const cars=props.filter(p => p.kind==='car');
-  expect(cars.length).toBeGreaterThanOrEqual(181);
+  expect(cars.length).toBeGreaterThanOrEqual(194);
   for(const car of cars){
     const {dx,dz,y,warp}=w.carPlane(car);
     expect(Number.isFinite(y+dx+dz)).toBe(true);
@@ -134,9 +140,16 @@ test('Парковки, аллея и лестница согласованы с
   expect(w.segments.some(s=>s.id===201776828 && s.level<=3)).toBe(true);
   const northStop=props.find(p=>p.kind==='newsStop');
   const zebras=w.survey.marks.filter(([kind,x,z])=>kind==='crossing' &&
-    Math.hypot(northStop.x-x,northStop.z-z)<95);
+    Math.hypot(northStop.x-x,northStop.z-z)<100);
   expect(zebras).toHaveLength(2);
-  expect(Math.hypot(zebras[0][1]-zebras[1][1],zebras[0][2]-zebras[1][2])).toBeCloseTo(67.7,0);
+  expect(Math.hypot(zebras[0][1]-zebras[1][1],zebras[0][2]-zebras[1][2])).toBeCloseTo(81.55,0);
+  const [,cx,cz]=zebras.sort((a,b)=>a[2]-b[2])[1];
+  // The crossing lands on the kerb between two separate, staggered junctions.
+  for(const id of [457326475,201776832]){
+    const approach=w.nearest(cx,cz,undefined,s=>s.id===id);
+    expect(approach.dist).toBeGreaterThan(4.9);
+    expect(approach.dist).toBeLessThan(5.8);
+  }
   expect(props.filter(p => p.kind==='honour')).toHaveLength(24);
   for (const [x,z] of [[-325.51,341.49],[-188.69,463.84],[-606.46,647.03]]) {
     expect(w.hit(x,z,.8466,true)).toBeNull();
@@ -180,6 +193,21 @@ test('Парковки, аллея и лестница согласованы с
   expect(upper(7.1)).toBeCloseTo(upper(4.2),2);
   expect(upper(18.4)-upper(0)).toBeCloseTo(3.78,2);
   expect(upper(18.4)).toBeCloseTo(w.travelHeight({x:-767.65,z:1286}),2);
+  // The direct access beside the restaurant terminates at the service
+  // entrance. It is not a connection to the north side of the building.
+  const service76=w.segments.filter(s=>s.id===-76);
+  expect(service76.length).toBeGreaterThan(0);
+  expect(w.points.get([service76[0].x,service76[0].z].join(',')).some(s=>s.name==='улица Ленина')).toBe(true);
+  expect(w.points.get([service76.at(-1).X,service76.at(-1).Z].join(','))).toHaveLength(1);
+  expect(w.segments.some(s=>s.id===457326477)).toBe(false);
+  const flight76=props.filter(s=>s.kind==='shopStairs'&&w.areaName(s.x,s.z)==='«Нежеголь»');
+  expect(flight76).toHaveLength(2);
+  const [turn2,turn1]=flight76.sort((a,b)=>b.profile[0][1]-a.profile[0][1]);
+  const stairHeight=(o,d)=>w.travelHeight({x:o.x+d*Math.sin(o.a),z:o.z+d*Math.cos(o.a)});
+  expect(Math.abs(Math.cos(turn2.a-turn1.a))).toBeLessThan(.001);
+  expect(stairHeight(turn1,2.6)-stairHeight(turn1,-.01)).toBeCloseTo(1.09,2);
+  expect(stairHeight(turn1,2.6)).toBeCloseTo(stairHeight(turn2,0),2);
+  expect(stairHeight(turn2,2.36)-stairHeight(turn1,-.01)).toBeCloseTo(2.09,2);
   for (const [from,x,z,to] of w.survey.turns) {
     const ids = w.points.get([x,z].join(',')).map(s => s.id);
     expect(ids).toEqual(expect.arrayContaining([from,to]));
