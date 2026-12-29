@@ -84,6 +84,44 @@ test('Каждый автомобильный участок можно прое
   expect(failures).toEqual([]);
 });
 
+test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
+  const w = loadWorld(), span = w.span;
+  const upper = w.segments.filter(s => s.deck != null).sort((a,b) => a.deck - b.deck);
+  expect(upper).toHaveLength(4);
+  for (const dir of [-1,1]) {
+    const list = dir < 0 ? upper.slice().reverse() : upper;
+    const p = {...w.lanePoint(list[0],dir<0 ? list[0].d : 0,dir), ride:true, deck:false};
+    let largest = 0;
+    for (const s of list) {
+      for (let i=1; i<=Math.ceil(s.d); i++) {
+        const d = Math.min(i,s.d), q = w.lanePoint(s,dir<0 ? s.d-d : d,dir);
+        const y = w.travelHeight(p);
+        if (!w.advance(p,q.x-p.x,q.z-p.z,q.a-p.a) || !p.deck) throw Error('Разрыв эстакады '+s.id);
+        largest = Math.max(largest,Math.abs(w.travelHeight(p)-y));
+      }
+    }
+    expect(largest).toBeLessThan(.11);
+    w.advance(p,4*Math.sin(p.a),4*Math.cos(p.a));
+    expect(p.deck).toBe(false);
+  }
+  for (const t of [23.15,72.51,79.68,84.19]) {
+    const x = span.x+span.dx*t, z = span.z+span.dz*t;
+    const road = w.nearest(x,z,undefined,s => s.level<4 && s.deck==null);
+    expect(road.dist).toBeLessThan(.03);
+    const s = road.s, p = {...w.lanePoint(s,road.t-7), ride:true};
+    expect(w.advance(p,s.dx*7,s.dz*7)).toBe(true);
+    expect(p.deck).toBe(false);
+    expect(w.travelHeight({...p,deck:true})-w.travelHeight(p)).toBeGreaterThan(6);
+    expect(w.advance(p,s.dx*7,s.dz*7)).toBe(true);
+    expect(p.deck).toBe(false);
+  }
+  const p = {...w.lanePoint(span,37), ride:true};
+  w.advance(p,10*span.dz,-10*span.dx);
+  expect(p.deck).toBe(true);
+  expect(Math.abs(w.deckAt(p.x,p.z).lat)).toBeLessThan(5.2);
+});
+
 test('Открыть город из «Мест», найти улицу, сменить транспорт и вернуться', async ({page, isMobile}, testInfo) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));

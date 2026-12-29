@@ -57,6 +57,10 @@ function createStreetWorld(survey, detail) {
       const x=p[i],z=p[i+1],X=p[i+2],Z=p[i+3],dx=X-x,dz=Z-z,d=Math.hypot(dx,dz);
       if(!d)continue;
       const s={id,key,name:names[key],level,width,flags,x,z,X,Z,dx:dx/d,dz:dz/d,d,atStart};
+      // The crossing in the south is bordered by ballast and grass, with
+      // slip lanes and embankments right up to the edge of the carriageway.
+      const k=clamp((-2204-x)*s.dx+(3824-z)*s.dz,0,s.d);
+      s.interchange=(x+k*s.dx+2204)**2+(z+k*s.dz-3824)**2<154**2;
       segments.push(s);
       put(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),'roads',s,22);
       if(level<=3){
@@ -81,6 +85,65 @@ function createStreetWorld(survey, detail) {
       if(d<dist){dist=d;best={s,x:qx,z:qz,t,dist:Math.sqrt(d)}}
     }
     return best;
+  }
+  // The regional road rises over three separate corridors. Mark its two
+  // approaches along the surveyed bends. A road crossing the span in plan
+  // has no shared junction and remains on the lower level.
+  const span=segments.find(s=>s.id===44948981);
+  if(span){
+    const chain=tag=>points.get(tag).filter(s=>s.level===0&&s.width===span.width);
+    const south=chain(span.X+','+span.Z).find(s=>s!==span);
+    const ramp=chain(span.x+','+span.z).find(s=>s!==span);
+    const north=ramp&&chain(ramp.x+','+ramp.z).find(s=>s!==ramp);
+    if(north&&south){
+      span.deck=0;ramp.deck=-ramp.d;north.deck=-ramp.d-north.d;south.deck=span.d;
+      const before=-north.deck,after=south.d;
+      const elevation=Math.max(ground(span.x,span.z),ground(span.X,span.Z))+6.7;
+      span.piers=[];
+      for(const t of [9,34,65,94])for(const offset of [-4.6,-2.3,0,2.3,4.6]){
+        const x=span.x+span.dx*t+span.dz*offset,z=span.z+span.dz*t-span.dx*offset;
+        const p=[];
+        for(let i=0;i<10;i++)p.push(x+.344*Math.cos(i*.2*Math.PI),z+.344*Math.sin(i*.2*Math.PI));
+        solid(p,'pier');
+        span.piers.push({x,z,t,offset});
+      }
+      const smooth=t=>t*t*(3-2*t);
+      const n=ground(north.x,north.z),s=ground(south.X,south.Z);
+      span.profile=t=>t<0?mix(n,elevation,smooth(clamp(1+t/before,0,1))):
+        t>span.d?mix(elevation,s,smooth(clamp((t-span.d)/after,0,1))):elevation;
+      span.before=before;span.after=after;
+    }
+  }
+  function deckAt(x,z){
+    if(!span?.profile||Math.abs(x-span.x)>166||Math.abs(z-span.z)>258)return null;
+    const q=nearest(x,z,at(x,z).roads,s=>s.deck!=null);
+    if(!q||q.dist>6.15)return null;
+    const {s}=q,t=s.deck+q.t,lat=(x-s.x)*s.dz-(z-s.z)*s.dx;
+    const end=t<=-span.before+.001||t>=span.d+span.after-.001;
+    if(end&&q.dist>Math.abs(lat)+.008)return null;
+    const y=span.profile(t),entry=t<-span.before+6||t>span.d+span.after-6;
+    return {s,t,lat,y,entry};
+  }
+  function travelHeight(p,x=p.x,z=p.z){
+    const q=p.deck&&deckAt(x,z);
+    return q?q.y:ground(x,z);
+  }
+  function bridgeContact(x,z,r,upper){
+    const q=deckAt(x,z);
+    if(!q||q.entry)return null;
+    const {lat,s,t}=q;
+    if(upper){
+      if(Math.abs(lat)+r<5.12)return null;
+      const dir=-Math.sign(lat);
+      return {nx:s.dz*dir,nz:-s.dx*dir,kind:'rail'};
+    }
+    if(t>r&&t<span.d-r)return null;
+    if(t>=-r&&t<=span.d+r){
+      const dir=t<span.d/2?1:-1;
+      return {nx:s.dx*dir,nz:s.dz*dir,kind:'abutment'};
+    }
+    const dir=Math.sign(lat);
+    return {nx:s.dz*dir,nz:-s.dx*dir,kind:'slope'};
   }
   for(const [id,key,number,levels,type,p,gate] of houses){
     const passage=gate?survey.passages[gate]:null;
@@ -113,9 +176,14 @@ function createStreetWorld(survey, detail) {
   // a clear strip through a junction stays usable even at an oblique angle.
   const bikeHull=[[0,1.05,.26],[0,.49,.42],[0,-.12,.41],[0,-.74,.33],[0,-1.05,.22],
                   [.79,.66,.36],[.8,.12,.43],[.84,-.56,.46],[.84,-.94,.26]];
-  function contact(x,z,r){
+  function contact(x,z,r,upper=false){
+    if(span?.profile&&Math.abs(x-span.x)<166&&Math.abs(z-span.z)<258){
+      const c=bridgeContact(x,z,r,upper);
+      if(c)return c;
+    }
     const cell=at(x,z);
     for(const o of cell.solids){
+      if(upper&&o.kind==='pier')continue;
       if(x+r<o.x0||x-r>o.x1||z+r<o.z0||z-r>o.z1)continue;
       if(o.kind==='water'){
         // At a junction the nearest centreline may be a narrow footbridge.
@@ -143,11 +211,11 @@ function createStreetWorld(survey, detail) {
     if(x<limits[0]-100||x>limits[2]+100||z<limits[1]-100||z>limits[3]+100)return {nx:0,nz:0,kind:'edge'};
     return null;
   }
-  function hit(x,z,a,ride,margin=0){
-    if(!ride)return contact(x,z,.24+margin);
+  function hit(x,z,a,ride,margin=0,upper=false){
+    if(!ride)return contact(x,z,.24+margin,upper);
     const u=Math.sin(a),v=Math.cos(a);
     for(const [w,l,r] of bikeHull){
-      const c=contact(x-v*w+u*l,z+u*w+v*l,r+margin);
+      const c=contact(x-v*w+u*l,z+u*w+v*l,r+margin,upper);
       if(c)return c;
     }
     return null;
@@ -165,7 +233,7 @@ function createStreetWorld(survey, detail) {
       const lateral=mid+(i%2?1:-1)*Math.ceil(i*.5)*.11;
       if(lateral<min||lateral>max)continue;
       const x=cx+s.dz*direction*lateral,z=cz-s.dx*direction*lateral;
-      if(!hit(x,z,a,ride,margin))return {x,z,a,lateral};
+      if(!hit(x,z,a,ride,margin,s.deck!=null))return {x,z,a,lateral,deck:s.deck!=null};
     }
     return null;
   }
@@ -173,19 +241,21 @@ function createStreetWorld(survey, detail) {
     const steps=Math.max(1,Math.ceil((Math.hypot(dx,dz)+Math.abs(turn)*1.6)/.11));
     const u=dx/steps,v=dz/steps;
     for(let i=0;i<steps;i++){
-      let x=p.x+u,z=p.z+v,a=p.a+turn/steps,c=hit(x,z,a,p.ride);
-      if(c&&turn){a=p.a;c=hit(x,z,a,p.ride)}
+      let x=p.x+u,z=p.z+v,a=p.a+turn/steps;
+      const q=deckAt(x,z),upper=!!q&&(p.deck||q.entry&&Math.abs(q.lat)<5.05);
+      let c=hit(x,z,a,p.ride,0,upper);
+      if(c&&turn){a=p.a;c=hit(x,z,a,p.ride,0,upper)}
       if(c){
         const d=u*c.nx+v*c.nz;
         if(!c.nx&&!c.nz||Math.abs(d)>.997*Math.hypot(u,v))return false;
         x-=c.nx*(d-.0002);z-=c.nz*(d-.0002);
-        if(hit(x,z,a,p.ride))return false;
+        if(hit(x,z,a,p.ride,0,upper))return false;
       }
-      p.x=x;p.z=z;p.a=a;
+      p.x=x;p.z=z;p.a=a;p.deck=upper;
     }
     return true;
   }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
   return {tileSize,at,tile,ground,nearest,segments,addresses,byName,towns,points,prop,areaName,
-          inPolygon,solid,contact,hit,advance,lanePoint,survey};
+          inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

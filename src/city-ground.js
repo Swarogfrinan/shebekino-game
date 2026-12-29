@@ -48,7 +48,8 @@ function createStreetGround(T,world,renderer,phone) {
       ].join('\n'));
   }
   function paint(cell,quality) {
-    const {x,z,areas,roads,marks}=cell;
+    const {x,z,areas,marks}=cell;
+    const roads=cell.roads.filter(s=>s.deck==null);
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
@@ -86,7 +87,7 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.beginPath();ctx.ellipse(x+random()*size,z+random()*size,.18+random()*2,.18+random(),random()*3,0,Math.PI*2);ctx.fill();
       }
     }
-    for(const s of roads)if(s.level<2&&s.name){
+    for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z<430&&s.z>-120;
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.name==='улица Богдана Хмельницкого'){
@@ -137,6 +138,11 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.lineCap='butt';ctx.lineDashOffset=-s.atStart;ctx.setLineDash([1.66,.92]);
         patch(s,.43,'#e1ded1');ctx.setLineDash([]);ctx.lineCap='round';
       }
+    }
+    // The triangular gore is paved through to the island on the eastern side.
+    if(cell.roads.some(s=>s.id===44948981)){
+      poly([-2244,3835,-2219,3825,-2152,3807,-2144,3822,-2160,3835,-2198,3837,-2220,3840]);
+      ctx.fillStyle='#726f6d';ctx.fill();
     }
     for(const o of areas)if(o.kind==='parking')drawArea(o,.26);
     for(const o of areas)if(o.kind==='puddle'){
@@ -194,7 +200,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.lineCap='round';
     }
-    for(const s of roads)if(s.level===0&&s.width>6&&!s.name.includes('Хмельницкого')){
+    for(const s of roads)if(s.level===0&&s.width>6&&!s.interchange&&!s.name.includes('Хмельницкого')){
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10?[]:[3.8,5.1]);
@@ -272,7 +278,7 @@ function createStreetGround(T,world,renderer,phone) {
 function drawStreetKerbs(batch,world,cell,quality){
   if(quality<1)return;
   const {roads,areas}=cell,terrains=areas.filter(o=>o.kind==='parking');
-  const lanes=roads.filter(s=>s.level<=3);
+  const lanes=roads.filter(s=>s.level<=3&&s.deck==null);
   const x0=cell.x,z0=cell.z,x1=x0+world.tileSize,z1=z0+world.tileSize;
   function blocked(x,z,s){
     for(const r of lanes){
@@ -286,7 +292,7 @@ function drawStreetKerbs(batch,world,cell,quality){
     return terrains.some(o=>world.inPolygon(x,z,o.p));
   }
   for(const s of lanes){
-    if(s.flags&1||s.level>=2)continue;
+    if(s.flags&1||s.level>=2||s.interchange)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;

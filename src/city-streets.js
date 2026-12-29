@@ -234,5 +234,19 @@ function shebekinoStreetDetails(){
   line('hedge',-119.5,134.2,-100.5,147.2,1.46);
   line('tree',-126.8,141.5,-68,182.5,6.4,{height:11});
   part('tree',-107,142,0,{height:12});
+  // Wooded verge beyond the railway and lines of poplars by the exit.
+  // Leave the actual openings, ballast and triangular islands free.
+  patches.push(
+    ['wood',[-2372,3749,-2295,3692,-2242,3721,-2254,3777,-2320,3793]],
+    ['wood',[-2225,3704,-2094,3673,-2039,3719,-2209,3755]],
+    ['wood',[-2154,3855,-2088,3811,-1995,3819,-2005,3934,-2080,3940]],
+    ['wood',[-2221,3893,-2197,3948,-2210,3951,-2234,3900]]);
+  part('lamp',-2181,3812,0);
+  part('lamp',-2247,3828,0);
+  for(const [x,z,X,Z] of [[-2217,3845,-2193,3837],[-2193,3837,-2163,3840],
+      [-2163,3840,-2141,3849],[-2141,3849,-2128,3864]]){
+    const len=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x),n=Math.ceil(len/3.2);
+    for(let i=0;i<n;i++)part('barrier',x+(X-x)*(i+.5)/n,z+(Z-z)*(i+.5)/n,a,{step:len/n});
+  }
   return {buildings,props,patches,zones};
 }

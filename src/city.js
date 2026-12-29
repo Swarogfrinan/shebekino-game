@@ -54,24 +54,25 @@ function createStreetMode(hooks){
     player.first=!player.first;player.pitch=player.first?.045:.21;
     updateButtons();focus();changed=true;
   }
-  function openSpot(x,z,a,ride){
+  function openSpot(x,z,a,ride,deck){
     for(const delta of [0,.5,-.5,1,-1,2,-2,3,-3,5,-5,9,-9,14,-14]){
       const u=x+Math.sin(a)*delta,v=z+Math.cos(a)*delta;
-      if(!world.hit(u,v,a,ride))return {x:u,z:v,a};
+      const upper=deck&&!!world.deckAt(u,v);
+      if(!world.hit(u,v,a,ride,0,upper))return {x:u,z:v,a,deck:upper};
     }
     return null;
   }
   function mount(){
     const p=player,ride=!p.ride,a=ride?p.look:p.a;
-    const pos=openSpot(p.x,p.z,a,ride);
+    const pos=openSpot(p.x,p.z,a,ride,p.deck);
     if(!pos||Math.hypot(p.x-pos.x,p.z-pos.z)>1.05){
       status('Для коляски нужно чуть больше места');return;
     }
     reset();Object.assign(p,pos,{ride,look:a});
     updateButtons();focus();
   }
-  function go(x,z,a){
-    const pos=openSpot(x,z,a,player.ride);
+  function go(x,z,a,deck=world.nearest(x,z)?.s.deck!=null){
+    const pos=openSpot(x,z,a,player.ride,deck);
     if(!pos){get('atlasHelp').textContent='Здесь тесно. Выбери соседнюю улицу.';return false}
     reset();Object.assign(player,pos,{look:a,pitch:player.first?.055:.21});atlas.close();focus();
     return true;
@@ -121,7 +122,7 @@ function createStreetMode(hooks){
     }
     if(name==='улица Ленина'&&Math.hypot(p.x,p.z)<7)number=', 8 и 9';
     let street=name[0].toUpperCase()+name.slice(1)+(closest&&closest.dist<44?number:'');
-    street=world.areaName(p.x,p.z)||street;
+    street=p.deck?'Путепровод 14К-3':world.areaName(p.x,p.z)||street;
     if(label.textContent!==street)label.textContent=street;
     const compass=['Ю','ЮВ','В','СВ','С','СЗ','З','ЮЗ'][((Math.round(p.look*4/Math.PI)%8)+8)%8];
     const txt=compass+'  ·  '+(p.ride?Math.round(Math.abs(p.speed)*3.6)+' км/ч':'Пешком')+'  ·  1:1';

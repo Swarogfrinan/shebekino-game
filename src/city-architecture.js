@@ -378,3 +378,103 @@ function drawFashionCorner(F,L,i,quality){
   plane(u,2.625,1.121,w,.51,'white',i===5?'ДАМСКОЕ СЧАСТЬЕ':'ЖЕНСКАЯ ОДЕЖДА',1.1);
   if(quality)drawPanelledBalcony(F,edge-side*2.95,5.86,1.68,true);
 }
+
+// Sloping 14К-3 approaches share the same profile as the wheels and camera.
+// At a bend both adjacent meshes use the bisector of the two road normals.
+function drawStreetOverpass(batch,world,s,quality){
+  const {span,ground,points}=world;
+  const {quad,frame}=batch;
+  const angle=Math.atan2(s.dx,s.dz),over=s===span;
+  const height=d=>span.profile(s.deck+d);
+  const pier='#c8c3b9',blue='#538494',beam='#a6a296';
+  function join(x,z){
+    const t=points.get(x+','+z).find(q=>q!==s&&q.deck!=null);
+    if(!t)return [s.dz,-s.dx];
+    const k=1+s.dx*t.dx+s.dz*t.dz;
+    return [(s.dz+t.dz)/k,-(s.dx+t.dx)/k];
+  }
+  const start=join(s.x,s.z),end=join(s.X,s.Z);
+  function point(offset,d,h=0){
+    const norm=d===0?start:d===s.d?end:[s.dz,-s.dx];
+    const x=s.x+s.dx*d+norm[0]*offset,z=s.z+s.dz*d+norm[1]*offset;
+    return [x,height(d)+h,z];
+  }
+  function panel(l,h,r,H,d,D,color,f=1){
+    quad(point(l,D,h),point(r,D,H),point(r,d,H),point(l,d,h),color,'',f);
+  }
+  const count=Math.ceil(s.d/2.5);
+  for(let i=0;i<count;i++){
+    const d=s.d*i/count,D=i===count-1?s.d:s.d*(i+1)/count;
+    panel(-4,.042,4,.042,d,D,'#726f6c');
+    if(i%4===0)panel(-.07,.062,.07,.062,d,D,'#e1ddc8');
+    for(const dir of [-1,1]){
+      const u=dir*5.35;
+      panel(dir*3.71,.064,dir*3.83,.064,d,D,'#dcdacb');
+      panel(dir*4,.04,dir*4,.21,d,D,'#aba79f');
+      panel(dir*4,.21,u,.21,d,D,'#ccc6b8');
+      panel(u,.21,u,-.22,d,D,blue);
+      panel(dir*5.14,1.14,dir*5.14,1.21,d,D,blue);
+      panel(dir*5.14,.28,dir*5.14,.34,d,D,blue);
+      if(quality||over){
+        const n=quality===2?11:quality?5:1;
+        for(let j=0;j<n;j++){
+          const a=d+(D-d)*j/n;
+          panel(dir*5.14,.21,dir*5.14,1.17,a,a+(j?.027:.069),blue);
+        }
+      }
+      if(!over){
+        // Grass slopes terminate at the abutments and tie into the terrain.
+        function toe(t){
+          const p=point(u,t),rise=p[1]-ground(p[0],p[2]);
+          const q=point(u+dir*(.55+Math.max(0,rise)*1.47),t);
+          q[1]=ground(q[0],q[2])-.092;
+          return q;
+        }
+        quad(point(u,d,.025),point(u,D,.025),toe(D),toe(d),'#79844b','',dir>0?1:.87);
+      }
+    }
+  }
+  for(const dir of [-1,1]){
+    for(let i=16;i<s.d;i+=34){
+      const f=frame(...point(dir*4.86,i),angle);
+      f.post(0,.19,0,.089,6.35,'#9b9b93',.047);
+      f.box(-dir*.7,6.47,0,1.43,.055,.05,'#83847c');
+      f.box(-dir*1.35,6.39,0,.79,.135,.37,'#696b6b');
+      f.box(-dir*1.35,6.34,0,.69,.055,.32,'#dedfd1');
+    }
+  }
+  if(!over)return;
+  const f=frame(s.x,height(0),s.z,angle),L=s.d;
+  f.box(0,-.38,L/2,10.7,.42,L,pier);
+  for(let w=-4.5;w<4.6;w+=1.5){
+    f.box(w,-1.2,L/2,.27,.68,L,beam);
+    f.box(w,-1.24,L/2,.58,.17,L,beam);
+  }
+  for(const {x,z,t,offset} of span.piers){
+    const bottom=ground(x,z)-height(t)-.3;
+    f.post(offset,bottom,t,.34,-1.71-bottom,pier,.34,10);
+    if(!offset){
+      f.box(0,-1.78,t,10.46,.55,1.04,beam);
+      f.box(0,bottom,t,10.52,.61,1.46,'#9c978a');
+    }
+    if(t===65)for(let k=0;k<3;k++){
+      f.post(offset,bottom+.61+k*.33,t,.349,.33,k===1?'#514f4b':'#ece9e2',.349,10);
+    }
+  }
+  for(const t of [0,L]){
+    const bottom=ground(s.x+s.dx*t,s.z+s.dz*t)-height(t)-.4;
+    f.box(0,bottom,t,10.7,-bottom-.08,.48,beam);
+    for(const dir of [-1,1]){
+      const side=point(5.35*dir,t),foot=point((5.9-bottom*1.47)*dir,t);
+      foot[1]=ground(foot[0],foot[2])-.12;
+      batch.tri(side,foot,point(5.35*dir,t,bottom),'#787956',.85);
+    }
+  }
+  for(const [t,name,dir] of [[78.9,'↑ ШЕБЕКИНО',-1],[83.15,'БЕЛГОРОД ↗',-1],
+      [77.1,'↖ ВОЛОКОНОВКА',1],[70.7,'↑ ст. НЕЖЕГОЛЬ',1]]){
+    const board=frame(...point(dir*5.01,t,-2.14),angle+dir*Math.PI/2);
+    board.box(0,-.05,0,3.54,.79,.09,'#dbdbd1');
+    board.plane(0,0,.055,3.44,.69,'white',name);
+    for(const u of [-1.43,1.43])board.box(u,.72,0,.04,1.14,.045,'#6b6255');
+  }
+}

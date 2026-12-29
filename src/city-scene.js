@@ -55,7 +55,7 @@ function makeStreetScene(world,detail,hooks){
       return !cell.props.some(p=>(p.x-x)**2+(p.z-z)**2<radius*radius*12);
     };
     for(const s of cell.roads){
-      if(s.flags&1||s.level>1||s.d<.2)continue;
+      if(s.deck!=null||s.interchange||s.flags&1||s.level>1||s.d<.2)continue;
       const gap=s.level===0?9.5:10.4;
       for(let d=(gap-(s.atStart%gap))%gap;d<s.d;d+=gap){
         const x=s.x+d*s.dx,z=s.z+d*s.dz;
@@ -103,7 +103,8 @@ function makeStreetScene(world,detail,hooks){
       }
     }
     for(const s of cell.roads){
-      if(!(s.flags&1)||world.at((s.x+s.X)/2,(s.z+s.Z)/2)!==cell)continue;
+      if(s.deck==null&&!(s.flags&1)||world.at((s.x+s.X)/2,(s.z+s.Z)/2)!==cell)continue;
+      if(s.deck!=null){drawStreetOverpass(batch,world,s,quality);continue}
       const n=Math.ceil(s.d/2.5),a=Math.atan2(-s.dz,s.dx);
       for(const sign of [-1,1])for(let i=0;i<n;i++){
         const d=s.d*(i+.5)/n,u=(s.width*.5+.42)*sign;
@@ -171,8 +172,8 @@ function makeStreetScene(world,detail,hooks){
   }));
   shadow.rotation.x=-Math.PI*.5;scene.add(shadow);
   function pose(p,dt){
-    const {x,z,a,ride,first}=p,y=world.ground(x,z),u=Math.sin(a),v=Math.cos(a);
-    const slope=(world.ground(x+u,z+v)-world.ground(x-u,z-v))/2;
+    const {x,z,a,ride,first}=p,y=world.travelHeight(p),u=Math.sin(a),v=Math.cos(a);
+    const slope=(world.travelHeight(p,x+u,z+v)-world.travelHeight(p,x-u,z-v))/2;
     bicycle.visible=ride;
     bicycle.rotation.set(-Math.atan(slope),a,0,'YXZ');
     bicycle.position.set(x,y+.008,z);
@@ -200,8 +201,8 @@ function makeStreetScene(world,detail,hooks){
     let boom=first?0:p.boom;
     if(!first){
       for(let d=.28;d<boom;d+=.22){
-        const hit=world.contact(x-dx*d,z-dz*d,.17);
-        if(hit?.kind==='house'){boom=Math.max(.15,d-.3);break}
+        const hit=world.contact(x-dx*d,z-dz*d,.17,p.deck);
+        if(hit&&['house','pier','abutment'].includes(hit.kind)){boom=Math.max(.15,d-.3);break}
       }
     }
     if(!first&&boom<1.1){rider.visible=false;bicycle.visible=false}

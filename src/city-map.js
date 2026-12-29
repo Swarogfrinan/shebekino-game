@@ -53,8 +53,8 @@ function makeStreetMap(world,player,go,leave){
     if(!location)return;
     const {s}=location;
     const drive=world.lanePoint(s,location.t,1,player.ride);
-    if(drive)go(drive.x,drive.z,drive.a);
-    else go(location.x,location.z,Math.atan2(s.dx,s.dz));
+    if(drive)go(drive.x,drive.z,drive.a,drive.deck);
+    else go(location.x,location.z,Math.atan2(s.dx,s.dz),s.deck!=null);
   }
   function marker(g,x,z,a,mag){
     g.save();g.translate(x,z);g.rotate(-a);g.scale(mag,mag);
@@ -91,8 +91,10 @@ function makeStreetMap(world,player,go,leave){
       else poly(b.p);
     }
     const visible=[...roads].filter(s=>s.level<2||s.level===6||s.level<=3&&m>.23||m>1.3);
-    for(const outline of [true,false]){
-      for(const s of visible){
+    // Draw the edge of the upper road after both sides of the lower one.
+    const layers=[visible.filter(s=>s.deck==null),visible.filter(s=>s.deck!=null)];
+    for(const layer of layers)for(const outline of [true,false]){
+      for(const s of layer){
         const motorway=s.level===0,path=s.level>=4,track=s.level===6;
         if(outline&&path)continue;
         if(track)ctx.setLineDash([6/m,4/m]);
