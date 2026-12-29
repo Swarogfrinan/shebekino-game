@@ -12,7 +12,6 @@ function detailLeninaTrade({model,site,grades,stairs}){
   const laneDir=Math.atan2(7.4,-39.4),lane=site(-823.1,1441.1,laneDir);
   const shopBottom=lane.point(-3.06,5.69);
   model(1427478155,{trade:'lane',sill:shopBottom,floorHeight:3.26,color:'#e4dfd6',balcony:true,ends:true,balconyPaint:'#cbccc1',flatRoof:true});
-  model(201776861,{trade:'corner',color:'#e5e0d6',balcony:true,ends:true,balconyPaint:'#c7c7bf',flatRoof:true});
   // Ground follows the embankment, not the top of the parapet. Each flight
   // has a level apron at its head and a corresponding walkable profile.
   const ledge=point(534,-8.7);
@@ -117,7 +116,7 @@ function drawTradeFace(B,F,i,L,H,bottom,q,role){
       if(q)box(x,y+2.42,t+.45,4.32,.1,1.05,'#b3b6b1');
     }
   }
-  if(role==='lane'||role==='corner')return drawLaneCorner(B,F,i,L,H,bottom,q,role);
+  if(role==='lane')return drawLaneCorner(B,F,i,L,H,bottom,q,role);
   if(role==='electronics'){
     if(i===1||i===2||i===3||i===4)return true; // abuts the taller block
     box(0,bottom,.093,L,.36-bottom,.21,'#796963');
@@ -238,13 +237,26 @@ function drawTradeProp(B,F,o,q){
     return true;
   }
   if(o.kind!=='shopStairs')return false;
-  const {half,profile,counts,rails,stone}=o,iron='#dfdfd1';
+  const {half,profile,counts,rails,stone,open}=o,iron='#dfdfd1';
   for(let k=0;k<profile.length-1;k++){
     const [v,h]=profile[k],[V,H]=profile[k+1],n=counts[k],step=(V-v)/n;
     for(let j=0;j<n;j++){
       const y=h+(j+1)*(H-h)/n+.041;
-      box(0,y-1.58,v+(j+.5)*step,2*half,1.58,step+.009,j%2?'#b9b5b1':'#aca9a3');
+      const thick=open?.082:1.58;
+      box(0,y-thick,v+(j+.5)*step,2*half,thick,step+.009,open?'#52585d':j%2?'#b9b5b1':'#aca9a3');
       if(q)box(0,y-.06,v+j*step,2*half+.027,.061,.045,'#dad8cd');
+    }
+    if(o.track){
+      for(const x of [-.61,.61]){
+        const strip=(x,y,v,w)=>B.quad(p(x-w,h+y,v),p(x+w,h+y,v),p(x+w,H+y,V),p(x-w,H+y,V),'#c4bcb0');
+        strip(x,.192,v,.226);
+        for(const d of [-1,1])B.rod(p(x+d*.226,h+.192,v),p(x+d*.226,H+.192,V),.043,'#797875',4);
+      }
+    }
+    if(open)for(const side of [-1,1]){
+      const x=side*(half-.19);
+      B.rod(p(x,h-.039,v),p(x,H-.08,V),.094,'#54565a',4);
+      post(x,-.1,V,.063,.1+H,'#5b5e62');
     }
     if(stone)for(const d of [-1,1]){
       const x=d*(half+.18),w=.24;
@@ -268,18 +280,6 @@ function drawTradeProp(B,F,o,q){
 
 function drawLaneCorner(B,F,i,L,H,bottom,q,role){
   const {box,plane}=F,R=L*.5;
-  if(role==='corner'&&i===3){
-    // End of the shop strip facing Lenina. The residential floors continue.
-    const x=-R+5.88;
-    box(x,.09,.22,10.43,3.14,.54,'#efe9da');
-    plane(x,2.4,.51,10.41,.84,'white','ДЕТСКИЕ ЗАБАВЫ',1.14);
-    for(const n of [-1,0,1])plane(x+n*3.1,n?.74:.09,.54,n?2.24:1.75,n?1.54:2.24,'white',n?'window5':'door');
-    return false;
-  }
-  if(role==='corner'&&i===2){
-    for(let n=0;n<5;n++)plane(-R+1.23,1.31+n*3.06,.07,.87,1.37,'white','window1');
-    return true;
-  }
   if(role!=='lane'||i!==9)return false;
   const red='#a5624b';
   plane(0,bottom,.093,L,.86-bottom,'#834939');

@@ -202,7 +202,8 @@ function createStreetWorld(survey, detail) {
     }else solid(p,'house');
     const [x0,z0,x1,z1]=bounds(p),x=(x0+x1)/2,z=(z0+z1)/2;
     const seed=Math.abs(Math.round(x*397+z*787));
-    const h={id,key,number,levels,type,p,x,z,seed,passage,style:survey.styles?.[id]};
+    // The atlas and the facade use the same floor count on surveyed blocks.
+    const h={id,key,number,levels:detail.buildings?.get(id)?.floors||levels,type,p,x,z,seed,passage,style:survey.styles?.[id]};
     at(x,z).houses.push(h);
     if(id)towns.set(id,h);
     if(key&&number)addresses.push(h);
@@ -349,7 +350,31 @@ function createStreetWorld(survey, detail) {
     }
     return true;
   }
+  // Match the exact diagonal and vertex pitch of the rendered terrain.
+  // Sample the contact patches instead of levelling a car on its centre.
+  const meshStep=4;
+  function surface(x,z){
+    const l=Math.floor(x/meshStep)*meshStep,b=Math.floor(z/meshStep)*meshStep;
+    const r=l+meshStep,f=b+meshStep,u=(x-l)/meshStep,v=(z-b)/meshStep;
+    return u+v<=1?ground(l,b)*(1-u-v)+ground(r,b)*u+ground(l,f)*v:
+      ground(r,f)*(u+v-1)+ground(r,b)*(1-v)+ground(l,f)*(1-u);
+  }
+  function carPlane({x,z,a,w,l,shape}){
+    const c=Math.cos(a),s=Math.sin(a),truck=shape==='flatbed';
+    const van=shape==='van'||shape==='minibus'||shape==='boxVan';
+    const width=(shape==='boxVan'?.94:w*.5)-(truck?.15:van?.118:.094);
+    const rear=truck?-2.84:-l*.5+(van?1.13:.77),front=truck?2.55:l*.5-(van?.931:.77);
+    const support=(u,v)=>surface(x+c*u+s*v,z-s*u+c*v);
+    const rl=support(-width,rear),rr=support(width,rear);
+    const fl=support(-width,front),fr=support(width,front);
+    const across=(rr+fr-rl-fl)/(4*width),along=(fl+fr-rl-rr)/(2*(front-rear));
+    const dx=c*across+s*along,dz=c*along-s*across;
+    const y=(rl+rr)*.5-rear*along;
+    // Allow a few millimetres of tyre compression at the highest corner.
+    const warp=Math.abs(rr-rl-fr+fl)*.25;
+    return {dx,dz,y:y-Math.min(.034,warp)-(van?.01:truck?.009:.019),warp};
+  }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {tileSize,at,tile,ground,nearest,segments,placements:detail.props,addresses,byName,towns,points,prop,areaName,
+  return {tileSize,at,tile,ground,meshStep,surface,carPlane,nearest,segments,placements:detail.props,addresses,byName,towns,points,prop,areaName,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

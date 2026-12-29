@@ -416,6 +416,20 @@ known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_
 walkways = STRtree([way for way, row in zip(ways, roads) if row[2] in (4, 5)])
 # Include all playable road ends in the terrain grid and in map panning.
 west, north, east, south = town.union(unary_union(ways)).bounds
+# Assign local keys to the roofs for which we have a street-level view.
+# The keys stay attached to their own footprint even if the input rows are
+# reordered. An absent house must not shift all the following facades.
+fronts = [
+    (-101, -589, 1426, 1, 'shop'), (-102, -530, 1426, 3, 'school'),
+    (-201, -875.8, 1450.2, 1, 'shed'), (-202, -878.4, 1463, 1, 'auto'),
+    (-203, -881, 1474.4, 1, 'auto'), (-204, -883.6, 1485.8, 1, 'shed'),
+    (-205, -883.9, 1493.2, 1, 'auto'), (-206, -884.2, 1499.2, 1, 'shed'),
+    (-207, -884.6, 1505.8, 1, 'shed'), (-208, -887.6, 1516.5, 1, 'auto'),
+    (-209, -889.6, 1526.2, 1, 'shed'), (-210, -892.3, 1536.6, 1, 'auto'),
+    (-211, -896.6, 1552.0, 1, 'auto'), (-212, -900.5, 1574.8, 1, 'shop'),
+    (-213, -914.1, 1610.6, 1, 'auto')
+]
+front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
     for row in f:
         feature = json.loads(row)
@@ -451,12 +465,10 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
             if g.geom_type == 'Polygon' and g.area >= 16:
                 # The rectangular roof in the square is the stage, not a house.
                 role = 'stage' if g.contains(Point(-736, 976)) else 'shed' if garage else 'auto'
-                # Local negative keys identify two supplemental footprints at
-                # the T-junction. They are not current OSM way identifiers.
-                if g.contains(Point(-589, 1426)):
-                    record_block(-101, '', '', 1, 'shop', g)
-                elif g.contains(Point(-530, 1426)):
-                    record_block(-102, '', '', 3, 'school', g)
+                matches = front_index.query(g, predicate='contains')
+                if len(matches):
+                    key, _, _, count, typ = fronts[matches[0]]
+                    record_block(key, '', '', count, typ, g)
                 else:
                     record_block(0, '', '', 1 if garage else levels, role, g)
 

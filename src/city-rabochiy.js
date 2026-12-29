@@ -36,7 +36,7 @@ function detailRabochiy({model,site}){
   put('melonTent',622.66,-114.38,-A+.09);
   put('kvassTank',622.9,-119.29,-A+.09);
   car(625.51,-106.98,-A+.11,'#e1ded1','wagon');
-  poly('parking',[601.91,-164.6],[593.41,-248.43],[587.94,-245.72],[596.36,-166]);
+  poly('parking',[602.84,-164.6],[593.94,-248.43],[587.94,-245.72],[596.36,-166]);
   poly('parking',[605.78,-131.05],[603.28,-151.82],[598.04,-151.99],[599.94,-132.88]);
   // Small paving break between the supermarket and the second parking bay.
   for(const [d,c,t,turn=0] of [[134,'#c7c6ba','saloon'],[136.86,'#babfc5','saloon'],

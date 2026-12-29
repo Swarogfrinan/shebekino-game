@@ -205,7 +205,11 @@ function createStreetPalette(T){
     ['МИЧУРИНА','#f3f1e4','#303439'],['КВАС','#dfaa32','#b53e2b'],['20','#eeeade','#36352c'],
     ['ФЛОРА','#a8a9a9','#cb591f'],['ДИКСАЛ',null,'#cf201f'],['ДОМ ТОРГОВЛИ',null,'#bc2319'],
     ['БЫТОВАЯ ТЕХНИКА','#bb2922','white'],['И / Т','#bf211a','white'],['К О М П Ь Ю Т Е Р Ы','#ca2821','white'],
-    ['КЛЁВОЕ МЕСТО','#213555','white'],['АКВАМИР','#e2f1e7','#bc2920'],['ДЕТСКИЕ ЗАБАВЫ','#f9f4e3','#ed472e'],
+    ['КЛЁВОЕ МЕСТО','#213555','white'],['АКВАМИР','#e2f1e7','#bc2920'],['МЕДИЦИНСКИЕ АНАЛИЗЫ','#354878','white'],
+    ['БИОМЕД','#fbf7f2','#a52e32'],['ВОЯЖ','#a72629','white'],['ГАЛЕРЕЯ ПУТЕШЕСТВИЙ','#a72629','white'],
+    ['Аптека','#f2f2ef','#367153'],['АГЕНТСТВО НЕДВИЖИМОСТИ','#294685','#fffee8'],['ЮРИДИЧЕСКИЙ ЦЕНТР','#c7ccd2','#344c79'],
+    ['ПРОФЕССИОНАЛ','#e0e0da','#972725'],['РАСПРОДАЖА','#f3eee8','#318094'],['ТОВАРЫ ПО ОПТОВЫМ ЦЕНАМ','#203b32','white'],
+    ['Мир Пива','#e5bc44','#843a29'],['Камелия','#7e232a','#fff3e0'],['САЛОН ЦВЕТОВ','#882a28','white'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
   ];
   let count=0;
@@ -333,7 +337,22 @@ function createStreetMesh(T,palette,trees){
       rod(prev,q,r,color,3);prev=q;
     }
   }
-  return {quad,tri,frame,tree,rod,wire,finish};
+  // Rotate just this vehicle into the tangent plane. All the glazing, trim
+  // and body panels use the same rigid transform as the wheels.
+  function park(world,o,draw){
+    const start=vertices.length,base=world.ground(o.x,o.z);
+    draw();
+    const {dx,dz,y}=world.carPlane(o);
+    const c=1/Math.hypot(dx,1,dz),u=-dx*c,v=-dz*c;
+    for(let i=start;i<vertices.length;i+=3){
+      const X=vertices[i]-o.x,Y=vertices[i+1]-base,Z=vertices[i+2]-o.z;
+      const dip=X*u+Z*v,shift=Y-dip/(1+c);
+      vertices[i]+=shift*u;
+      vertices[i+1]=y+c*Y-dip;
+      vertices[i+2]+=shift*v;
+    }
+  }
+  return {quad,tri,frame,tree,rod,wire,finish,park};
 }
 
 function drawStreetBuilding(T,batch,world,h,model,quality){
@@ -496,6 +515,8 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.boulevard&&drawBoulevardFace(batch,F,i,L,height,bottom,quality,model))continue;
+    if(model.cottage&&drawLeninaCottage(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.lane&&drawRabochiyFace(batch,F,i,L,height,bottom,quality,model.lane))continue;
     if(model.trade&&drawTradeFace(batch,F,i,L,height,bottom,quality,model.trade))continue;
     if(model.churchFront&&drawChurchFront(batch,F,i,L,height,bottom,quality,model.churchFront))continue;
@@ -906,6 +927,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);

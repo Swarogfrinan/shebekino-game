@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -123,7 +123,15 @@ test('Парковки, аллея и лестница согласованы с
     if ((touch && !(p.fenceWidth && touch.kind==='rail')) || (road && road.dist < road.s.width/2+.1)) conflicts.push([p.kind,p.x,p.z]);
   }
   expect(conflicts).toEqual([]);
-  expect(props.filter(p => p.kind==='car').length).toBeGreaterThanOrEqual(157);
+  const cars=props.filter(p => p.kind==='car');
+  expect(cars.length).toBeGreaterThanOrEqual(177);
+  for(const car of cars){
+    const {dx,dz,y,warp}=w.carPlane(car);
+    expect(Number.isFinite(y+dx+dz)).toBe(true);
+    expect(warp).toBeLessThan(.05);
+  }
+  expect(w.survey.houses.filter(([id])=>id<=-201&&id>=-213)).toHaveLength(13);
+  expect(w.segments.some(s=>s.id===201776828 && s.level<=3)).toBe(true);
   expect(props.filter(p => p.kind==='honour')).toHaveLength(24);
   for (const [x,z] of [[-325.51,341.49],[-188.69,463.84],[-606.46,647.03]]) {
     expect(w.hit(x,z,.8466,true)).toBeNull();

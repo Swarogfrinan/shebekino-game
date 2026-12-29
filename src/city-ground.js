@@ -88,7 +88,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z<1338&&s.z>-120;
+      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<1610));
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
@@ -279,7 +279,7 @@ function createStreetGround(T,world,renderer,phone) {
     return texture;
   }
   function create(cell,quality){
-    const count=size/4;
+    const count=size/world.meshStep;
     const geo=new T.PlaneGeometry(size,size,count,count);
     geo.rotateX(-Math.PI/2);
     const p=geo.attributes.position;
@@ -315,7 +315,11 @@ function drawStreetKerbs(batch,world,cell,quality){
       const a=x-r.x,b=z-r.z,t=Math.min(r.d,Math.max(0,a*r.dx+b*r.dz));
       if((a-t*r.dx)**2+(b-t*r.dz)**2<radius*radius)return true;
     }
-    return terrains.some(o=>world.inPolygon(x,z,o.p));
+    // Some mapped aprons stop a few decimetres short of the survey edge.
+    // Test a point just inside the bay, too. Avoid a kerb across its mouth.
+    const sign=Math.sign((x-s.x)*s.dz-(z-s.z)*s.dx);
+    return terrains.some(o=>world.inPolygon(x,z,o.p)||
+      world.inPolygon(x+s.dz*sign*.61,z-s.dx*sign*.61,o.p));
   }
   for(const s of lanes){
     if(s.flags&1||s.level>=2||s.interchange)continue;

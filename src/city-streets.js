@@ -246,6 +246,7 @@ function shebekinoStreetDetails(){
   detailLeninaChurch({model,site,grades,stairs});
   detailLeninaTrade({model,site,grades,stairs});
   detailRabochiy({model,site,grades,stairs});
+  detailLeninaLesnaya({model,site,grades,stairs});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(

@@ -24,6 +24,7 @@ function createStreetMode(hooks){
     rideButton.setAttribute('aria-pressed',String(p.ride));
     document.body.classList.toggle('streetsRiding',p.ride);
   }
+  let coldExit=false,leaving=false;
   function begin(){
     if(active)return;
     if(!world){
@@ -32,6 +33,7 @@ function createStreetMode(hooks){
       scene=makeStreetScene(world,detail,hooks);
       atlas=makeStreetMap(world,player,go,toggleMap);
     }
+    coldExit=!document.documentElement.classList.contains('gameReady');
     active=true;
     if(dialog.open)dialog.close();
     reset();hooks.onEnter();
@@ -40,13 +42,24 @@ function createStreetMode(hooks){
     hud.hidden=false;updateButtons();focus();
   }
   function end(){
-    if(!active)return;
-    active=false;reset();atlas.close();scene.release();hud.hidden=true;
+    if(!active||leaving)return;
+    reset();atlas.close();
+    if(!coldExit){finishExit();return}
+    // A direct #city visit defers the first render of the quest until now.
+    // Present a frame with the status before compiling the other scene.
+    leaving=true;
+    hint.textContent='Загружаем квесты…';
+    hud.classList.add('leaving');
+    requestAnimationFrame(()=>requestAnimationFrame(finishExit));
+  }
+  function finishExit(){
+    active=false;leaving=false;reset();scene.release();hud.hidden=true;
+    hud.classList.remove('leaving');hint.textContent='';noticeUntil=0;
     document.body.classList.remove('streets','streetsRiding');
     hooks.onExit();focus();
   }
   function toggleMap(){
-    if(!active)return;
+    if(!active||leaving)return;
     reset();
     if(atlas.active){atlas.close();focus()}else atlas.open();
   }
@@ -74,7 +87,7 @@ function createStreetMode(hooks){
   function go(x,z,a,deck=world.nearest(x,z)?.s.deck!=null,pitch=.055){
     const pos=openSpot(x,z,a,player.ride,deck);
     if(!pos){get('atlasHelp').textContent='Здесь тесно. Выбери соседнюю улицу.';return false}
-    reset();Object.assign(player,pos,{look:a,pitch:player.first?pitch:.21});atlas.close();focus();
+    reset();scene.invalidate();Object.assign(player,pos,{look:a,pitch:player.first?pitch:.21});atlas.close();focus();
     return true;
   }
   function move(dt){
@@ -134,7 +147,7 @@ function createStreetMode(hooks){
     atlas.drawMini();
   }
   function frame(now){
-    if(!active||atlas.active)return;
+    if(!active||leaving||atlas.active)return;
     const dt=last?clamp((now-last)/1000,0,.1):0;last=now;
     move(dt);scene.render(player,dt,changed);
     if(changed||noticeUntil&&now>noticeUntil){
@@ -144,6 +157,7 @@ function createStreetMode(hooks){
   }
   const motion=/^(Arrow(Up|Down|Left|Right)|Key[WASDQX]|Shift(Left|Right))$/;
   function key(e){
+    if(leaving){e.stopImmediatePropagation();return}
     if(!active||e.ctrlKey||e.altKey||e.metaKey)return;
     const down=e.type==='keydown';
     if(atlas.active&&e.code!=='Escape'&&(e.target===get('streetQuery')||e.code!=='KeyM')){
