@@ -75,12 +75,22 @@ def compact(p, digits=1):
 town = unary_union(list(regions(next(o for o in read('town') if o['type'] == 'relation'))))
 assert 15e6 < town.area < 80e6, town.area
 extent = town.buffer(90)
-bounds = box(*town.buffer(150).bounds)
+# Named streets in the southwest are reached from a loop which briefly
+# leaves the municipality. Keep its connecting roads, not a fictional chord
+# across the fields. Other short connectors lie on or just outside the border.
+connectors = {1046464190, 1004292885, 1004292886, 618716137, 992910162, 336665653}
+unclipped = {463657306, 1004292894, 1046464190, 1004292885, 1004292886,
+             618716137, 992910162, 242971639, 940944330}
+bounds = box(*town.buffer(600).bounds)
 roads, marks, plots, blocks, names = [], [], [], [], ['']
 ways = []
 road_surfaces = []
 building_shapes = []
 water = []
+courts = []
+passages = []
+passage_walls = {}
+styles = {}
 WIDTH = {'primary': 8, 'secondary': 8.4, 'tertiary': 7.3, 'tertiary_link': 4.7,
          'residential': 5.8, 'unclassified': 5.4, 'living_street': 4.5, 'service': 3.8,
          'track': 3, 'footway': 1.8, 'path': 1.3, 'steps': 1.8,
@@ -131,7 +141,10 @@ for e in read('land'):
 
 # The road graph retains each shared OSM vertex. Never simplify by fitting
 # individual streets independently, which would detach minor junctions.
-for e in read('streets'):
+street_items = read('streets')
+extra_ids = connectors - {item['id'] for item in street_items if item['type'] == 'way'}
+street_items.extend(e for e in read('links') if e['id'] in extra_ids)
+for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
     name = tags.get('name', '')
@@ -159,17 +172,77 @@ for e in read('streets'):
         level = 5 if level >= 4 else 3
     if kind == 'path' and tags.get('surface') in ('asphalt', 'paving_stones'):
         level = 4
-    for part in split(path.intersection(extent) if not extent.covers(path) else path):
+    if e['id'] == 44948980:
+        # Keep the south-eastern bypass up to its junction with the track.
+        # The municipal line temporarily runs parallel to the carriageway.
+        junction = next(way for way in street_items if way['id'] == 940944330)
+        pivot = e['nodes'].index(junction['nodes'][0])
+        end = next(i for i, p in enumerate(path.coords) if i > pivot and extent.covers(Point(p)))
+        extra = LineString(list(path.coords)[pivot:end + 1])
+        edge = extent.union(extra.buffer(1))
+    else:
+        edge = extent
+    pieces = path if e['id'] in unclipped or edge.covers(path) else path.intersection(edge)
+    for part in split(pieces):
         if part.geom_type != 'LineString':
             continue
         pts = compact(part.coords, 2)
         if len(pts) < 4:
             continue
-        flags = int('bridge' in tags) + 2 * int(tags.get('oneway') == 'yes')
+        flags = int(tags.get('bridge', 'no') != 'no') + 2 * int(tags.get('oneway') == 'yes')
+        if tags.get('tunnel') == 'building_passage':
+            flags |= 4
+            passages.append((e['id'], part, width))
+        if tags.get('surface') == 'paving_stones':
+            flags |= 8
+        if tags.get('highway') == 'steps':
+            flags |= 16
         roads.append([e['id'], label(name), level, width, flags, pts])
         ways.append(part)
         if level < 4 or level == 6:
             road_surfaces.append(part.buffer(width * .46, cap_style='flat'))
+
+# A through-driveway is open at street height, while the upper floors and
+# the roof cross the road. Cut only the ground-storey collision footprint.
+def undercroft(shape):
+    for key, lane, width in passages:
+        if lane.intersection(shape).length < lane.length * .6:
+            continue
+        a, b = np.asarray(lane.coords)[[0, -1]]
+        u = (b - a) / np.linalg.norm(b - a)
+        v = np.array([-u[1], u[0]])
+        # The second building encloses a yard. The automatic satellite
+        # footprint merged the yard and its two flanking wings into one.
+        # Estimate its void from the driveway endpoint and the wing depths.
+        if key == 1549077488:
+            yard = Polygon([a + u * x + v * y for x, y in (
+                (-14, -11), (.2, -11), (.2, 9.5), (-14, 9.5))])
+            if shape.contains(yard):
+                shape = shape.difference(yard)
+        cut = LineString([a - u * 2.8, b + u * 2.8]).buffer(width / 2 + .12, cap_style='flat')
+        parts = list(split(shape.difference(cut)))
+        if any(g.interiors for g in parts):
+            raise ValueError(f'Passage did not open the ground floor at {key}')
+        passage_walls[key] = dict(
+            walls=[compact(list(g.exterior.coords)[:-1]) for g in parts],
+            holes=[compact(list(g.coords)[:-1]) for g in shape.interiors])
+        return key
+    return 0
+
+
+def record_block(key, street, number, levels, typ, shape, style=None):
+    outline = compact(list(shape.exterior.coords)[:-1])
+    if len(outline) < 6:
+        return
+    gate = undercroft(shape)
+    row = [key, label(street), number, levels, typ, outline]
+    if gate:
+        row[3] = levels or 3
+        row.append(gate)
+    blocks.append(row)
+    if style:
+        styles[key] = style
+
 
 # Keep surveyed outlines first, use satellite footprints only for unmapped buildings.
 historical = {e['id']: e for e in read('core2018')}
@@ -188,8 +261,17 @@ for e in [historical[60236649], school_wing, *read('buildings')]:
     for shape in regions(e):
         if shape.area < 6:
             continue
+        if e['id'] == 326184735:
+            # One area tag covers the whole garage cooperative, including
+            # 150 m of Berezina St. Use individual rows from satellite outlines.
+            courts.append(shape)
+            add_area(shape, 'parking')
+            continue
         n = tags.get('addr:housenumber', '')
         street = tags.get('addr:street', '')
+        if e['id'] == 60236648:
+            # Community centre on the corner, postal address per Bel.CultReg.
+            street = 'Московская улица'
         levels = float(tags.get('building:levels', '0'))
         cat = tags['building']
         typ = ('flat' if cat in ('apartments', 'residential') else
@@ -197,15 +279,17 @@ for e in [historical[60236649], school_wing, *read('buildings')]:
                'shed' if cat in ('shed', 'garage', 'garages', 'service') else
                'hall' if cat in ('industrial', 'manufacture', 'storage_tank') else
                'shop' if cat in ('retail', 'commercial', 'supermarket', 'store') else 'other')
-        outline = compact(list(shape.exterior.coords)[:-1])
-        if len(outline) < 6:
-            continue
-        blocks.append([e['id'], label(street), n, int(round(levels)), typ, outline])
+        style = {key: tags[tag] for tag, key in (
+            ('building:colour', 'color'), ('roof:colour', 'roof'),
+            ('roof:shape', 'shape'), ('building:material', 'fabric')) if tags.get(tag)}
+        record_block(e['id'], street, n, int(round(levels)), typ, shape, style)
         building_shapes.append(shape)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
-west, north, east, south = town.bounds
+walkways = STRtree([way for way, row in zip(ways, roads) if row[2] in (4, 5)])
+# Include all playable road ends in the terrain grid and in map panning.
+west, north, east, south = town.union(unary_union(ways)).bounds
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
     for row in f:
         feature = json.loads(row)
@@ -216,15 +300,25 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
         shape = Polygon([xy(*p[:2]) for p in coords]).buffer(0)
         if shape.geom_type != 'Polygon' or shape.area < 16 or not town.covers(shape.centroid):
             continue
-        if any(len(index.query(shape, predicate='intersects'))
-               for index in (known_index, hydro, streets_index)):
+        if any(len(index.query(shape, predicate='intersects')) for index in (known_index, hydro)):
             continue
-        outline = compact(list(shape.simplify(.35).exterior.coords)[:-1])
-        if len(outline) < 6:
+        if any(shape.intersection(walkways.geometries[j]).length > 1
+               for j in walkways.query(shape, predicate='intersects')):
+            continue
+        garage = any(g.covers(shape.centroid) for g in courts)
+        passage = any(line.intersection(shape).length > line.length * .6 for _, line, _ in passages)
+        if not passage and not garage and len(streets_index.query(shape, predicate='intersects')):
             continue
         measured = feature['properties'].get('height') or -1
         levels = max(0, min(12, round(measured / 3.15)))
-        blocks.append([0, 0, '', levels, 'auto', outline])
+        shape = shape.simplify(.35)
+        if garage:
+            # The near kerb is a little further out than the raster road centre line.
+            for j in streets_index.query(shape, predicate='dwithin', distance=1.6):
+                shape = shape.difference(streets_index.geometries[j].buffer(1.6))
+        for g in split(shape):
+            if g.geom_type == 'Polygon' and g.area >= 16:
+                record_block(0, '', '', 1 if garage else levels, 'shed' if garage else 'auto', g)
 
 # Resample the one arcsecond Skadi tile on the metric game grid. Smoothing
 # suppresses tree tops and isolated roof spikes in the original radar DEM.
@@ -250,8 +344,9 @@ def elevation():
                 samples=np.rint((heights - 100) * 10).astype(int).ravel().tolist())
 
 
-data = dict(names=names, limits=list(map(round, town.bounds)), roads=roads,
-            areas=plots, marks=marks, houses=blocks, elevation=elevation())
+data = dict(names=names, limits=list(map(round, (west, north, east, south))), roads=roads,
+            areas=plots, marks=marks, houses=blocks, passages=passage_walls,
+            styles=styles, elevation=elevation())
 out = ROOT / 'src' / 'city-data.js'
 with out.open('w', encoding='utf8', newline='\n') as f:
     f.write('// Metric city. OSM contributors (ODbL), Microsoft (CDLA Permissive 2.0), Mapzen. See ASSETS.md.\n')

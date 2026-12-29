@@ -5,14 +5,33 @@ function makeStreetScene(world,detail,hooks){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.05,480);
   scene.fog=new T.Fog(0xc5c9c4,phone?85:121,phone?226:315);
   const clouds=sky.clone();clouds.material=sky.material.clone();
-  clouds.material.uniforms.weatherCloud.value=.78;
+  clouds.material.uniforms.weatherCloud.value=1;
   clouds.material.uniforms.evening.value=0;
   clouds.material.uniforms.goldenHour.value=0;
-  clouds.material.uniforms.weatherMist.value=0;
+  clouds.material.uniforms.weatherMist.value=.26;
   clouds.material.uniforms.reliefMap.value=sky.material.uniforms.reliefMap.value;
-  scene.add(clouds,new T.HemisphereLight(0xfffcf4,0xa2a093,2.1));
-  const sun=new T.DirectionalLight(0xffeed9,1.48);
-  sun.position.set(-5.4,8.5,4.2);scene.add(sun);
+  scene.add(clouds,new T.HemisphereLight(0xf7faff,0xd3cfc1,2.36));
+  const sun=new T.DirectionalLight(0xffeed9,1.26);
+  const reach=phone?34:66,shadowSize=phone?768:2048;
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(shadowSize,shadowSize);
+  Object.assign(sun.shadow.camera,{left:-reach,right:reach,bottom:-reach,top:reach,near:1,far:215});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias=.035;sun.shadow.bias=-.00014;
+  scene.add(sun,sun.target);
+  let shadowX=Infinity,shadowZ=Infinity,invalidShadows=false;
+  // Only the static architecture and planting cast full shadows. Snap the
+  // light in blocks, so a moving camera does not trigger an extra pass.
+  function streetShadows(x,z){
+    if(invalidShadows&&!queue.length||Math.hypot(x-shadowX,z-shadowZ)>reach*.26){
+      shadowX=x;shadowZ=z;
+      const y=world.ground(x,z);
+      sun.position.set(x-48,y+86,z+35);sun.target.position.set(x,y,z);
+      sun.target.updateMatrixWorld();
+      renderer.shadowMap.needsUpdate=true;
+      invalidShadows=!!queue.length;
+    }
+  }
   const palette=createStreetPalette(T);
   const trees=parkTrees.map(([aspect,m])=>{
     const tint=m.clone();tint.vertexColors=true;
@@ -41,7 +60,11 @@ function makeStreetScene(world,detail,hooks){
       for(let d=(gap-(s.atStart%gap))%gap;d<s.d;d+=gap){
         const x=s.x+d*s.dx,z=s.z+d*s.dz;
         const seed=Math.abs(Math.floor(x*43+z*79));
-        const historic=x>-180&&x<34&&z>-30&&z<136;
+        // In the surveyed blocks the rows, openings and setbacks are explicit.
+        const historic=x>-180&&x<34&&z>-30&&z<136||
+          (s.name==='улица Ленина'&&x>=34&&x<278)||
+          s.name==='улица Карла Маркса'&&z<7||
+          s.name==='Московская улица'&&z>-127&&z<-31;
         for(const side of [-1,1]){
           const lamp=(Math.round((s.atStart+d)/gap)%4===0&&side===1);
           if(historic||(!lamp&&(seed+side)%5===0))continue;
@@ -62,7 +85,10 @@ function makeStreetScene(world,detail,hooks){
     const old=cache.get(cell.id);
     plant(cell);
     const batch=createStreetMesh(T,palette,trees);
-    for(const h of cell.houses)drawStreetBuilding(T,batch,world,h,detail.buildings.get(h.id)||{},quality);
+    for(const h of cell.houses){
+      const specific=detail.buildings.get(h.id);
+      drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
+    }
     for(const prop of cell.props){
       if(!quality&&!['tree','fir','car','stop','kiosk'].includes(prop.kind))continue;
       drawStreetProp(batch,world,prop,quality);
@@ -71,8 +97,8 @@ function makeStreetScene(world,detail,hooks){
       if(mark.kind!=='crossing'||!quality)continue;
       const {x,z,s}=mark.road;
       for(const side of [-1,1]){
-        const d=side*(s.width*.5+.7);
-        drawStreetProp(batch,world,{kind:'cross',x:x+s.dz*d+s.dx*side*1.6,z:z-s.dx*d+s.dz*side*1.6,
+        const d=side*(s.width*.5+.86);
+        drawStreetProp(batch,world,{kind:'cross',x:x+s.dz*d+s.dx*side*2.52,z:z-s.dx*d+s.dz*side*2.52,
           a:Math.atan2(s.dx*side,s.dz*side)},quality);
       }
     }
@@ -84,7 +110,15 @@ function makeStreetScene(world,detail,hooks){
         drawStreetProp(batch,world,{kind:'rail',x:s.x+d*s.dx+u*s.dz,z:s.z+d*s.dz-u*s.dx,a,step:s.d/n},quality);
       }
     }
+    drawStreetKerbs(batch,world,cell,quality);
     const group=batch.finish(),land=ground.create(cell,quality);
+    if(quality>0){
+      group.traverse(mesh=>{
+        if(!mesh.geometry)return;
+        mesh.castShadow=true;mesh.receiveShadow=mesh.material===palette.material;
+      });
+      invalidShadows=true;
+    }
     group.add(land);scene.add(group);
     if(old)unload(old);
     cache.set(cell.id,{cell,group,land,quality});
@@ -128,6 +162,7 @@ function makeStreetScene(world,detail,hooks){
   const dwarf=copy(hero),motor=copy(bike.root),rider=dwarf.root,bicycle=motor.root;
   const scale=1.88/(1.747-.016);
   rider.scale.setScalar(scale);bicycle.scale.set(-1,1,1);
+  for(const rig of [rider,bicycle])rig.traverse(o=>{o.castShadow=false});
   dwarf.get(sword).visible=false;
   motor.get(bike.lamp).intensity=0;motor.get(bike.lens).visible=false;
   scene.add(rider,bicycle);
@@ -180,12 +215,12 @@ function makeStreetScene(world,detail,hooks){
     const uniform=clouds.material.uniforms.reliefReady;
     if(uniform.value!==sky.material.uniforms.reliefReady.value){uniform.value=sky.material.uniforms.reliefReady.value;pending=true}
     if(!changed&&!pending)return;
-    pending=false;pose(p,dt);
+    pending=false;pose(p,dt);streetShadows(p.x,p.z);
     renderer.render(scene,camera);
   }
   function release(){
     for(const item of cache.values())unload(item);
-    queue=[];previous='';pending=true;
+    queue=[];previous='';pending=true;shadowX=Infinity;
   }
   return {render,release,scene,camera,cache,rider,bicycle,get ready(){return !queue.length}};
 }

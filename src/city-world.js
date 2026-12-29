@@ -82,10 +82,14 @@ function createStreetWorld(survey, detail) {
     }
     return best;
   }
-  for(const [id,key,number,levels,type,p] of houses){
-    const {x0,z0,x1,z1}=solid(p,'house'),x=(x0+x1)/2,z=(z0+z1)/2;
+  for(const [id,key,number,levels,type,p,gate] of houses){
+    const passage=gate?survey.passages[gate]:null;
+    if(passage){
+      for(const wing of passage.walls)solid(wing,'house');
+    }else solid(p,'house');
+    const [x0,z0,x1,z1]=bounds(p),x=(x0+x1)/2,z=(z0+z1)/2;
     const seed=Math.abs(Math.round(x*397+z*787));
-    const h={id,key,number,levels,type,p,x,z,seed};
+    const h={id,key,number,levels,type,p,x,z,seed,passage,style:survey.styles?.[id]};
     at(x,z).houses.push(h);
     if(id)towns.set(id,h);
     if(key&&number)addresses.push(h);
@@ -114,8 +118,13 @@ function createStreetWorld(survey, detail) {
     for(const o of cell.solids){
       if(x+r<o.x0||x-r>o.x1||z+r<o.z0||z-r>o.z1)continue;
       if(o.kind==='water'){
-        const deck=nearest(x,z,cell.roads,s=>s.level!==6);
-        if(deck&&deck.dist<deck.s.width*.5)continue;
+        // At a junction the nearest centreline may be a narrow footbridge.
+        // Test the union of the road surfaces, including their end caps.
+        if(cell.roads.some(s=>{
+          if(s.level===6)return false;
+          const t=clamp((x-s.x)*s.dx+(z-s.z)*s.dz,0,s.d);
+          return (x-s.x-s.dx*t)**2+(z-s.z-s.dz*t)**2<(s.width*.5)**2;
+        }))continue;
       }
       const p=o.p;
       for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
@@ -129,15 +138,34 @@ function createStreetWorld(survey, detail) {
       }
       if(inPolygon(x,z,p))return {nx:0,nz:0,kind:o.kind};
     }
-    if(x<limits[0]-75||x>limits[2]+75||z<limits[1]-75||z>limits[3]+75)return {nx:0,nz:0,kind:'edge'};
+    // The generated roads extend 90 m past the boundary. Keep their endpoints
+    // and one full vehicle length open, even when approaching in reverse.
+    if(x<limits[0]-100||x>limits[2]+100||z<limits[1]-100||z>limits[3]+100)return {nx:0,nz:0,kind:'edge'};
     return null;
   }
-  function hit(x,z,a,ride){
-    if(!ride)return contact(x,z,.24);
+  function hit(x,z,a,ride,margin=0){
+    if(!ride)return contact(x,z,.24+margin);
     const u=Math.sin(a),v=Math.cos(a);
     for(const [w,l,r] of bikeHull){
-      const c=contact(x-v*w+u*l,z+u*w+v*l,r);
+      const c=contact(x-v*w+u*l,z+u*w+v*l,r+margin);
       if(c)return c;
+    }
+    return null;
+  }
+  // A motorcycle's reference point lies between its wheels. A sidecar is on
+  // its right. At tight entrances, allow both wheels to use the available
+  // carriageway instead of insisting that the bike stay on the centre line.
+  function lanePoint(s,t,direction=1,ride=true){
+    const a=Math.atan2(s.dx*direction,s.dz*direction),cx=s.x+s.dx*t,cz=s.z+s.dz*t;
+    const min=(ride?1.31:.24)-s.width/2,max=s.width/2-(ride?.42:.24);
+    const mid=ride?.445:0;
+    // Prefer a small steering margin, then try the physical hull at very
+    // tight doorways. This margin is not used for player collisions.
+    for(const margin of [.17,0])for(let i=0;i<1+Math.ceil((max-min)/.11);i++){
+      const lateral=mid+(i%2?1:-1)*Math.ceil(i*.5)*.11;
+      if(lateral<min||lateral>max)continue;
+      const x=cx+s.dz*direction*lateral,z=cz-s.dx*direction*lateral;
+      if(!hit(x,z,a,ride,margin))return {x,z,a,lateral};
     }
     return null;
   }
@@ -157,6 +185,7 @@ function createStreetWorld(survey, detail) {
     }
     return true;
   }
-  return {tileSize,at,tile,ground,nearest,segments,addresses,byName,towns,points,prop,
-          inPolygon,solid,contact,hit,advance,survey};
+  function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
+  return {tileSize,at,tile,ground,nearest,segments,addresses,byName,towns,points,prop,areaName,
+          inPolygon,solid,contact,hit,advance,lanePoint,survey};
 }

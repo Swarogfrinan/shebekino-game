@@ -6,7 +6,7 @@
 function createStreetGround(T,world,renderer,phone) {
   const size=world.tileSize;
   const colors={water:'#719596',wood:'#677849',green:'#809356',pitch:'#98a566',
-    parking:'#797674',square:'#c1ac96',pavers:'#ada69a',sand:'#c4b48d'};
+    parking:'#797674',square:'#c1ac96',flowers:'#705239',pavers:'#ada69a',sand:'#c4b48d'};
   const grain=document.createElement('canvas');
   grain.width=grain.height=256;
   const noise=grain.getContext('2d'),img=noise.createImageData(256,256);
@@ -17,6 +17,36 @@ function createStreetGround(T,world,renderer,phone) {
     img.data.set([c,c,c,rand()*22],i);
   }
   noise.putImageData(img,0,0);
+  // A second, seamless scale of detail belongs to the terrain, not to the
+  // 96 m road tiles. Re-use one small texture across all quality levels.
+  const aggregate=document.createElement('canvas');
+  aggregate.width=aggregate.height=512;
+  const mix=aggregate.getContext('2d'),samples=mix.createImageData(512,512);
+  for(let i=0;i<samples.data.length;i+=4){
+    const c=48+rand()*152+rand()*13;
+    samples.data.set([c,c,c,255],i);
+  }
+  mix.putImageData(samples,0,0);
+  for(let i=0;i<480;i++){
+    const x=rand()*512,y=rand()*512,r=.55+rand()*1.25;
+    mix.fillStyle=i%2?'#ffffff56':'#10101063';
+    mix.beginPath();mix.ellipse(x,y,r,r*.75,rand()*3,0,2*Math.PI);mix.fill();
+  }
+  const scatter=new T.CanvasTexture(aggregate);
+  scatter.wrapS=scatter.wrapT=T.RepeatWrapping;
+  scatter.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  function groundDetail(shader){
+    shader.uniforms.streetAggregate={value:scatter};
+    shader.vertexShader='varying vec2 streetXZ;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n streetXZ=position.xz;');
+    shader.fragmentShader='uniform sampler2D streetAggregate; varying vec2 streetXZ;\n'+
+      shader.fragmentShader.replace('#include <map_fragment>',[
+        '#include <map_fragment>',
+        'float fine = texture2D(streetAggregate, streetXZ * .139).r - .50;',
+        'float coarse = texture2D(streetAggregate, streetXZ.yx * .037).g - .50;',
+        'diffuseColor.rgb *= 1.0 + fine * .87 + coarse * .24;'
+      ].join('\n'));
+  }
   function paint(cell,quality) {
     const {x,z,areas,roads,marks}=cell;
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
@@ -24,7 +54,7 @@ function createStreetGround(T,world,renderer,phone) {
     const res=canvas.width=canvas.height=size*px+2*gutter;
     const ctx=canvas.getContext('2d',{alpha:false});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
-    ctx.fillStyle='#889756';ctx.fillRect(x-4,z-4,size+8,size+8);
+    ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
     function line(u,v,U,V,w,color){
       ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(U,V);
@@ -46,7 +76,7 @@ function createStreetGround(T,world,renderer,phone) {
       line(s.x+u,s.z+v,s.X+u,s.Z+v,w,c);
       line(s.x-u,s.z-v,s.X-u,s.Z-v,w,c);
     }
-    for(const o of areas)if(!['parking','square','pavers','water'].includes(o.kind))drawArea(o);
+    for(const o of areas)if(!['parking','square','pavers','water','puddle','flowers'].includes(o.kind))drawArea(o);
     // Mottled grass using the same deterministic world patch on every visit.
     if(quality){
       let r=cell.id;
@@ -59,8 +89,9 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<2&&s.name){
       const center=s.id===201483133&&s.z<430&&s.z>-120;
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(!center||s.z>135||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
-      if(s.name==='улица Богдана Хмельницкого')edgeLines(s,6.65,2.4,'#aea69b');
+      if(s.name==='улица Богдана Хмельницкого'){
+        if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
+      }else if(!center||s.z>135||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
     }
     for(const o of areas)if(o.kind==='square'||o.kind==='pavers'){
       drawArea(o);
@@ -76,6 +107,21 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level===4||s.level===5)patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
+    for(const o of areas)if(o.kind==='flowers'){
+      drawArea(o,.24);
+      if(quality===2){
+        ctx.save();ctx.clip();
+        const {p}=o;
+        const u=(p[2]-p[0]),v=(p[3]-p[1]),a=p[6]-p[0],b=p[7]-p[1];
+        const n=Math.hypot(u,v)*Math.hypot(a,b)*12;
+        for(let i=1;i<n;i++){
+          const l=(i*.4179)%1,r=(i*.29664)%1;
+          ctx.fillStyle=['#687636','#929343','#864432','#c69235','#a64f33','#606d33'][i%6];
+          ctx.fillRect(p[0]+l*u+r*a,p[1]+l*v+r*b,.25,.25);
+        }
+        ctx.restore();
+      }
+    }
     for(const o of areas)if(o.kind==='water')drawArea(o);
     for(const s of roads)if(s.level===6){
       patch(s,.7,'#716558');
@@ -93,6 +139,15 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const o of areas)if(o.kind==='parking')drawArea(o,.26);
+    for(const o of areas)if(o.kind==='puddle'){
+      const [x,z,u,v,, ,a,b]=o.p;
+      for(let j=0;j<14;j++){
+        const l=.47+.33*Math.sin(j*87.51),t=.5+.3*Math.cos(j*2.7);
+        ctx.beginPath();
+        ctx.ellipse(x+(u-x)*l+(a-x)*t,z+(v-z)*l+(b-z)*t,.69,.36,.63,0,2*Math.PI);
+        ctx.fillStyle=j%4?'#494343':'#665e57';ctx.fill();
+      }
+    }
     for(const s of roads)if(s.level===2)patch(s,0,'#817e79');
     for(const s of roads)if(s.level<2){
       patch(s,0,'#575656');patch(s,-.46,s.level===0?'#696868':'#777473');
@@ -107,6 +162,38 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.globalAlpha=1;
       }
     }
+    if(quality>0){
+      // Seams, small asphalt repairs and the dark gutter below each kerb.
+      ctx.lineCap='butt';
+      for(const s of roads){
+        if(s.level>1)continue;
+        const seed=(s.id%349)*.139+s.x*.342;
+        const n=Math.floor(s.d/9)+1;
+        for(let i=0;i<n;i++){
+          const a=((i+.3)/n)*s.d;
+          let state=Math.abs(Math.floor(seed*367+i*73));
+          const value=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+          const b=(value()-.5)*(s.width-2.1);
+          const u=s.x+s.dx*a+s.dz*b,v=s.z+s.dz*a-s.dx*b;
+          ctx.save();ctx.translate(u,v);ctx.rotate(Math.atan2(s.dz,s.dx)+value()*.3-.15);
+          if(state%5===0){
+            ctx.fillStyle='#4b433c4d';ctx.fillRect(-.85,-.41,1.52+value()*.67,.65+value()*.37);
+          }
+          let k=-.65,l=0;
+          for(let j=0;j<12;j++){
+            const t=k+.08+value()*.19,r=l+value()*.19-.095;
+            line(k,l,t,r,.03+value()*.028,'#342B2a70');k=t;l=r;
+          }
+          if(state%7===0){
+            ctx.beginPath();ctx.arc(0,0,.33,0,Math.PI*2);ctx.fillStyle='#484340';ctx.fill();
+            ctx.lineWidth=.039;ctx.strokeStyle='#87827b';ctx.stroke();
+            for(let j=-2;j<=2;j++)line(-.175,.07*j,.175,.07*j,.031,'#918372');
+          }
+          ctx.restore();
+        }
+      }
+      ctx.lineCap='round';
+    }
     for(const s of roads)if(s.level===0&&s.width>6&&!s.name.includes('Хмельницкого')){
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
@@ -116,6 +203,16 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.setLineDash([3.8,6]);edgeLines(s,s.width/4,.12,'#ccc9b8');
       }
       ctx.setLineDash([]);ctx.lineDashOffset=0;
+    }
+    for(const s of roads)if(s.level===0&&s.width>6){
+      // Terminate paint before entering a crossing street.
+      for(const [x,z] of [[s.x,s.z],[s.X,s.Z]]){
+        const roads=world.points.get(x+','+z);
+        if(!roads?.some(t=>t.level<2&&t.key!==s.key))continue;
+        const radius=Math.min(2.6,s.width*.42);
+        ctx.beginPath();ctx.arc(x,z,radius,0,Math.PI*2);
+        ctx.fillStyle='#686767';ctx.fill();
+      }
     }
     for(const {kind,road} of marks)if(kind==='crossing'){
       const {x,z,s}=road;
@@ -128,9 +225,8 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.restore();
     }
-    // Painted ambient shadows keep doors, the tree line and parked vehicles grounded.
     for(const o of cell.solids){
-      if(o.kind==='water')continue;
+      if(o.kind!=='house'&&o.kind!=='car')continue;
       poly(o.p);ctx.fillStyle='#47463e';ctx.fill();
       for(const w of (o.kind==='car'?[.75,.41,.19]:[3.4,1.45,.54])){
         ctx.lineWidth=w;ctx.strokeStyle='#1f181728';ctx.stroke();
@@ -159,10 +255,62 @@ function createStreetGround(T,world,renderer,phone) {
       const x=cell.x+size/2+p.getX(i),z=cell.z+size/2+p.getZ(i);
       p.setXYZ(i,x,world.ground(x,z),z);
     }
-    const material=new T.MeshBasicMaterial({map:paint(cell,quality)});
+    geo.computeVertexNormals();
+    const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
+    if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);
+    mesh.receiveShadow=quality>0;
     mesh.name='Поверхность городского квартала';
     return mesh;
   }
   return {create,paint};
+}
+
+// Short bevelled kerbs stop at the union of driveways, parking pockets and
+// adjoining lanes. Derive their elevations from both ends of each unit so
+// sloping streets do not produce floating or stair-stepped kerbs.
+function drawStreetKerbs(batch,world,cell,quality){
+  if(quality<1)return;
+  const {roads,areas}=cell,terrains=areas.filter(o=>o.kind==='parking');
+  const lanes=roads.filter(s=>s.level<=3);
+  const x0=cell.x,z0=cell.z,x1=x0+world.tileSize,z1=z0+world.tileSize;
+  function blocked(x,z,s){
+    for(const r of lanes){
+      if(r===s)continue;
+      const radius=.055+r.width/2;
+      if(Math.min(r.x,r.X)>x+radius||Math.max(r.x,r.X)<x-radius||
+         Math.min(r.z,r.Z)>z+radius||Math.max(r.z,r.Z)<z-radius)continue;
+      const a=x-r.x,b=z-r.z,t=Math.min(r.d,Math.max(0,a*r.dx+b*r.dz));
+      if((a-t*r.dx)**2+(b-t*r.dz)**2<radius*radius)return true;
+    }
+    return terrains.some(o=>world.inPolygon(x,z,o.p));
+  }
+  for(const s of lanes){
+    if(s.flags&1||s.level>=2)continue;
+    const central=Math.abs(s.x)<1200&&s.z<3000;
+    if(!central&&s.level!==0)continue;
+    const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;
+    const painted=central&&s.z>-850;
+    const begin=Math.max(0,Math.floor(((x0-s.x)*s.dx+(z0-s.z)*s.dz-
+      world.tileSize*(Math.max(0,-s.dx)+Math.max(0,-s.dz))-10)/unit));
+    for(let k=begin;k<n;k++){
+      const m=(k+.5)*unit,cx=s.x+s.dx*m,cz=s.z+s.dz*m;
+      if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12)continue;
+      for(const side of [-1,1]){
+        const inset=s.width/2+.102,dx=s.dz*side,dz=-s.dx*side;
+        const x=cx+dx*inset,z=cz+dz*inset;
+        if(x<x0||x>=x1||z<z0||z>=z1||blocked(x,z,s))continue;
+        const h=unit/2-.005,l=x-h*s.dx,b=z-h*s.dz,r=x+h*s.dx,f=z+h*s.dz;
+        const y=world.ground(l,b),Y=world.ground(r,f);
+        const point=(a,c,d)=>a?[r+dx*c,Y+d,f+dz*c]:[l+dx*c,y+d,b+dz*c];
+        const shade=painted?(Math.round(s.atStart/.88)+k)%3?'#e1dfd5':'#47484a':'#b0a89a';
+        const near=(a,b,c,d,light)=>batch.quad(point(0,a,b),point(1,a,b),
+          point(1,c,d),point(0,c,d),shade,'',light);
+        near(-.105,-.027,-.105,.096,.76);
+        if(quality>1)near(-.105,.096,-.079,.126,.97);
+        near(quality>1?-.079:-.105,.126,.098,.126,1);
+        near(.098,.126,.098,-.021,.76);
+      }
+    }
+  }
 }

@@ -5,7 +5,7 @@ function createStreetMode(hooks){
   const get=id=>document.getElementById(id);
   const hud=get('streetHUD'),rideButton=get('streetRide'),cameraButton=get('streetCamera');
   const label=get('streetName'),info=get('streetNext'),hint=get('streetHint');
-  const player={x:-.5,z:-3.86,a:-1.188,look:-1.188,pitch:.096,boom:4.7,
+  const player={x:0,z:0,a:-1.18,look:-1.18,pitch:.092,boom:4.7,
     speed:0,ride:false,walking:false,phase:0,steer:0,first:true};
   let active=false,world,scene,atlas,changed=true,last=0,drag=null,noticeUntil=0;
   const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
@@ -119,7 +119,9 @@ function createStreetMode(hooks){
       const d=Math.hypot(h.x-p.x,h.z-p.z);
       if(d<gap){gap=d;number=', '+h.number}
     }
-    const street=name[0].toUpperCase()+name.slice(1)+(closest&&closest.dist<44?number:'');
+    if(name==='улица Ленина'&&Math.hypot(p.x,p.z)<7)number=', 8 и 9';
+    let street=name[0].toUpperCase()+name.slice(1)+(closest&&closest.dist<44?number:'');
+    street=world.areaName(p.x,p.z)||street;
     if(label.textContent!==street)label.textContent=street;
     const compass=['Ю','ЮВ','В','СВ','С','СЗ','З','ЮЗ'][((Math.round(p.look*4/Math.PI)%8)+8)%8];
     const txt=compass+'  ·  '+(p.ride?Math.round(Math.abs(p.speed)*3.6)+' км/ч':'Пешком')+'  ·  1:1';

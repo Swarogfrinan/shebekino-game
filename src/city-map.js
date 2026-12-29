@@ -17,6 +17,7 @@ function makeStreetMap(world,player,go,leave){
     suggestions.push({name,text,x:s.x+s.dx*at,z:s.z+s.dz*at,street:name});
   }
   for(const h of world.addresses){
+    if(h.id===-406466363)continue; // Wing of school No. 4 shares its postal address.
     const name=names[h.key]+', '+h.number,street=names[h.key];
     suggestions.push({name,text:normalize(name),x:h.x,z:h.z,street});
   }
@@ -51,7 +52,9 @@ function makeStreetMap(world,player,go,leave){
     const location=world.nearest(x,z,world.byName.get(street)||world.segments,s=>s.level<=3);
     if(!location)return;
     const {s}=location;
-    go(location.x,location.z,Math.atan2(s.dx,s.dz));
+    const drive=world.lanePoint(s,location.t,1,player.ride);
+    if(drive)go(drive.x,drive.z,drive.a);
+    else go(location.x,location.z,Math.atan2(s.dx,s.dz));
   }
   function marker(g,x,z,a,mag){
     g.save();g.translate(x,z);g.rotate(-a);g.scale(mag,mag);
@@ -79,12 +82,13 @@ function makeStreetMap(world,player,go,leave){
     ctx.lineJoin=ctx.lineCap='round';
     for(const o of areas){
       ctx.fillStyle=({water:'#71aaba',green:'#afbf8c',wood:'#95af79',pitch:'#c3cf8f',square:'#dfbb88',
-        sand:'#f3d9a8',parking:'#c8c0ab',pavers:'#dad0b9'})[o.kind];
+        sand:'#f3d9a8',parking:'#c8c0ab',puddle:'#8a8480',flowers:'#9e9561',pavers:'#dad0b9'})[o.kind];
       poly(o.p);
     }
     if(m>.38)for(const c of cells)for(const b of c.houses){
       ctx.fillStyle=b.id===60236649?'#ad5d40':b.id===-406466363?'#688683':b.levels>=3?'#ac8c75':'#b9a58b';
-      poly(b.p);
+      if(b.passage)for(const wall of b.passage.walls)poly(wall);
+      else poly(b.p);
     }
     const visible=[...roads].filter(s=>s.level<2||s.level===6||s.level<=3&&m>.23||m>1.3);
     for(const outline of [true,false]){
