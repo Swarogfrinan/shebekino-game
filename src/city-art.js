@@ -58,6 +58,36 @@ function createStreetPalette(T){
     for(let x=0;x<128;x+=6)rect(x,0,1.8,128,'#80868188');
     rect(0,7,128,4,'#f2f0e5');rect(0,116,128,4,'#939793');
   });
+  paint('ceramic',256,256,()=>{
+    rect(0,0,256,256,'#d0cdc1');
+    for(let i=0;i<32;i++)for(let j=0;j<32;j++){
+      const v=244+(i*53+j*83+i*j*5)%12;
+      rect(i*8,j*8,7.36,7.36,'rgb('+v+','+v+','+(v-2)+')');
+    }
+    rect(0,0,3,256,'#b5ac99');rect(0,0,256,3,'#b5ac99');
+  },0,1024);
+  paint('rubble',256,128,()=>{
+    rect(0,0,256,128,'#77716b');
+    for(let i=0;i<16;i++)for(let j=0;j<10;j++){
+      const v=199+(i*19+j*59+8*i*j)%54;
+      const x=17*i-7*(j%2),y=13*j;
+      const left=(i,j)=>((i*71+j*53+i*j)%9)-4;
+      g.beginPath();
+      for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+        const X=x+a*17+left(i+a,j+b),Y=y+b*13+2*Math.cos(i+a+2*j+2*b);
+        g.lineTo(X+(a?-.9:.9),Y+(b?-.7:.7));
+      }
+      g.closePath();g.fillStyle='rgb('+v+','+v+','+(v-4)+')';g.fill();
+    }
+  },0,1280);
+  paint('lattice',128,128,()=>{
+    g.strokeStyle='#e2e0d1';g.lineWidth=1.84;
+    for(let i=-1;i<=1;i+=2){
+      g.beginPath();
+      for(let j=-80;j<=260;j+=14){g.moveTo(j,0);g.lineTo(j+i*74,128)}
+      g.stroke();
+    }
+  },0,1408);
   paint('brick',256,512,()=>{
     // A module spans one window bay and two storeys. Retain the courses
     // of painted brickwork even on walls with alternating render colours.
@@ -242,6 +272,8 @@ function createStreetPalette(T){
     ['ХРУСТАЛЬ','#275078','#fff5dc'],['БЕЛОГОРЬЯ','#275078','#fff5dc'],['ПИТЬЕВАЯ ВОДА','#275078','#e6e9e9'],
     ['САЛЮТ','#fffbeb','#203653'],['Ленина  84','#285486','#fcf8ef'],['Ленина  91','#284580','#fcfbf0'],
     ['МУЧНЫЕ','#ece5cd','#bb4331'],['ИЗДЕЛИЯ','#ece5cd','#bb4331'],
+    ['ЛЮБИМЫЙ','#1e3471','#f5ede1'],['ДОМ МЕБЕЛИ','#793e2c','#f9dba3'],['Комета ТВ','#2c4f80','#f3eee6'],
+    ['МУЗЕЙ','#352e28','#e5ce91'],['Ленина  93','#305785','#faf4e5'],['Ленина  92','#305785','#faf4e5'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -401,6 +433,7 @@ function createStreetMesh(T,palette,trees){
 function drawStreetBuilding(T,batch,world,h,model,quality){
   const {p,id,x,z,seed,type}=h, {frame,tri,quad}=batch;
   if(model.hall80)return drawMarketHall(T,batch,world,h,quality);
+  if(model.ringSections)return drawRingSections(T,batch,world,h,model,quality);
   if(model.wings)return drawStreetWings(T,batch,world,h,model,quality);
   const walls=[];let area=0,base=0,longest=0;
   const ring=[];
@@ -568,6 +601,8 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.museum&&drawMuseumFace(batch,F,i,L,height,bottom,quality,model))continue;
+    if(model.ring&&drawRingFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.bhz&&drawBhzFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.market&&drawMarketFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.frunze&&drawFrunzeFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -998,6 +1033,8 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawMuseumProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawRingProp(B,f,o,quality))return;
   if(kind!=='car'&&drawBhzProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMarketProp(B,f,o,quality))return;
   if(kind!=='car'&&drawFrunzeProp(B,f,o,quality,world))return;

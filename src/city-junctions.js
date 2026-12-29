@@ -14,7 +14,7 @@ function traceStreetCorners(points,at,lay,inPolygon){
     else cut[1]=Math.min(cut[1],s.d-t);
   }
   for(const [key,list] of points){
-    if(list.length<3)continue;
+    if(list.length<3||list.some(s=>s.apron))continue;
     const [x,z]=key.split(',').map(Number);
     const arms=list.filter(s=>s.level<=2&&s.deck==null&&!s.interchange&&!(s.flags&5)&&s.id!==160393867)
       .map(s=>{

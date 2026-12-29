@@ -61,14 +61,14 @@ function makeStreetScene(world,detail,hooks){
       return !cell.props.some(p=>(p.x-x)**2+(p.z-z)**2<radius*radius*12);
     };
     for(const s of cell.roads){
-      if(s.deck!=null||s.interchange||s.flags&1||s.level>1||s.d<.2)continue;
+      if(s.deck!=null||s.apron||s.interchange||s.flags&1||s.level>1||s.d<.2)continue;
       const gap=s.level===0?9.5:10.4;
       for(let d=(gap-(s.atStart%gap))%gap;d<s.d;d+=gap){
         const x=s.x+d*s.dx,z=s.z+d*s.dz;
         const seed=Math.abs(Math.floor(x*43+z*79));
         // In the surveyed blocks the rows, openings and setbacks are explicit.
         const historic=x>-180&&x<34&&z>-30&&z<136||
-          (s.name==='улица Ленина'&&z<2526&&x<278)||
+          (s.name==='улица Ленина'&&z<2760&&x<278)||
           s.id===1549030969||s.id===1549030970||s.id===160468987&&x>-964||
           s.id===60228853&&x>-985||s.id===60228869&&x<-838||
           s.id===60228843||s.id===992753201||s.id===992753202||
@@ -114,12 +114,9 @@ function makeStreetScene(world,detail,hooks){
     }
     for(const mark of cell.marks){
       if(mark.kind!=='crossing'||!quality)continue;
-      const {x,z,s}=mark.road;
-      for(const side of [-1,1]){
-        const d=side*((side<0?mark.left:mark.right)+.86);
-        drawStreetProp(batch,world,{kind:'cross',x:x+s.dz*d+s.dx*side*2.52,z:z-s.dx*d+s.dz*side*2.52,
-          a:Math.atan2(s.dx*side,s.dz*side),fluorescent:s.id===201483133&&(z>650&&z<1655||z>2214&&z<2406)},quality);
-      }
+      const {z,s}=mark.road;
+      const fluorescent=s.id===154319938||s.id===201483133&&(z>650&&z<1655||z>2214&&z<2406||z>2570&&z<2601);
+      for(const post of mark.posts)drawStreetProp(batch,world,{kind:'cross',...post,fluorescent},quality);
     }
     for(const s of cell.roads){
       if(s.deck==null&&!(s.flags&1)||world.at((s.x+s.X)/2,(s.z+s.Z)/2)!==cell)continue;

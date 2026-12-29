@@ -18,7 +18,8 @@ function makeStreetMap(world,player,go,leave){
   }
   for(const h of world.addresses){
     if(h.id===-406466363)continue; // Wing of school No. 4 shares its postal address.
-    const name=names[h.key]+', '+h.number,street=names[h.key];
+    if(h.id===160393863)continue; // Use the museum entrance below.
+    const street=names[h.key],name=street+', '+h.number+(h.id===1349756718?' · жилой дом':'');
     suggestions.push({name,text:normalize(name),x:h.label.x,z:h.label.z,street,front:h.front});
   }
   const shortcuts=[
@@ -34,7 +35,8 @@ function makeStreetMap(world,player,go,leave){
     {name:'Храм «Всех скорбящих Радость» · Ленина, 60а',x:-842.63,z:1286.35,a:1.29,pitch:-.24},
     {name:'Клуб «Айсберг» · Ленина, 57А',x:-902.11,z:1681.63,a:-1.7685,pitch:-.093},
     {name:'Дом с башней · Ленина, 74',x:-922.43,z:1747.93,a:1.6205,pitch:-.251},
-    {name:'Бассейн «Дельфин» · Ленина, 69',x:-918.38,z:1754.86,a:-1.6685,pitch:-.101}
+    {name:'Бассейн «Дельфин» · Ленина, 69',x:-918.38,z:1754.86,a:-1.6685,pitch:-.101},
+    {name:'Историко-художественный музей · Ленина, 93',x:-917.93,z:2668.55,a:-2.231,pitch:-.14}
   ];
   for(const q of shortcuts)q.text=normalize(q.name);
   let cx=player.x,cz=player.z,zoom=1,drag=null;
@@ -118,6 +120,7 @@ function makeStreetMap(world,player,go,leave){
         if(track)ctx.setLineDash([]);
       }
     }
+    if(m>.35)mapMuseumCircle(ctx,world.museum,x,z,width,height);
     ctx.restore();
     if(!small){
       const labels=[],used=new Set();

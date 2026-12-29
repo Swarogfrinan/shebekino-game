@@ -114,6 +114,8 @@ function createStreetWorld(survey, detail) {
       // slip lanes and embankments right up to the edge of the carriageway.
       const k=clamp((-2204-x)*s.dx+(3824-z)*s.dz,0,s.d);
       s.interchange=(x+k*s.dx+2204)**2+(z+k*s.dz-3824)**2<154**2;
+      // Several directed centrelines can share the same asphalt apron.
+      if(detail.museum?.covers(s))s.apron=true;
       segments.push(s);
       put(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),'roads',s,22);
       if(level<=3){
@@ -257,8 +259,14 @@ function createStreetWorld(survey, detail) {
     }
   }
   for(const [kind,x,z,name] of marks){
-    const road=nearest(x,z,at(x,z).roads,s=>s.level<3);
+    let road=nearest(x,z,at(x,z).roads,s=>s.level<3);
     if(!road)continue;
+    // At a split/merge the crossing spans the unsplit street. Choosing
+    // either one-way segment puts both signs inside the carriageway.
+    if(kind==='crossing'&&road.s.apron&&road.s.flags&2){
+      const merge=nearest(x,z,at(x,z).roads,s=>s.level===0&&!(s.flags&2));
+      if(merge&&merge.dist<.06)road=merge;
+    }
     const mark={kind,x,z,name,road};
     at(x,z).marks.push(mark);
     // Geometry belongs to one tile. Road paint must continue into the next tile.
@@ -278,6 +286,17 @@ function createStreetWorld(survey, detail) {
         return half;
       };
       mark.left=edge(-1);mark.right=edge(1);
+      mark.posts=[-1,1].map(side=>{
+        // A flared exit can be wider at the sign than at the stripes.
+        const position=d=>[X+side*(s.dz*d+s.dx*2.52),Z+side*(-s.dx*d+s.dz*2.52)];
+        const apron=detail.museum,kerb=side<0?mark.left:mark.right;
+        let d=kerb;
+        if(apron&&Math.hypot(X-apron.island[0],Z-apron.island[1])<80){
+          while(d<kerb+6&&inPolygon(...position(d),apron.outline))d+=.05;
+        }
+        const [x,z]=position(d+.86);
+        return {x,z,a:Math.atan2(s.dx*side,s.dz*side)};
+      });
       put(X,Z,X,Z,'paint',mark,16);
     }
     if(kind==='hump'&&road.dist<1&&road.s.deck==null){
@@ -493,6 +512,6 @@ function createStreetWorld(survey, detail) {
     return result;
   }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
+  return {museum:detail.museum,tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

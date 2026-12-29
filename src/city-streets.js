@@ -253,6 +253,8 @@ function shebekinoStreetDetails(){
   detailLeninaFrunze({model,site,grades,stairs});
   detailLeninaMarket({model,site,grades,stairs});
   detailLeninaBhz({model,site,grades,stairs});
+  detailLeninaRing({model,site,grades,stairs});
+  detailLeninaMuseum({model,site,grades,stairs});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(
@@ -275,7 +277,7 @@ function shebekinoStreetDetails(){
     const len=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x),n=Math.ceil(len/3.2);
     for(let i=0;i<n;i++)part('barrier',x+(X-x)*(i+.5)/n,z+(Z-z)*(i+.5)/n,a,{step:len/n});
   }
-  return {buildings,props,patches,zones,grades,stairs};
+  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site)};
 }
 
 // In this block the even side faces north-west. The two opposite approaches

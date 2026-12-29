@@ -331,11 +331,12 @@ function drawFrunzeProp(B,F,o,q,world){
 }
 
 function paintFrunze(ctx,x,z,size,quality){
-  if(x+size< -993||x> -854||z+size<2014||z>2251)return;
+  if(x+size< -993||x> -854||z+size<2014||z>2568)return;
   ctx.save();ctx.translate(-949.05,2060.45);ctx.rotate(1.405);
   ctx.strokeStyle='#d5d3c7';ctx.lineWidth=.147;ctx.lineCap='butt';
   ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(129.24,0);ctx.stroke();
-  for(const [u,v,s,k] of [[15.63,-2.36,-1,1],[84.19,2.35,1,0],[173.1,-2.35,-1,1]]){
+  for(const [u,v,s,k] of [[15.63,-2.36,-1,1],[84.19,2.35,1,0],[173.1,-2.35,-1,1],
+    [474.3,-1.84,-1,1],[493.12,4.62,1,1]]){
     ctx.save();ctx.translate(u,v);ctx.rotate(s*Math.PI/2);
     ctx.beginPath();ctx.moveTo(-1.29,1.97);ctx.lineTo(1.29,1.97);ctx.lineTo(0,-2.08);ctx.closePath();
     ctx.fillStyle='#e5e3d8';ctx.fill();ctx.strokeStyle='#b05a51';ctx.lineWidth=.139;ctx.stroke();

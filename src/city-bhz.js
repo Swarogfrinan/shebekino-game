@@ -1,21 +1,23 @@
 'use strict';
 
+function paintStreetCurb(put,pts){
+  for(let i=1;i<pts.length;i++){
+    const [x,z]=pts[i-1],[X,Z]=pts[i],n=Math.ceil(Math.hypot(X-x,Z-z)/.96);
+    for(let j=0;j<n;j++){
+      const d=(j+.5)/n;
+      put('bhzCurb',x+(X-x)*d,z+(Z-z)*d,Math.atan2(z-Z,X-x),{
+        step:Math.hypot(X-x,Z-z)/n,dark:j%3===0
+      });
+    }
+  }
+}
+
 // South of Chkalova. The two BHZ stops are offset along the street.
 // The shop roof covers the southbound bench, across from the dormitory.
 function detailLeninaBhz({site,grades,stairs,model}){
   const A=Math.PI/2,st=site(-949.05,2060.45,-1.405);
   const {put,row,poly,rect,car,zone,point,fence}=st;
-  function curb(pts){
-    for(let i=1;i<pts.length;i++){
-      const [x,z]=pts[i-1],[X,Z]=pts[i],n=Math.ceil(Math.hypot(X-x,Z-z)/.96);
-      for(let j=0;j<n;j++){
-        const d=(j+.5)/n;
-        put('bhzCurb',x+(X-x)*d,z+(Z-z)*d,Math.atan2(z-Z,X-x),{
-          step:Math.hypot(X-x,Z-z)/n,dark:j%3===0
-        });
-      }
-    }
-  }
+  const curb=pts=>paintStreetCurb(put,pts);
   curb([[302.54,-6.49],[306.01,-9],[325.78,-9.16],[334.4,-7.3],[336.42,-5.37]]);
   curb([[340.28,-5.81],[345.17,-8.19],[351.32,-8.66],[370.36,-8.99],[377.84,-7.42],[384.2,-5.42]]);
   curb([[411.52,4.99],[419.72,7.94],[423.31,8.25],[435.63,8.29]]);

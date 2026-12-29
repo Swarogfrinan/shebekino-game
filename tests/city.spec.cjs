@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -269,6 +269,41 @@ test('Парковки, аллея и лестница согласованы с
   }
 });
 
+test('Три развилки у музея сходятся за пределами клумбы, зебра доходит до обоих тротуаров', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Геометрия не зависит от браузера');
+  const w=loadWorld(), a=w.museum, legs=w.segments.filter(s=>s.apron), defects=[];
+  for(const s of legs){
+    for(let d=1;d<s.d;d+=.5){
+      for(const side of [-1,0,1]){
+        const v=side*(s.width/2-.1);
+        const x=s.x+s.dx*d+v*s.dz,z=s.z+s.dz*d-v*s.dx;
+        if(!w.inPolygon(x,z,a.outline)||Math.hypot(x-a.island[0],z-a.island[1])<a.edge)defects.push([s.id,d,v]);
+      }
+    }
+  }
+  expect(defects).toEqual([]);
+  const arcs=legs.filter(s=>s.flags&32);
+  expect(arcs.length).toBeGreaterThan(15);
+  for(const s of arcs)expect(arcs.filter(next=>next.x===s.X&&next.z===s.Z)).toHaveLength(1);
+  const links=legs.filter(s=>s.flags&2&&!(s.flags&32));
+  expect(new Set(links.map(s=>s.id)).size).toBe(6);
+  const entries=[201483133,154319938,201483134];
+  const crossing=w.survey.marks.filter(([k,x,z])=>k==='crossing'&&Math.hypot(x-a.island[0],z-a.island[1])<60)
+    .map(([,x,z])=>w.at(x,z).marks.find(o=>o.x===x&&o.z===z&&o.kind==='crossing'));
+  expect(crossing.map(o=>o.road.s.id).sort()).toEqual(entries.sort());
+  for(const mark of crossing){
+    const {left,right,posts}=mark;
+    expect(left+right).toBeGreaterThanOrEqual(7.3);
+    expect(posts).toHaveLength(2);
+    for(const {x,z} of posts)expect(w.inPolygon(x,z,a.outline)).toBe(false);
+  }
+  expect(w.areaName(-917.93,2668.55)).toContain('музей');
+  expect(w.addresses.filter(h=>h.number==='93'&&w.survey.names[h.key]==='улица Ленина').map(h=>h.id).sort())
+    .toEqual([160393863,1349756718].sort());
+  expect(w.placements.filter(o=>o.kind==='museumExhibit')).toHaveLength(4);
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(262);
+});
+
 test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
   const w = loadWorld(), span = w.span;
@@ -382,6 +417,12 @@ test('Открыть город из «Мест», найти улицу, сме
   await expect(page.locator('#streetName')).toHaveText('Аллея Славы');
   await page.waitForFunction(() => streetMode.scene.ready);
   await testInfo.attach('Аллея Славы', {body:await page.screenshot(), contentType:'image/png'});
+  await click('#streetCompass');
+  await page.locator('#streetQuery').fill('Ленина, 93');
+  await expect(page.locator('#streetResults button').filter({hasText:'жилой дом'})).toHaveCount(1);
+  await click('#streetResults button:has-text("музей")');
+  await expect(page.locator('#streetName')).toContainText('музей');
+  await page.waitForFunction(()=>streetMode.scene.ready);
   await page.evaluate(()=>streetMode.go(-906.98,2293.7,1.991));
   await page.waitForFunction(()=>streetMode.scene.ready);
   await expect(page.locator('#streetName')).toHaveText('Улица Ленина, 80');

@@ -49,7 +49,7 @@ function createStreetGround(T,world,renderer,phone) {
   }
   function paint(cell,quality) {
     const {x,z,areas,paint:marks}=cell;
-    const roads=cell.roads.filter(s=>s.deck==null);
+    const roads=cell.roads.filter(s=>s.deck==null&&!s.apron);
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
@@ -88,7 +88,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2526));
+      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
@@ -218,7 +218,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level===0&&s.width>6&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
-      ctx.setLineDash(s.width>10?[]:[3.8,5.1]);
+      ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
       line(s.x,s.z,s.X,s.Z,.135,'#dddacc');
       if(s.width>10){
         ctx.setLineDash([3.8,6]);edgeLines(s,s.width/4,.12,'#ccc9b8');
@@ -255,6 +255,7 @@ function createStreetGround(T,world,renderer,phone) {
     paintParishRoad(ctx,x,z,size,quality);
     paintNezhegol(ctx,x,z,size,quality);
     paintFrunze(ctx,x,z,size,quality);
+    paintMuseumApron(ctx,world.museum,x,z,size,quality);
     for(const o of cell.humps){
       const s=o.road,span=o.flat+o.run;
       ctx.save();ctx.translate(o.x,o.z);ctx.rotate(Math.atan2(s.dz,s.dx));
@@ -274,7 +275,7 @@ function createStreetGround(T,world,renderer,phone) {
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
       if(s.id===201483133){
         ctx.fillStyle='#dedbcd';
-        for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*12.1,.144);
+        for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*(s.apron?6.6:12.1),.144);
       }
       const width=left+right;
       ctx.fillStyle='#77726b';ctx.fillRect(-2,-right,4,width);
@@ -351,8 +352,9 @@ function drawStreetKerbs(batch,world,cell,quality){
       world.inPolygon(x+s.dz*sign*.61,z-s.dx*sign*.61,o.p));
   }
   drawCurvedStreetKerbs(batch,world,cell,quality,terrains);
+  drawMuseumKerbs(batch,world,cell);
   for(const s of lanes){
-    if(s.flags&1||s.level>=2||s.interchange||s.id===160393867)continue;
+    if(s.apron||s.flags&1||s.level>=2||s.interchange||s.id===160393867)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;

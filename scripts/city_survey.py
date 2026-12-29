@@ -280,6 +280,10 @@ for e in street_items:
         if e['id'] == 12486759526:
             marks.append([kind, *bhz_paint, name])
             continue
+        # The side access behind the museum is unpainted in October 2013.
+        # Keep the footway joint and the actual zebras on all three arms.
+        if e['id'] == 9266832109:
+            continue
         # The paired crossing tags at Parkovaya are seven metres apart.
         # Keep the older paint position and both walk graph connections.
         # At Michurina the older crossing runs across Michurina only.
@@ -682,6 +686,10 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 # In October 2013 this lot was still open behind lengths of
                 # weathered sheet fencing between Lenina 83 and 85.
                 if g.contains(Point(-960.8, 2104.4)):
+                    continue
+                # A small newsstand next to the dormitory has its own walls,
+                # roof and collision. The satellite box included the apron.
+                if g.contains(Point(-849.53, 2520.66)):
                     continue
                 # Two later roofs over the frontage at Shevchenko are
                 # open flowerbeds and a walkway in the 2013 view.
