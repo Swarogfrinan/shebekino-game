@@ -196,6 +196,10 @@ for e in street_items:
     kind = tags.get('highway', 'rail')
     name = tags.get('name', '')
     if e['type'] == 'node':
+        # The paired crossing tags at Parkovaya are seven metres apart.
+        # Keep the older paint position and both walk graph connections.
+        if e['id'] == 14068576875:
+            continue
         marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
         continue
     if tags.get('area') == 'yes' or tags.get('amenity') == 'parking':
@@ -371,11 +375,28 @@ for e in [historical[60236649], school_wing, *read('buildings')]:
             courts.append(shape)
             add_area(shape, 'parking')
             continue
+        if e['id'] == 1546758068:
+            # Empty pine grove behind the bus shelter in October 2013.
+            building_shapes.append(shape)
+            continue
+        if e['id'] == 201776884:
+            # At the florist the last 5.4 m of roof cover an open bench.
+            # Only the enclosed footprint excludes the player.
+            a, b, c, d, f, g = (np.array(p) for p in list(shape.exterior.coords)[:-1])
+            shape = Polygon([a, b, b + (c - b) * .629, f, g])
+        if e['id'] == 641342145:
+            # At the bus stop the 2013 pavilion was a shallow row, with the
+            # projecting waiting canopy open to the street. Preserve its face.
+            a, b, c, d = (np.array(p) for p in list(shape.exterior.coords)[:-1])
+            shape = Polygon([b + .265 * (a - b), b, c, c + .265 * (d - c)])
         n = tags.get('addr:housenumber', '')
         street = tags.get('addr:street', '')
         if e['id'] == 60236648:
             # Community centre on the corner, postal address per Bel.CultReg.
             street = 'Московская улица'
+        if e['id'] == 160393854:
+            # Parish directory and BelPressa's September 2014 city guide.
+            street, n = 'улица Ленина', '60а'
         levels = float(tags.get('building:levels', '0'))
         cat = tags['building']
         typ = ('flat' if cat in ('apartments', 'residential') else
@@ -409,6 +430,11 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
         if any(shape.intersection(walkways.geometries[j]).length > 1
                for j in walkways.query(shape, predicate='intersects')):
             continue
+        # In 2013 the west frontage of the department store opened onto a
+        # broad flight of steps and a row of spruces. A later satellite
+        # detection across those steps is not a separate house in this scene.
+        if shape.contains(Point(-824, 1391)):
+            continue
         garage = any(g.covers(shape.centroid) for g in courts)
         passage = any(line.intersection(shape).length > line.length * .6 for _, line, _ in passages)
         if not passage and not garage and len(streets_index.query(shape, predicate='intersects')):
@@ -422,7 +448,9 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 shape = shape.difference(streets_index.geometries[j].buffer(1.6))
         for g in split(shape):
             if g.geom_type == 'Polygon' and g.area >= 16:
-                record_block(0, '', '', 1 if garage else levels, 'shed' if garage else 'auto', g)
+                # The rectangular roof in the square is the stage, not a house.
+                role = 'stage' if g.contains(Point(-736, 976)) else 'shed' if garage else 'auto'
+                record_block(0, '', '', 1 if garage else levels, role, g)
 
 # Resample the one arcsecond Skadi tile on the metric game grid. Smoothing
 # suppresses tree tops and isolated roof spikes in the original radar DEM.

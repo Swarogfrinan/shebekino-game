@@ -71,10 +71,10 @@ function createStreetMode(hooks){
     reset();Object.assign(p,pos,{ride,look:a});
     updateButtons();focus();
   }
-  function go(x,z,a,deck=world.nearest(x,z)?.s.deck!=null){
+  function go(x,z,a,deck=world.nearest(x,z)?.s.deck!=null,pitch=.055){
     const pos=openSpot(x,z,a,player.ride,deck);
     if(!pos){get('atlasHelp').textContent='Здесь тесно. Выбери соседнюю улицу.';return false}
-    reset();Object.assign(player,pos,{look:a,pitch:player.first?.055:.21});atlas.close();focus();
+    reset();Object.assign(player,pos,{look:a,pitch:player.first?pitch:.21});atlas.close();focus();
     return true;
   }
   function move(dt){

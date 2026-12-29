@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -122,7 +122,7 @@ test('Парковки, аллея и лестница согласованы с
     if (w.contact(p.x,p.z,.1) || (road && road.dist < road.s.width/2+.1)) conflicts.push([p.kind,p.x,p.z]);
   }
   expect(conflicts).toEqual([]);
-  expect(props.filter(p => p.kind==='car').length).toBeGreaterThan(80);
+  expect(props.filter(p => p.kind==='car').length).toBeGreaterThanOrEqual(120);
   expect(props.filter(p => p.kind==='honour')).toHaveLength(24);
   for (const [x,z] of [[-325.51,341.49],[-188.69,463.84],[-606.46,647.03]]) {
     expect(w.hit(x,z,.8466,true)).toBeNull();
@@ -134,6 +134,26 @@ test('Парковки, аллея и лестница согласованы с
   expect(height(5)-height(0)).toBeCloseTo(1.84,2);
   expect(height(10)-height(5)).toBeCloseTo(0,2);
   expect(height(14)-height(10)).toBeCloseTo(.92,2);
+  // No. 50. Walk up the main stairs, then down along the side ramp.
+  const a=Math.atan2(-16.9,-14.3),c=Math.cos(a),s=Math.sin(a);
+  function at(u,v){
+    const x=-655.65+c*u+s*v,z=727.35-s*u+c*v;
+    expect(w.hit(x,z,a,false)).toBeNull();
+    return w.travelHeight({x,z});
+  }
+  expect(at(0,1)-at(0,4.1)).toBeCloseTo(1.14,2);
+  expect(at(0,1)-at(3.21,1)).toBeCloseTo(0,2);
+  expect(at(3.21,1)-at(11.07,1)).toBeCloseTo(1.14,2);
+  expect(w.areaName(-744.63,919.94)).toBe('Площадь Ленина');
+  expect(w.areaName(-809,1307)).toBe('Храм «Всех скорбящих Радость»');
+  expect(w.towns.get(160393854).number).toBe('60а');
+  expect(w.hit(-842.63,1286.35,1.29,true)).toBeNull();
+  const west=props.find(o=>o.kind==='parishStairs');
+  const upper=v=>w.travelHeight({x:west.x+Math.sin(west.a)*v,z:west.z+Math.cos(west.a)*v});
+  expect(upper(4.2)-upper(0)).toBeCloseTo(1.26,2);
+  expect(upper(7.1)).toBeCloseTo(upper(4.2),2);
+  expect(upper(18.4)-upper(0)).toBeCloseTo(3.78,2);
+  expect(upper(18.4)).toBeCloseTo(w.travelHeight({x:-767.65,z:1286}),2);
   for (const [from,x,z,to] of w.survey.turns) {
     const ids = w.points.get([x,z].join(',')).map(s => s.id);
     expect(ids).toEqual(expect.arrayContaining([from,to]));

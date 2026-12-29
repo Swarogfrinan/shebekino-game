@@ -29,7 +29,9 @@ function makeStreetMap(world,player,go,leave){
     {name:'Ленина · к переулку Ломоносова',x:-207.64,z:184.08,a:-.725},
     {name:'Аллея Славы · вход из города',x:-325.51,z:341.49,a:.8466},
     {name:'Вечный огонь',x:-188.69,z:463.84,a:.8466},
-    {name:'Поликлиника · Ленина, 46',x:-606.46,z:647.03,a:.8466}
+    {name:'Поликлиника · Ленина, 46',x:-606.46,z:647.03,a:.8466},
+    {name:'Площадь Ленина · администрация',x:-744.63,z:919.94,a:1.3731},
+    {name:'Храм «Всех скорбящих Радость» · Ленина, 60а',x:-842.63,z:1286.35,a:1.29,pitch:-.24}
   ];
   for(const q of shortcuts)q.text=normalize(q.name);
   let cx=player.x,cz=player.z,zoom=1,drag=null;
@@ -46,7 +48,7 @@ function makeStreetMap(world,player,go,leave){
       const button=document.createElement('button');
       button.type='button';button.textContent=entry.name;
       button.onclick=()=>{
-        if(entry.a!==undefined)go(entry.x,entry.z,entry.a);
+        if(entry.a!==undefined)go(entry.x,entry.z,entry.a,undefined,entry.pitch);
         else jump(entry.x,entry.z,entry.street);
       };
       results.append(button);

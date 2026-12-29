@@ -196,6 +196,10 @@ function createStreetPalette(T){
     ['СЕМКИ','#56438c','#ffd95b'],['СТАМБУЛ','#a43232','white'],['МИР ОКОН','#304e73','white'],
     ['ПАРИКМАХЕРСКАЯ','#f0ede7','#832832'],['АПТЕЧНЫЙ ПУНКТ','#f5efe5','#228754'],
     ['PODIUM','#423231','white'],['RELAX','#d9b786','#433435'],
+    ['МАГНИТ','#f5eee6','#bc2625'],['УСПЕХ РОССИИ В НАШИХ РУКАХ','#265480','white'],
+    ['ОТДЕЛЕНИЕ ПЕНСИОННОГО ФОНДА РОССИИ','#214e83','white'],['П Р Е С С А','#245484','white'],
+    ['ЦВЕТЫ','#418777','white'],['КРЕДИТ','#e6e5d7','#b63434'],['50','#204886','white'],
+    ['ФЛОРА','#a8a9a9','#cb591f'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
   ];
   let count=0;
@@ -336,6 +340,12 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
     base+=world.ground(u,v)*2/p.length;
     if(d>longest)longest=d;
     walls.push({u,v,U,V,d});
+  }
+  if(model.church)return drawLeninaChurch(batch,h,world.ground(x,z),quality,model.spire);
+  if(model.works)return drawPumpHouse(batch,h,base,quality);
+  if(type==='stage'){
+    const a=walls[2];
+    return drawSquareStage(batch,frame(x,base,z,Math.atan2(a.v-a.V,a.U-a.u)),a.d,walls[1].d,quality);
   }
   base+=model.platform||0;
   const winding=area<0?1:-1;
@@ -478,6 +488,8 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.churchFront&&drawChurchFront(batch,F,i,L,height,bottom,quality,model.churchFront))continue;
+    if(model.squareFace&&drawSquareFacade(batch,F,i,L,height,bottom,quality,model.squareFace))continue;
     if(model.pizza||model.office26===i||model.phoneShop===i||model.stationery===i||model.shed32!==undefined){
       drawLeninaCommerce(batch,F,i,L,height,quality,model);
       continue;
@@ -649,6 +661,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
 function drawStreetProp(B,world,o,quality){
   const {kind,x,z,a=0}=o, y=world.ground(x,z), f=B.frame(x,y,z,a),{box,post,plane,p}=f;
   const seed=Math.abs(Math.round(x*703+z*359)),height=o.height||7.2+seed%42*.1;
+  if(o.willow)return drawBankWillow(B,f,o,height,seed,quality);
   if(kind==='tree'||kind==='fir'){
     if(o.pine||o.birch){
       const pine=o.pine,r=height*(pine?.015:.011);
@@ -688,19 +701,19 @@ function drawStreetProp(B,world,o,quality){
     if(quality&&!fir&&!o.wild)post(0,-.15,0,r*1.27,1.14+(seed%5)*.032,'#e7e5d7',r*1.16,8);
     return;
   }
-  if(kind==='bush'||kind==='topiary'||kind==='hedge'){
-    const tall=kind==='topiary',free=kind==='bush',h=tall?1.87:free?1.04:.75;
-    const radius=tall?.48:free?.83:.857,round=tall||free;
+  if(kind==='bush'||kind==='topiary'||kind==='hedge'||kind==='poplar'){
+    const conical=kind==='poplar',tall=kind==='topiary'||conical,free=kind==='bush',h=conical?height:tall?1.87:free?1.04:.75;
+    const radius=conical?h*.184:tall?.48:free?.83:.857,round=tall||free;
     const colours=['#647a38','#637f41','#5a743a','#687c3e','#5c7237','#607e40'];
     const color=colours[seed%6],n=quality>1?9:6;
-    if(tall)post(0,0,0,.054,.46,'#564235');
+    if(tall)post(0,-.09,0,conical?.134:.054,h*.27+.15,'#564235');
     const point=(k,i)=>{
       const theta=(i+seed*.035)*2*Math.PI/n;
       const q=round?1:.5;
       const roundish=u=>Math.sign(u)*Math.abs(u)**q;
-      const t=[.36,.96,1,.75,.03][k]*(1+.07*Math.sin(i*17+k*5+seed));
+      const t=(conical?[.2,1,.82,.39,.03]:[.36,.96,1,.75,.03])[k]*(1+.07*Math.sin(i*17+k*5+seed));
       return p(radius*roundish(Math.cos(theta))*t,h*[tall?.14:.015,.24,.63,.94,1.12][k],
-               (free?.66:.43)*roundish(Math.sin(theta))*t);
+               (conical?radius:free?.66:.43)*roundish(Math.sin(theta))*t);
     };
     for(let i=0;i<n;i++)for(let k=0;k<4;k++){
       const j=(i+1)%n;
@@ -793,7 +806,13 @@ function drawStreetProp(B,world,o,quality){
       post(0,-.02,0,.039,2.91,'#919491');
       for(const [i,name] of (kind==='speed'?['children','forty','bump']:['cross']).entries()){
         const h=kind==='speed'?.96+i*.76:2.22;
-        if(name==='cross')box(0,h,.04,.73,.73,.054,'#8a8b83');
+        if(name==='cross'){
+          box(0,h,.04,.73,.73,.054,'#8a8b83');
+          if(o.fluorescent){
+            box(0,h-.134,.018,1,.998,.054,'#dbe852');
+            B.frame(x,y,z,a+Math.PI).plane(0,h,.067,.715,.715,'white','cross',1);
+          }
+        }
         else if(name==='forty')f.disk(0,h+.357,.062,.354,'#8a8b83',.87,22);
         else B.tri(p(-.358,h+.035,.062),p(.358,h+.035,.062),p(0,h+.715,.062),'#8a8b83',.87);
         plane(0,h,.075,.715,.715,'white',name,1);
@@ -875,10 +894,11 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
-  if(kind!=='car')return;
+  if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
+  if(kind!=='car')return drawSquareProp(B,f,o,quality);
   if(o.shape==='flatbed')return drawStreetTruck(B,f,o,quality);
   const {w,l,h,shape,color}=o,L=l/2,W=w/2,H=h*.594;
-  const high=shape==='jeep',wagon=high||shape==='wagon'||shape==='hatch',classic=shape==='classic';
+  const high=shape==='jeep',wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic');
   const hood=high?.64:classic?.7:.61,front=L-1.09;
   const glass=classic?'#354552':'#3e505e',frame='#1e2426';
   const ring=(r,k,n,t)=>[p(-r,k,n),p(r,k,n),p(r,k,t),p(-r,k,t)];
@@ -909,6 +929,12 @@ function drawStreetProp(B,world,o,quality){
       strip(0,.041,trim,.8);strip(.041,.135,glass,.72);
       strip(.71,.95,'#617684',i===0?1.32:.83);
       strip(.95,1,trim,1);
+    }
+    if(shape==='classic-open'){
+      const u=W-.14,v=-L+.65;
+      B.quad(p(-u,H+.016,-L+.08),p(u,H+.016,-L+.08),p(u,H+.016,v),p(-u,H+.016,v),'#292727');
+      B.quad(p(-u,H,v),p(u,H,v),p(u,H+.64,v-.18),p(-u,H+.64,v-.18),color);
+      for(const d of [-1,1])B.rod(p(d*u,H,-L+.22),p(d*u,H+.56,v-.16),.017,trim);
     }
     const l=roofFront,r=roofRear;
     for(const dir of [-1,1]){

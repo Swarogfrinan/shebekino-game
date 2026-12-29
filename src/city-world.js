@@ -8,15 +8,44 @@ function createStreetWorld(survey, detail) {
   const towns=new Map(), points=new Map(), size=tileSize;
   const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
   const mix=(a,b,t)=>a+(b-a)*t;
-  function ground(x,z) {
+  function sample(x,z) {
     const u=clamp((x-dem.x)/dem.step,0,dem.width-1.00001);
     const v=clamp((z-dem.z)/dem.step,0,dem.height-1.00001);
     const i=Math.floor(u),j=Math.floor(v),k=i+j*dem.width,l=k+dem.width,h=dem.samples;
     return mix(mix(h[k],h[k+1],u-i),mix(h[l],h[l+1],u-i),v-j)*.1;
   }
+  // A 32 m elevation sample can straddle the foot and top of an embankment.
+  // Local profiles keep forecourts and stair landings level. The same
+  // surface drives the building foundation, the ground mesh and the player's feet.
+  const grades=(detail.grades||[]).map(o=>({
+    ...o,c:Math.cos(o.a),s:Math.sin(o.a),base:sample(...o.anchor)+(o.offset||0),
+    first:o.profile[0][0],last:o.profile[o.profile.length-1][0],
+    range:o.half+Math.max(Math.abs(o.profile[0][0]),Math.abs(o.profile[o.profile.length-1][0]))+o.fade
+  }));
+  function interpolate(profile,v){
+    for(let i=1;i<profile.length;i++){
+      const [d,h]=profile[i];
+      if(v>d)continue;
+      const [b,t]=profile[i-1];
+      return mix(t,h,clamp((v-b)/(d-b),0,1));
+    }
+    return profile[profile.length-1][1];
+  }
+  function ground(x,z){
+    let h=sample(x,z);
+    for(const g of grades){
+      const X=x-g.x,Z=z-g.z;
+      if(Math.abs(X)>g.range||Math.abs(Z)>g.range)continue;
+      const u=Math.abs(g.c*X-g.s*Z),v=g.s*X+g.c*Z;
+      const e=Math.hypot(Math.max(0,u-g.half),Math.max(0,g.first-v,v-g.last))/g.fade;
+      if(e>=1)continue;
+      h=mix(g.base+interpolate(g.profile,v),h,e*e*(3-2*e));
+    }
+    return h;
+  }
   function tile(i,j){
     const id=i*8192+j;
-    if(!index.has(id))index.set(id,{i,j,id,x:i*size,z:j*size,roads:[],houses:[],areas:[],props:[],marks:[],solids:[]});
+    if(!index.has(id))index.set(id,{i,j,id,x:i*size,z:j*size,roads:[],houses:[],areas:[],props:[],marks:[],paint:[],solids:[]});
     return index.get(id);
   }
   const at=(x,z)=>tile(Math.floor(x/size),Math.floor(z/size));
@@ -127,10 +156,17 @@ function createStreetWorld(survey, detail) {
   // The clinic has two flights and an intermediate paved terrace. A
   // smooth eye path follows the same landings as the visible step geometry.
   const terraces=detail.props.filter(o=>o.kind==='clinicTerrace');
+  const steps=(detail.stairs||[]).map(o=>({...o,c:Math.cos(o.a),s:Math.sin(o.a),
+    base:ground(...o.anchor)+(o.offset||0)}));
   function travelHeight(p,x=p.x,z=p.z){
     const q=p.deck&&deckAt(x,z);
     if(q)return q.y;
     const floor=ground(x,z);
+    for(const o of steps){
+      const X=x-o.x,Z=z-o.z,u=X*o.c-Z*o.s,v=X*o.s+Z*o.c;
+      if(Math.abs(u)>o.half||v<o.profile[0][0]||v>o.profile[o.profile.length-1][0])continue;
+      return Math.max(floor,o.base+interpolate(o.profile,v));
+    }
     for(const o of terraces){
       const X=x-o.x,Z=z-o.z;
       if(X*X+Z*Z>45*45)continue;
@@ -173,7 +209,11 @@ function createStreetWorld(survey, detail) {
   }
   for(const [kind,x,z,name] of marks){
     const road=nearest(x,z,at(x,z).roads,s=>s.level<3);
-    if(road)at(x,z).marks.push({kind,x,z,name,road});
+    if(!road)continue;
+    const mark={kind,x,z,name,road};
+    at(x,z).marks.push(mark);
+    // Geometry belongs to one tile. Road paint must continue into the next tile.
+    if(kind==='crossing')put(road.x,road.z,road.x,road.z,'paint',mark,16);
   }
   function prop(o){
     at(o.x,o.z).props.push(o);

@@ -3,12 +3,12 @@
 // Observations from October 2013. Footprints and road centre lines are kept
 // separately in city-data.js. These are hand modelled details in local metres.
 function shebekinoStreetDetails(){
-  const props=[],patches=[],zones=[],buildings=new Map();
+  const props=[],patches=[],zones=[],grades=[],stairs=[],buildings=new Map();
   function model(id,style){buildings.set(id,style)}
   function part(kind,x,z,a=0,opts={}){props.push({kind,x,z,a,...opts})}
   function park(x,z,a,color,shape='saloon'){
     const [l,w,h]=shape==='flatbed'?[7.28,2.38,2.8]:shape==='hatch'?[3.74,1.64,1.45]:shape==='jeep'?[4.36,1.82,1.72]:
-      shape==='wagon'?[4.68,1.8,1.5]:shape==='classic'?[4.15,1.63,1.44]:[4.47,1.76,1.46];
+      shape==='wagon'?[4.68,1.8,1.5]:shape.startsWith('classic')?[4.15,1.63,1.44]:[4.47,1.76,1.46];
     part('car',x,z,a,{color,shape,l,w,h});
   }
   function line(kind,x,z,X,Z,step,options={}){
@@ -32,7 +32,12 @@ function shebekinoStreetDetails(){
       }
     }
     const car=(w,t,turn,color,shape)=>park(...point(w,t),a+turn,color,shape);
-    return {point,put,row,rect,fence,car};
+    const poly=(kind,...pts)=>patches.push([kind,pts.flatMap(([u,v])=>point(u,v))]);
+    const zone=(name,...pts)=>zones.push({name,p:pts.flatMap(([u,v])=>point(u,v))});
+    function poles(coords,turn=Math.PI){
+      coords.forEach(([u,t,a=turn],i)=>put('pole',u,t,a,{next:coords[i+1]&&point(...coords[i+1])}));
+    }
+    return {point,put,row,rect,fence,car,poly,zone,poles};
   }
   // Lenina 8–14, the forecourt and the short parking bay on the south side.
   model(554568470,{color:'#bfdbd3',roof:'#457291',front:5,retail:['ДЕНЬГИ СРАЗУ','ДИКСИС'],floors:2});
@@ -236,6 +241,8 @@ function shebekinoStreetDetails(){
   part('tree',-107,142,0,{height:12});
   detailLeninaWest({model,site,part,line,patches,zones});
   detailLeninaClinic({model,site,patches,zones});
+  detailLeninaSquare({model,site,grades,stairs});
+  detailLeninaChurch({model,site,grades,stairs});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(
@@ -258,7 +265,7 @@ function shebekinoStreetDetails(){
     const len=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x),n=Math.ceil(len/3.2);
     for(let i=0;i<n;i++)part('barrier',x+(X-x)*(i+.5)/n,z+(Z-z)*(i+.5)/n,a,{step:len/n});
   }
-  return {buildings,props,patches,zones};
+  return {buildings,props,patches,zones,grades,stairs};
 }
 
 // In this block the even side faces north-west. The two opposite approaches

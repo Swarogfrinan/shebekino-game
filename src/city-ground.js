@@ -48,7 +48,7 @@ function createStreetGround(T,world,renderer,phone) {
       ].join('\n'));
   }
   function paint(cell,quality) {
-    const {x,z,areas,marks}=cell;
+    const {x,z,areas,paint:marks}=cell;
     const roads=cell.roads.filter(s=>s.deck==null);
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
@@ -88,7 +88,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z<490&&s.z>-120;
+      const center=s.id===201483133&&s.z<1338&&s.z>-120;
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
@@ -107,7 +107,11 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.restore();
       }
     }
-    for(const s of roads)if(s.level===4||s.level===5)patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
+    for(const s of roads)if(s.level===4||s.level===5){
+      if(s.id===849922004)patch(s,-.86,'#989562');
+      else patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
+    }
+    paintLeninaSquare(ctx,quality,areas,poly);
     for(const o of areas)if(o.kind==='flowers'){
       drawArea(o,.24);
       if(quality===2){
@@ -237,9 +241,14 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.fillStyle='#686767';ctx.fill();
       }
     }
+    paintParishRoad(ctx,x,z,size,quality);
     for(const {kind,road} of marks)if(kind==='crossing'){
       const {x,z,s}=road;
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
+      if(s.id===201483133){
+        ctx.fillStyle='#dedbcd';
+        for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*12.1,.144);
+      }
       ctx.fillStyle='#77726b';ctx.fillRect(-2,-s.width/2,4,s.width);
       const n=Math.ceil((s.width-.3)/.48),step=(s.width-.3)/n;
       for(let i=0;i<n;i++){
