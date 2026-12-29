@@ -68,7 +68,7 @@ function makeStreetScene(world,detail,hooks){
         const seed=Math.abs(Math.floor(x*43+z*79));
         // In the surveyed blocks the rows, openings and setbacks are explicit.
         const historic=x>-180&&x<34&&z>-30&&z<136||
-          (s.name==='улица Ленина'&&z<1602&&x<278)||
+          (s.name==='улица Ленина'&&z<1689&&x<278)||
           s.id===60228843||
           s.id===60082791&&z>683&&z<847||
           (s.id===201776844||s.id===201483113)&&x<-704&&x>-925||
@@ -105,7 +105,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','schoolRail','yardPanel'].includes(prop.kind))continue;
+      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','schoolRail','yardPanel','newsStop'].includes(prop.kind))continue;
       if(prop.kind==='car')batch.park(world,prop,()=>drawStreetProp(batch,world,prop,quality));
       else drawStreetProp(batch,world,prop,quality);
     }
@@ -115,7 +115,7 @@ function makeStreetScene(world,detail,hooks){
       for(const side of [-1,1]){
         const d=side*(s.width*.5+.86);
         drawStreetProp(batch,world,{kind:'cross',x:x+s.dz*d+s.dx*side*2.52,z:z-s.dx*d+s.dz*side*2.52,
-          a:Math.atan2(s.dx*side,s.dz*side),fluorescent:s.id===201483133&&z>650&&z<1623},quality);
+          a:Math.atan2(s.dx*side,s.dz*side),fluorescent:s.id===201483133&&z>650&&z<1655},quality);
       }
     }
     for(const s of cell.roads){

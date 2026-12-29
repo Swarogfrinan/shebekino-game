@@ -124,7 +124,7 @@ test('Парковки, аллея и лестница согласованы с
   }
   expect(conflicts).toEqual([]);
   const cars=props.filter(p => p.kind==='car');
-  expect(cars.length).toBeGreaterThanOrEqual(177);
+  expect(cars.length).toBeGreaterThanOrEqual(181);
   for(const car of cars){
     const {dx,dz,y,warp}=w.carPlane(car);
     expect(Number.isFinite(y+dx+dz)).toBe(true);
@@ -132,6 +132,11 @@ test('Парковки, аллея и лестница согласованы с
   }
   expect(w.survey.houses.filter(([id])=>id<=-201&&id>=-213)).toHaveLength(13);
   expect(w.segments.some(s=>s.id===201776828 && s.level<=3)).toBe(true);
+  const northStop=props.find(p=>p.kind==='newsStop');
+  const zebras=w.survey.marks.filter(([kind,x,z])=>kind==='crossing' &&
+    Math.hypot(northStop.x-x,northStop.z-z)<95);
+  expect(zebras).toHaveLength(2);
+  expect(Math.hypot(zebras[0][1]-zebras[1][1],zebras[0][2]-zebras[1][2])).toBeCloseTo(67.7,0);
   expect(props.filter(p => p.kind==='honour')).toHaveLength(24);
   for (const [x,z] of [[-325.51,341.49],[-188.69,463.84],[-606.46,647.03]]) {
     expect(w.hit(x,z,.8466,true)).toBeNull();

@@ -37,7 +37,8 @@ function detailLeninaLesnaya({model,site,grades,stairs}){
   model(201776862,{boulevard:'red',sill:point(790,-53),color:'#a2634c',floors:5,balcony:true,flatRoof:true});
   model(316784333,{boulevard:'sale',sill:levelFront(sale,grades,21.6,-2.36,5.37),
     color:'#d5bfa5',floors:1,floorHeight:4.29,flatRoof:true});
-  model(201776872,{boulevard:'peach',sill:point(853,-29),color:'#c6a188',floorHeight:3.1,floors:5,
+  const peach=streetFront(site,201776872,3);
+  model(201776872,{boulevard:'peach',sill:levelFront(peach,grades,36.64,-1.62,4.35,6.1),color:'#bd9986',floorHeight:3.1,floors:5,
     balcony:true,balconyPaint:'#d6c6b8',flatRoof:true});
   // Three low steps from the crossing onto the higher path. The earlier
   // flight beside the emporium has a shallow central track between runs.
@@ -99,6 +100,34 @@ function detailLeninaLesnaya({model,site,grades,stairs}){
   row('bush',709.47,-22.75,734.6,-23.36,2.17);
   row('bush',661.86,-22.53,676.12,-22.89,1.59);
   detailLeninaCottages({model,site,street,grades,stairs});
+  // Heading south: the white-roofed shelter is across the road, just
+  // before the crossing. The narrower paved lay-by starts beyond it.
+  poly('parking',[816.74,-6.03],[818.46,-9.6],[837.73,-9.66],[842.09,-6.18]);
+  poly('pavers',[815.83,-9.5],[839.24,-9.5],[843.36,-6.39],[846.92,-6.37],
+    [847.27,-16.23],[817.74,-16.01]);
+  rect('pavers',842.07,-17.07,846.66,-9.45);
+  put('newsStop',830.3,-13.19,0,{step:3.92,fenceWidth:2.55});
+  raisedShop(peach,stairs,24.33,1.08,7,1.27,1.62,{rails:[1.18]});
+  peach.rect('pavers',23.14,1.74,25.52,16.33);
+  poly('parking',[856.7,-6.18],[861.04,-9.5],[880.75,-9.62],[881.93,-6.3]);
+  rect('pavers',881.28,-17.25,884.28,-6.41);
+  poly('pavers',[835.97,4.68],[837.16,7.63],[846.34,7.53],[846.11,4.62]);
+  for(const [u,v,h,type] of [[818.7,-22,5],[827.2,-21.5,10],[834.51,-22,9.9],[839.36,-21.56,8.1],
+    [841.57,-20.4,6.37],[849.57,-20.26,9.48],[854.72,-20.82,10.42],[861.81,-21,9.18],
+    [869.31,-22.87,8.53],[875.21,-21,10.47],[881.1,-21.3,9.86],[890.9,-21.27,10.39],
+    [853.28,-10.46,4.71,1],[858.26,-13.53,4.86,1],[879.46,-12.7,5.87],[886.47,-12.89,6.08,1]]){
+    put(type?'fir':'tree',u,v,u*.82,{height:h});
+  }
+  row('bush',822.65,-27.21,841.37,-26.91,2.77);
+  row('bush',850.88,-27.14,871.15,-27.22,2.47);
+  put('linePole',838.92,10.01,Math.PI,{next:point(806.31,12.64)});
+  poles([[816.06,-7.53],[848.98,-7.37],[878.16,-7.57],[907.55,-7.65]],0);
+  // Only cars stopped against the kerb. The pair travelling in the
+  // adjacent lane have different positions in successive panoramas.
+  car(820.8,-8.36,-A+.012,'#b3b8c0','wedding');
+  car(825.95,-8.42,-A,'#586373','wagon');
+  car(831.62,-8.39,-A-.022,'#e5e6e2','hatch');
+  car(864.94,-8.09,-A-.065,'#343c43','hatch');
 }
 
 
@@ -156,6 +185,10 @@ function detailLeninaCottages({model,site,street,grades,stairs}){
 
 function drawBoulevardProp(B,F,o,q){
   const {plane,box,post,p}=F;
+  if(o.kind==='newsStop'){
+    drawNewsStop(B,F,q);
+    return true;
+  }
   if(o.kind==='yardPanel'){
     const {color,height:h,step:w}=o;
     box(0,-.17,0,w+.022,h+.15,.085,color);
@@ -401,8 +434,30 @@ function drawBoulevardFace(B,F,i,L,H,bottom,q,m){
     const x=(j+.5-spans*.5)*spacing;
     for(let k=0;k<5;k++){
       const y=top+k*(red?2.894:2.99);
-      const balcony=red?j%3===1:j%6<2;
-      if(balcony&&(k||!red))apartmentGallery(F,x,y,spacing*(red?.91:.968),k,q,red?.75:1.03,red?'#b68e78':'#c6af94',j);
+      const balcony=red?j%3===1:(j===0||j===23||j%6===1||j%6===2);
+      if(!red&&k===0&&(j===7||j===8)){
+        if(j===7){
+          const u=24.33-R;
+          box(u,.04,.48,5.89,3.54,1.14,'#968c7e');
+          plane(u,1.048,1.063,1.82,2.31,'#454640');
+          plane(u,1.08,1.073,1.67,2.23,'#858076','door');
+          box(u+.09,1.85,1.129,.048,.42,.071,'#afa496');
+          plane(u-1.94,1.68,1.08,1.41,1.44,'white','window0');
+          box(u,3.33,.75,6.05,.51,1.61,'#beb6a5');
+          plane(u,3.407,1.574,4.49,.409,'white','СТРОИТЕЛЬНЫЙ МИР');
+        }
+        continue;
+      }
+      if(balcony&&k){
+        apartmentGallery(F,x,y,spacing*(red?.91:.968),k,q,red?.75:1.03,red?'#b68e78':'#c6af94',j);
+        if(!red&&q){
+          for(let n=0;n<10;n++){
+            const l=Math.PI*n/10,r=l+Math.PI/10;
+            B.tri(F.p(x,y+.824,1.244),F.p(x-1.16*Math.cos(l),y+.824-.73*Math.sin(l),1.244),
+              F.p(x-1.16*Math.cos(r),y+.824-.73*Math.sin(r),1.244),k%2&&j%3?'#ac6452':'#cf9870',.95);
+          }
+        }
+      }
       else{
         plane(x,y+.17,.118,red?1.98:1.51,1.53,'white','window'+((j+3*k)%6));
         if(q>1&&(j*2+9*k)%13===1)plane(x+1.02,y+.27,.14,.574,.51,'white','ac');
@@ -530,4 +585,55 @@ function drawDiscountShop(B,F,i,L,H,bottom,q){
   plane(x,2.55,.978,2.28,.779,'white','Мир Пива');
   box(x-1.42,0,.62,.365,.519,.36,'#446855');
   return true;
+}
+
+// A small shop under a barrel vault with an open waiting bay on each side.
+function drawNewsStop(B,F,q){
+  const {p,box,plane,post}=F,white='#d4d4cb',blue='#1e5d87',metal='#72777c';
+  const base=p;
+  for(const side of [-1,1]){
+    for(const z of [-1.22,1.28])post(side*5.61,-.18,z,.079,2.77,blue);
+    box(side*3.86,.02,-1.15,3.54,1.68,.084,white);
+    for(const x of [2.67,4.81])post(side*x,-.05,-.76,.062,.5,blue);
+    box(side*3.79,.44,-.75,3.08,.111,.52,blue);
+    if(q>1)for(let k=0;k<23;k++){
+      const u=side*(2.15+k*.151);
+      plane(u,.07,-1.101,.012,1.58,'#888886');
+    }
+    const Q=(u,k)=>base(u,2.54+.712*Math.sin(k*Math.PI/12),1.48-k*2.88/12);
+    for(let k=0;k<12;k++){
+      B.quad(Q(side*1.94,k),Q(side*5.89,k),Q(side*5.89,k+1),Q(side*1.94,k+1),metal,'',.85+.22*Math.sin(k/4));
+      B.tri(Q(side*5.89,0),Q(side*5.89,k),Q(side*5.89,k+1),white,.94);
+    }
+    box(side*3.87,2.49,1.465,4.1,.092,.07,blue);
+  }
+  for(let k=0;k<16;k++){
+    const Q=(i,z)=>base(2.04*Math.cos(i*Math.PI/16),2.55+1.42*Math.sin(i*Math.PI/16),z);
+    B.quad(Q(k,1.56),Q(k,-1.43),Q(k+1,-1.43),Q(k+1,1.56),metal,'',.81+.21*Math.sin(k*.2));
+    for(const z of [1.56,-1.43])
+      B.tri(p(0,2.54,z),Q(k,z),Q(k+1,z),white,.97);
+  }
+  box(0,-.14,-.035,3.93,2.74,2.58,white);
+  box(0,2.49,1.376,4.12,.154,.426,blue);
+  plane(0,.84,1.264,3.76,1.461,blue);
+  for(let j=0;j<4;j++){
+    const x=(j-1.5)*.906;
+    plane(x,.91,1.28,.815,1.325,'#2d4458');
+    for(let k=0;k<3;k++){
+      plane(x,.915+.431*k,1.296,.84,.042,blue);
+      if(q>1)for(let t=0;t<5;t++){
+        const color=['#b16641','#ccc1a0','#849d9c','#7e2824','#d8cda7'][(j*3+k*4+t+t*k)%5];
+        plane(x+(t-2)*.154,.961+.431*k,1.31,.126,.284,color);
+      }
+    }
+  }
+  box(0,.778,1.397,1.5,.095,.47,blue);
+  if(q)for(const d of [-1,1]){
+    const end=B.frame(...p(0,0),F.a+d*Math.PI/2);
+    end.plane(0,.91,1.98,1.87,1.44,blue);
+    end.plane(0,.967,1.99,1.72,1.324,'#bacbd4','window5');
+    for(let i=0;i<5;i++)end.plane(-.55+i*.28,1.037,2.01,.266,.43,i%2?'#976346':'#c3ba9a');
+  }
+  F.disk(0,2.99,1.588,.39,blue,1,16);F.disk(0,2.99,1.601,.325,'#e0c369',1,16);
+  plane(0,2.917,1.615,.412,.12,blue);
 }

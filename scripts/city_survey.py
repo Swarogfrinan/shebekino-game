@@ -201,6 +201,16 @@ for e in street_items:
         # At Michurina the older crossing runs across Michurina only.
         if e['id'] in (14068576875, 14078487474):
             continue
+        if e['id'] == 14081709161:
+            # 2013 had two marked crossings, at the end of the northbound
+            # stop and on the raised table by the pool. Anchor the paint to
+            # the road without displacing later footway junctions.
+            line = next(r for r in street_items if r['type'] == 'way' and r['id'] == 201483133)
+            loc = dict(zip(line['nodes'], points(line), strict=True))
+            before = LineString([loc[2117905414], loc[e['id']]])
+            marks.append([kind, *(round(c, 2) for c in before.interpolate(-57.4).coords[0]), name])
+            marks.append([kind, *loc[14091483839], name])
+            continue
         marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
         continue
     if tags.get('area') == 'yes' or tags.get('amenity') == 'parking':
