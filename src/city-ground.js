@@ -88,9 +88,11 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
-      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2071));
+      const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2376));
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(s.id===160393867||s.id===992753201||s.id===992753202)continue;
+      if(s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
+        s.id===160393867||s.id===992753201||s.id===992753202||
+        s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
       }else if(!center||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
@@ -165,6 +167,7 @@ function createStreetGround(T,world,renderer,phone) {
       if(s.id===160393867){patch(s,0,'#8e867e');continue}
       patch(s,0,'#575656');patch(s,-.46,s.level===0?'#696868':'#777473');
     }
+    paintStreetCorners(ctx,cell.corners,quality);
     // Same edge-to-edge surface at junctions. Reflect apron and wheel wear.
     for(const s of roads)if(s.level<2){
       if(s.id===160393867){
@@ -251,6 +254,21 @@ function createStreetGround(T,world,renderer,phone) {
     }
     paintParishRoad(ctx,x,z,size,quality);
     paintNezhegol(ctx,x,z,size,quality);
+    paintFrunze(ctx,x,z,size,quality);
+    for(const o of cell.humps){
+      const s=o.road,span=o.flat+o.run;
+      ctx.save();ctx.translate(o.x,o.z);ctx.rotate(Math.atan2(s.dz,s.dx));
+      ctx.fillStyle='#25211d1d';
+      ctx.fillRect(-span,-s.width*.5+.17,span*2,s.width-.34);
+      const n=Math.floor((s.width-.53)/.29),step=(s.width-.53)/n;
+      for(const dir of [-1,1]){
+        for(let i=0;i<n;i++){
+          ctx.fillStyle='#e3ded1bd';
+          ctx.fillRect(dir*(span-.11-step*(i%2)),.265-s.width*.5+i*step,-dir*step,step);
+        }
+      }
+      ctx.restore();
+    }
     for(const {kind,road} of marks)if(kind==='crossing'){
       const {x,z,s}=road;
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
@@ -296,6 +314,7 @@ function createStreetGround(T,world,renderer,phone) {
       const x=cell.x+size/2+p.getX(i),z=cell.z+size/2+p.getZ(i);
       p.setXYZ(i,x,world.ground(x,z),z);
     }
+    if(cell.humps.length)refineSpeedTables(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
     if(quality===2)material.onBeforeCompile=groundDetail;
@@ -330,6 +349,7 @@ function drawStreetKerbs(batch,world,cell,quality){
     return terrains.some(o=>world.inPolygon(x,z,o.p)||
       world.inPolygon(x+s.dz*sign*.61,z-s.dx*sign*.61,o.p));
   }
+  drawCurvedStreetKerbs(batch,world,cell,quality,terrains);
   for(const s of lanes){
     if(s.flags&1||s.level>=2||s.interchange||s.id===160393867)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;
@@ -343,10 +363,14 @@ function drawStreetKerbs(batch,world,cell,quality){
       if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12)continue;
       for(const side of [-1,1]){
         const inset=s.width/2+.102,dx=s.dz*side,dz=-s.dx*side;
-        const x=cx+dx*inset,z=cz+dz*inset;
+        const cut=s.trim?.[side<0?0:1];
+        const from=Math.max(k*unit,cut?.[0]??0),to=Math.min((k+1)*unit,cut?.[1]??s.d);
+        if(to-from<.019)continue;
+        const shift=(from+to)*.5-m;
+        const x=cx+dx*inset+s.dx*shift,z=cz+dz*inset+s.dz*shift;
         if(x<x0||x>=x1||z<z0||z>=z1||blocked(x,z,s))continue;
-        const h=unit/2-.005,l=x-h*s.dx,b=z-h*s.dz,r=x+h*s.dx,f=z+h*s.dz;
-        const y=world.ground(l,b),Y=world.ground(r,f);
+        const h=(to-from)/2-.005,l=x-h*s.dx,b=z-h*s.dz,r=x+h*s.dx,f=z+h*s.dz;
+        const y=world.surface(l,b),Y=world.surface(r,f);
         const point=(a,c,d)=>a?[r+dx*c,Y+d,f+dz*c]:[l+dx*c,y+d,b+dz*c];
         const shade=painted?(Math.round(s.atStart/.88)+k)%3?'#e1dfd5':'#47484a':'#b0a89a';
         const near=(a,b,c,d,light)=>batch.quad(point(0,a,b),point(1,a,b),

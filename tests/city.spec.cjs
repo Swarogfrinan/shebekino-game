@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -211,6 +211,31 @@ test('Парковки, аллея и лестница согласованы с
   expect(offsets[3]-offsets[2]).toBeGreaterThan(16);
   expect(offsets[3]-offsets[2]).toBeLessThan(20);
   expect(props.filter(p=>p.kind==='waterTower')).toHaveLength(1);
+  expect(props.filter(p=>p.kind==='towerPipe')).toHaveLength(1);
+  // From the dairy, the right turn to Chkalova is earlier than the left
+  // one to Shevchenko. A second Chkalova arm branches off behind the shops.
+  const reaches=id=>w.segments.filter(s=>s.id===id);
+  const atNode=(s,end=false)=>w.points.get((end?[s.X,s.Z]:[s.x,s.z]).join(','));
+  const chkalova=reaches(160468987)[0], shevchenko=reaches(1549030969)[0];
+  expect(shevchenko.name).toBe('улица Шевченко');
+  expect(Math.hypot(shevchenko.x-chkalova.x,shevchenko.z-chkalova.z)).toBeCloseTo(16.1,1);
+  expect(atNode(chkalova).some(s=>s.id===201483133)).toBe(true);
+  expect(atNode(shevchenko).some(s=>s.id===201483133)).toBe(true);
+  expect(atNode(chkalova).some(s=>s.id===1549030969)).toBe(false);
+  const fork=atNode(reaches(1549030970).at(-1),true);
+  expect(fork.filter(s=>s.name==='улица Шевченко')).toHaveLength(2);
+  const behind=reaches(1549030969).find(s=>fork.includes(s)&&atNode(s)===fork);
+  expect(behind.atStart).toBeGreaterThan(48);
+  expect(behind.atStart).toBeLessThan(56);
+  expect(atNode(reaches(201972152).at(-1),true).some(s=>s.id===201394134)).toBe(true);
+  expect(atNode(reaches(201972158)[0]).some(s=>s.id===201394134)).toBe(true);
+  for(const id of [201972144,201972146]){
+    const path=reaches(id);
+    expect(path.length).toBeGreaterThan(1);
+    expect(path.every(s=>s.level===4)).toBe(true);
+    expect(atNode(path[0]).some(s=>s.id===201972152)).toBe(true);
+    expect(atNode(path.at(-1),true).some(s=>s.id===201972159)).toBe(true);
+  }
   const flight76=props.filter(s=>s.kind==='shopStairs'&&w.areaName(s.x,s.z)==='«Нежеголь»');
   expect(flight76).toHaveLength(2);
   const [turn2,turn1]=flight76.sort((a,b)=>b.profile[0][1]-a.profile[0][1]);
@@ -263,6 +288,56 @@ test('Съезды 14К-3 не дают перескочить с Нежегол
   expect(Math.abs(w.deckAt(p.x,p.z).lat)).toBeLessThan(5.2);
 });
 
+test('Скругления у общих узлов, подъезд к рынку и рельеф под тремя колёсами', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Геометрия не зависит от браузера');
+  const w = loadWorld(), pairs = w.corners.filter(o => o.arms.includes(201483133));
+  expect(pairs.filter(o=>o.arms.includes(1549030969))).toHaveLength(2);
+  expect(pairs.filter(o=>o.arms.includes(160468987))).toHaveLength(2);
+  const colliding=[],disconnected=[];
+  for(const s of w.segments)for(const cut of s.trim||[]){
+    if(cut[0]<0 || cut[1]>s.d || cut[0]>cut[1])throw Error('Наложение кромок '+s.id);
+  }
+  for(const o of w.corners){
+    const arms=w.points.get([o.x,o.z].join(',')).map(s=>s.id);
+    if(!o.arms.every(id=>arms.includes(id)))disconnected.push(o.arms);
+    for(const a of o.arc){
+      if(w.contact(a.x,a.z,.11))colliding.push([a.x,a.z]);
+      if(Math.abs(Math.hypot(a.x-o.u,a.z-o.v)-o.radius)>1e-5)throw Error('Разрыв кромки '+o.arms);
+    }
+  }
+  expect(disconnected).toEqual([]);
+  expect(colliding).toEqual([]);
+  const service=w.segments.filter(s=>s.id===160468992 || s.id===1549030969 || s.id===1106837670);
+  expect(service.length).toBeGreaterThan(7);
+  for(const s of service)for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(2*s.d);i++){
+      const t=Math.min(i*.5,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)throw Error('Перекрыта парковка '+s.id);
+    }
+  }
+  const bumps = w.survey.marks.filter(m=>m[0]==='hump');
+  expect(bumps.length).toBeGreaterThan(5);
+  for(const [,x,z,type] of bumps){
+    const {s}=w.nearest(x,z),a=Math.atan2(s.dx,s.dz);
+    const top=w.trafficRise(x,z);
+    expect(top).toBeCloseTo(type==='table'?.09:.068,4);
+    expect(w.trafficRise(x+s.dz*s.width*.5,z-s.dx*s.width*.5)).toBe(0);
+    for(let i=-40;i<=40;i++){
+      const p={x:x+s.dx*i*.1,z:z+s.dz*i*.1,a};
+      const {y,pitch,roll}=w.bikePlane(p);
+      const at=(d,l)=>{
+        const X=p.x+s.dx*l-s.dz*d,Z=p.z+s.dz*l+s.dx*d;
+        return w.surface(X,Z)+w.trafficRise(X,Z);
+      };
+      for(const [d,l] of [[0,.93],[0,-.81],[1.21,-.24]]){
+        const e=y-Math.tan(pitch)*l-Math.tan(roll)*d/Math.cos(pitch)-at(d,l);
+        if(!Number.isFinite(e)||Math.abs(e)>.01)throw Error('Отрыв колеса от дороги '+s.id);
+      }
+    }
+  }
+});
+
 test('Открыть город из «Мест», найти улицу, сменить транспорт и вернуться', async ({page, isMobile}, testInfo) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -288,6 +363,20 @@ test('Открыть город из «Мест», найти улицу, сме
   await expect(page.locator('#streetName')).toHaveText('Аллея Славы');
   await page.waitForFunction(() => streetMode.scene.ready);
   await testInfo.attach('Аллея Славы', {body:await page.screenshot(), contentType:'image/png'});
+  await page.evaluate(()=>streetMode.go(-906.98,2293.7,1.991));
+  await page.waitForFunction(()=>streetMode.scene.ready);
+  await expect(page.locator('#streetName')).toHaveText('Улица Ленина, 80');
+  await testInfo.attach('Ленина у рынка', {body:await page.screenshot(), contentType:'image/png'});
+  const invalid=await page.evaluate(()=>{
+    let count=0;
+    streetMode.scene.scene.traverse(o=>{
+      if(o.name!=='Поверхность городского квартала')return;
+      const {position,normal,uv}=o.geometry.attributes;
+      if(position.count!==normal.count||position.count!==uv.count||!normal.array.every(Number.isFinite))count++;
+    });
+    return count;
+  });
+  expect(invalid).toBe(0);
   await click('#streetCompass');
   await page.locator('#streetQuery').fill('Богдана Хмельницкого');
   await click('#streetResults button:first-child');

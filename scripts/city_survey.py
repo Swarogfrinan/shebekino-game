@@ -196,9 +196,44 @@ def street_point(node, pos):
     return round(pos[0] + a, 2), round(pos[1] + b, 2)
 
 
+# Match historic and modern ways by shared node IDs, including ways split
+# at a more recent date. Use the 2013 branch name only where the nodes agree.
+autumn = {e['id']: e for e in read('oldroads') if e['type'] == 'way'}
+chkalova = autumn[160468987]
+shevchenko = autumn[201394135]
+assert autumn[201972152]['nodes'][-2:] == [2119694120, 2119694116]
+assert shevchenko['nodes'][:3] == [2113633451, 2113633454, 2113633447]
+# Project both historical mouths onto the surveyed Lenina axis. The first
+# two nodes of the side street and all uses of the same junction must agree.
+for old, node in [(chkalova, 1725263398), (shevchenko, 2113633451)]:
+    line = next(e for e in street_items if e['id'] == 201483133 and e['type'] == 'way')
+    pos = points(line)[line['nodes'].index(node)]
+    target = points(old)[old['nodes'].index(node)]
+    a = -1.405
+    along = (target[0] - pos[0])*math.cos(a) - (target[1] - pos[1])*math.sin(a)
+    court_offsets[node] = (along * math.cos(a), -along * math.sin(a))
+    if node == 1725263398:
+        court_offsets[2752696818] = tuple(.73*k for k in court_offsets[node])
+
+# Two footways cross the lived-in courtyard at different angles. The later
+# survey has lost one and prolonged the other to a new north entrance.
+by_way = {e['id']: e for e in street_items if e['type'] == 'way'}
+court = by_way[201972159]
+court_vertices = dict(zip(court['nodes'], points(court), strict=True))
+leg = LineString([court_vertices[2119694146], court_vertices[14089242220]])
+gates = {}
+for path_id in [201972146, 201972144]:
+    path = autumn[path_id]
+    assert path['nodes'][-1] in autumn[201972159]['nodes']
+    point = leg.interpolate(leg.project(Point(points(path)[-1])))
+    gates[path_id] = (round(point.x, 2), round(point.y, 2))
+if 201972146 not in by_way:
+    street_items.append(autumn[201972146])
+
 # Names missing on the ways but present at the frontages (GAR or address
 # tags). Only match the named reach, not every continuation of an OSM way.
 road_labels = {
+    1549030969: shevchenko['tags']['name'],
     555025373: 'улица Маршала Жукова', 272006865: 'Ржевский переулок',
     272006882: 'Зелёная улица', 552895472: 'Восточный переулок'
 }
@@ -278,6 +313,22 @@ for e in street_items:
         roads.append([-76, 0, 2, 4.12, 0, compact(street.coords, 2)])
         ways.append(street)
         road_surfaces.append(street.buffer(1.93, cap_style='flat'))
+    if e['id'] == 201972159:
+        i = e['nodes'].index(2119694146) + 1
+        guide[i:i] = [gates[201972146], gates[201972144]]
+    if e['id'] in gates:
+        key = e['id']
+        # Retain detailed bends around the existing shed on the east path.
+        if key == 201972144:
+            guide = guide[e['nodes'].index(2119694120):]
+        other = by_way[201972152]
+        guide[0] = points(other)[other['nodes'].index(autumn[key]['nodes'][0])]
+        guide[-1] = gates[key]
+    if e['id'] == 201972152:
+        # The second 2013 courtyard drive ran all the way to Chkalova,
+        # not just to the start of the diagonal footpath as in the modern map.
+        other = next(s for s in street_items if s['type'] == 'way' and s['id'] == 201394134)
+        guide.append(points(other)[other['nodes'].index(2119694116)])
     if e['id'] == 992753203:
         # Keep the older path on the street side of the low brick fence.
         k = e['nodes'].index(5207843488)
@@ -329,6 +380,10 @@ for e in street_items:
         level, width = 3, 3.44
     if e['id'] == 160393867:
         width = 4.65
+    if e['id'] == 1549030969:
+        level, width = 1, 5.34
+    if e['id'] == 1549030970:
+        level, width = 1, 4.98
     if kind == 'path' and tags.get('surface') in ('asphalt', 'paving_stones'):
         level = 4
     if e['id'] == 44948980:
@@ -540,7 +595,10 @@ fronts = [
     (-223, -990.6, 1917.9, 1, 'house'), (-224, -985.5, 1931.7, 1, 'shed'),
     (-225, -985.6, 1945.3, 1, 'house'), (-226, -942.4, 1968.1, 1, 'hall'),
     (-227, -981.1, 1978.9, 1, 'house'), (-228, -942.6, 1988, 2, 'hall'),
-    (-229, -939.6, 2010.3, 1, 'hall'), (-230, -994.5, 1984, 1, 'shed')
+    (-229, -939.6, 2010.3, 1, 'hall'), (-230, -994.5, 1984, 1, 'shed'),
+    (-231, -967.2, 2064.8, 1, 'house'), (-232, -956, 2130.3, 1, 'house'),
+    (-233, -953.4, 2141, 1, 'shed'), (-234, -949.1, 2172.7, 1, 'house'),
+    (-235, -918.85, 2341.2, 1, 'shop')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -578,6 +636,14 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
             if g.geom_type == 'Polygon' and g.area >= 16:
                 # The rectangular roof in the square is the stage, not a house.
                 role = 'stage' if g.contains(Point(-736, 976)) else 'shed' if garage else 'auto'
+                # In October 2013 this lot was still open behind lengths of
+                # weathered sheet fencing between Lenina 83 and 85.
+                if g.contains(Point(-960.8, 2104.4)):
+                    continue
+                # Two later roofs over the frontage at Shevchenko are
+                # open flowerbeds and a walkway in the 2013 view.
+                if g.contains(Point(-879.95, 2193.5)) or g.contains(Point(-898.71, 2196.73)):
+                    continue
                 matches = front_index.query(g, predicate='contains')
                 if len(matches):
                     key, _, _, count, typ = fronts[matches[0]]

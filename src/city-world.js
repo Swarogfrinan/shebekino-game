@@ -45,7 +45,7 @@ function createStreetWorld(survey, detail) {
   }
   function tile(i,j){
     const id=i*8192+j;
-    if(!index.has(id))index.set(id,{i,j,id,x:i*size,z:j*size,roads:[],houses:[],areas:[],props:[],marks:[],paint:[],solids:[],fronts:[]});
+    if(!index.has(id))index.set(id,{i,j,id,x:i*size,z:j*size,roads:[],houses:[],areas:[],props:[],marks:[],paint:[],solids:[],fronts:[],corners:[],humps:[]});
     return index.get(id);
   }
   const at=(x,z)=>tile(Math.floor(x/size),Math.floor(z/size));
@@ -185,7 +185,7 @@ function createStreetWorld(survey, detail) {
   function travelHeight(p,x=p.x,z=p.z){
     const q=p.deck&&deckAt(x,z);
     if(q)return q.y;
-    const floor=ground(x,z);
+    const floor=ground(x,z)+trafficRise(x,z);
     for(const o of steps){
       const X=x-o.x,Z=z-o.z,u=X*o.c-Z*o.s,v=X*o.s+Z*o.c;
       if(Math.abs(u)>o.half||v<o.profile[0][0]||v>o.profile[o.profile.length-1][0])continue;
@@ -263,6 +263,11 @@ function createStreetWorld(survey, detail) {
     at(x,z).marks.push(mark);
     // Geometry belongs to one tile. Road paint must continue into the next tile.
     if(kind==='crossing')put(road.x,road.z,road.x,road.z,'paint',mark,16);
+    if(kind==='hump'&&road.dist<1&&road.s.deck==null){
+      const o={x:road.x,z:road.z,road:road.s,flat:name==='table'?1.93:0,
+        run:name==='table'?1.22:1.75,rise:name==='table'?.09:.068};
+      put(o.x,o.z,o.x,o.z,'humps',o,12);
+    }
   }
   function prop(o){
     at(o.x,o.z).props.push(o);
@@ -281,6 +286,7 @@ function createStreetWorld(survey, detail) {
     }
   }
   detail.props.forEach(prop);
+  const corners=traceStreetCorners(points,at,put,inPolygon);
   // Narrow circles follow the individual wheels, cylinders and sidecar, so
   // a clear strip through a junction stays usable even at an oblique angle.
   const bikeHull=[[0,1.05,.26],[0,.49,.42],[0,-.12,.41],[0,-.74,.33],[0,-1.05,.22],
@@ -407,6 +413,33 @@ function createStreetWorld(survey, detail) {
     return u+v<=1?ground(l,b)*(1-u-v)+ground(r,b)*u+ground(l,f)*v:
       ground(r,f)*(u+v-1)+ground(r,b)*(1-v)+ground(l,f)*(1-u);
   }
+  // A low continuous profile leaves the gutters open. Use the same
+  // function for the rendered tarmac, walking height and contact patches.
+  function trafficRise(x,z){
+    for(const o of at(x,z).humps){
+      const {road:s,flat,run}=o,dx=x-o.x,dz=z-o.z;
+      const d=Math.max(0,Math.abs(s.dx*dx+s.dz*dz)-flat);
+      if(d>=run)continue;
+      const w=s.width/2-Math.abs(s.dz*dx-s.dx*dz);
+      if(w>.12)return o.rise*(1+Math.cos(Math.PI*d/run))*.5*clamp((w-.12)/.51,0,1);
+    }
+    return 0;
+  }
+  function bikePlane(p){
+    const {x,z,a}=p,u=Math.sin(a),v=Math.cos(a);
+    // The Ural rig has a 1.74 m wheelbase, with the third wheel 1.21 m
+    // to the rider's right and just forward of the rear hub.
+    const wheel=(w,l)=>{
+      const X=x+u*l-v*w,Z=z+v*l+u*w;
+      const h=travelHeight(p,X,Z);
+      return p.deck?h:h+surface(X,Z)-ground(X,Z);
+    };
+    const f=wheel(0,.93),r=wheel(0,-.81),t=wheel(1.21,-.24);
+    const slope=clamp((f-r)/1.74,-.45,.45),y=r+.81*slope;
+    const pitch=-Math.atan(slope);
+    const roll=-Math.atan(clamp((t-(y-.24*slope))*Math.cos(pitch)/1.21,-.33,.33));
+    return {y,pitch,roll};
+  }
   function carPlane({x,z,a,w,l,shape}){
     const c=Math.cos(a),s=Math.sin(a),truck=shape==='flatbed';
     const van=shape==='van'||shape==='minibus'||shape==='boxVan';
@@ -443,6 +476,6 @@ function createStreetWorld(survey, detail) {
     return result;
   }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {tileSize,at,tile,ground,meshStep,surface,carPlane,nearest,segments,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
+  return {tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

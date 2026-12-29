@@ -89,7 +89,6 @@ function detailLeninaDairy({model,site,grades,stairs}){
   model(-228,{dairy:'sheet',floors:1,floorHeight:5.36,color:'#234d8b',roof:'#546676',flatRoof:true});
   model(-229,{dairy:'low',floors:1,floorHeight:4.54,color:'#5685a0',roof:'#5d808c',flatRoof:true});
   put('waterTower',1170.8,-19.94,.04,{step:1.64,fenceWidth:1.64});
-  put('towerPipe',1151.75,-58.72,.1);
   put('dairyBoiler',1114.12,-19.86,.003);
   put('tree',1173.85,-32.15,.84,{height:14.76});
   const path=[[1109.62,-13.1],[1134.32,-13.51],[1179.63,-13.85],[1193.68,-15.15],
@@ -293,7 +292,7 @@ function drawDairyFace(B,F,i,L,H,bottom,q,m){
 }
 
 
-function drawDairyProp(B,F,o,q){
+function drawDairyProp(B,F,o,q,world){
   const {p,box,post,plane}=F,w=o.step,kind=o.kind;
   const white='#e5e6db',iron='#57544f',blue='#35649b';
   if(kind==='cornerKerb'){
@@ -345,11 +344,11 @@ function drawDairyProp(B,F,o,q){
     post(0,-.29,0,.128,6.56,'#9b9686',.091,6);
     post(0,-.112,0,.139,1.076,'#e3e3da',.125,7);
     box(0,5.921,0,.072,.062,1.18,iron);
-    const [x,z]=o.next,base=p(0,0)[1];
+    const next=o.next&&B.frame(o.next[0],world.ground(...o.next),o.next[1],o.a);
     if(q)for(const d of [-1,0,1]){
       const P=p(0,6.13,d*.394);
       B.rod(p(0,5.96,d*.394),P,.04,iron,4);
-      B.wire(P,[x,base+6.07,z+d*.394],.46,.012);
+      if(next)B.wire(P,next.p(0,6.13,d*.394),.46,.012);
     }
     return true;
   }

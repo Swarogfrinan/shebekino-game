@@ -81,6 +81,10 @@ function createStreetPalette(T){
     rect(0,0,128,128,'#d0cfc9');circle(78,61,44,'#4e5559');
     for(let i=15;i<108;i+=6)rect(25,i,101,2,'#acb0af');rect(3,8,27,9,'#788d95');
   });
+  paint('thirty',128,128,()=>{
+    circle(64,64,61,'#aa1c22');circle(64,64,53,'white');
+    text('30',64,69,67,'#132128',101);
+  });
   paint('forty',128,128,()=>{
     circle(64,64,61,'#aa1c22');circle(64,64,53,'white');
     text('40',64,69,67,'#132128',101);
@@ -88,6 +92,11 @@ function createStreetPalette(T){
   function triangle(x,y,r,color){
     g.beginPath();g.moveTo(x,y-r*.98);g.lineTo(x+r,y+r*.86);g.lineTo(x-r,y+r*.86);g.closePath();g.fillStyle=color;g.fill();
   }
+  paint('hump',128,128,()=>{
+    rect(0,0,128,128,'#204f8e');
+    triangle(64,64,58,'#faf9ef');
+    g.fillStyle='#16252c';g.beginPath();g.ellipse(64,101,28,15,0,Math.PI,Math.PI*2);g.fill();
+  });
   for(const name of ['cross','bump','children'])paint(name,128,128,()=>{
     if(name==='cross')rect(0,0,128,128,'#204f8e');
     if(name!=='cross')triangle(64,64,62,'#bb2420');
@@ -222,7 +231,15 @@ function createStreetPalette(T){
     ['Нежеголь','#725744','#f7e6ac'],['РЕСТОРАН',null,'#fff8df'],
     ['ВОДИТЕЛЬ','#efd338','#463222'],['ПРОПУСТИ','#efd338','#463222'],['ПЕШЕХОДА','#efd338','#463222'],
     ['50','#315998','white'],['МАСЛОЗАВОД','#254e81','white'],['ХМЕЛЬ','#efdebd','#663523'],
-    ['ЛЕНИНА  81',null,'#f3dbb3'],
+    ['Новая линия',null,'#d84032'],['БЭМБИ','#d22a25','#ffe559'],['ПОСЕЙДОН','#543730','#e3c292'],
+    ['ДЕТСКАЯ ОДЕЖДА  •  ПИТАНИЕ  •  АКСЕССУАРЫ','#b92224','white'],['МЕБЕЛЬ АРТ','#eae5da','#975035'],
+    ['Леди','#eeebde','#b22842'],['ЖЕНСКАЯ ТЕРРИТОРИЯ','#f6d893','#952331'],['Малыш','#f8e6d3','#bc4b40'],
+    ['КАРЛСОН','#ffe7a4','#31598a'],['НА РЫБАЛКУ','#f8cb4f','#1e384f'],['Макошь','#edcc8f','#883b31'],
+    ['ПОДАРКИ','#efece0','#cc3939'],['ПЛАСТИКОВЫЕ ОКНА  •  ДВЕРИ  •  ОТКОСЫ','#2c5681','white'],
+    ['АВТОЗАПЧАСТИ ДЛЯ ИНОМАРОК','#f6f1d6','#183e78'],['Лариса',null,'#fcf8de'],
+    ['С У П Е Р М А Р К Е Т','#efebdb','#c52f22'],['Салон цветов  «Камелия»','#a31d30','#fff5dc'],
+    ['КВАС','#fcd369','#7c3c1f'],['Ленина  89','#2d5295','#fffce8'],['Ленина  82','#2d5295','#fffce8'],
+    ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
   ];
@@ -244,6 +261,15 @@ function createStreetPalette(T){
     },x,y);
   }
   panels.forEach(p=>sign(...p));
+  // Five small square enamel plates fit in the space of one shop sign.
+  for(let i=0;i<23;i++){
+    const k=(i%5===0?count++:count-1)-48;
+    if(k>=175)throw new Error('Street sign atlas full');
+    paint(i<6?'аптека'+i:'stall'+(i-5),48,40,()=>{
+      rect(0,0,48,40,i<6?'#23804e':'#24788a');
+      text(i<6?'АПТЕКА'[i]:String(i-5),24,21,34,i<6?'white':'#ffe66e',43);
+    },256+(k%7)*256+(i%5)*50,1024+Math.floor(k/7)*40);
+  }
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.3});
   const colorCache=new Map();
@@ -371,6 +397,8 @@ function createStreetMesh(T,palette,trees){
 
 function drawStreetBuilding(T,batch,world,h,model,quality){
   const {p,id,x,z,seed,type}=h, {frame,tri,quad}=batch;
+  if(model.hall80)return drawMarketHall(T,batch,world,h,quality);
+  if(model.wings)return drawStreetWings(T,batch,world,h,model,quality);
   const walls=[];let area=0,base=0,longest=0;
   const ring=[];
   for(let i=0;i<p.length;i+=2){
@@ -537,6 +565,8 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.market&&drawMarketFace(batch,F,i,L,height,bottom,quality,model))continue;
+    if(model.frunze&&drawFrunzeFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.dairy&&drawDairyFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.river&&drawNezhegolFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.basin&&drawBasinFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -952,7 +982,9 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
-  if(kind!=='car'&&drawDairyProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawMarketProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawFrunzeProp(B,f,o,quality,world))return;
+  if(kind!=='car'&&drawDairyProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawNezhegolProp(B,f,o,quality))return;
   if(kind!=='car'&&drawBasinProp(B,f,o,quality))return;
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;

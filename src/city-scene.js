@@ -68,7 +68,9 @@ function makeStreetScene(world,detail,hooks){
         const seed=Math.abs(Math.floor(x*43+z*79));
         // In the surveyed blocks the rows, openings and setbacks are explicit.
         const historic=x>-180&&x<34&&z>-30&&z<136||
-          (s.name==='улица Ленина'&&z<2071&&x<278)||
+          (s.name==='улица Ленина'&&z<2376&&x<278)||
+          s.id===1549030969||s.id===1549030970||s.id===160468987&&x>-964||
+          s.id===60228853&&x>-985||s.id===60228869&&x<-838||
           s.id===60228843||s.id===992753201||s.id===992753202||
           s.id===160393867&&x>-1020||
           s.id===60082791&&z>683&&z<847||
@@ -106,7 +108,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','schoolRail','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut'].includes(prop.kind))continue;
+      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','schoolRail','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','plantBay','noticeShelter','vergeWall'].includes(prop.kind))continue;
       if(prop.kind==='car')batch.park(world,prop,()=>drawStreetProp(batch,world,prop,quality));
       else drawStreetProp(batch,world,prop,quality);
     }
@@ -116,7 +118,7 @@ function makeStreetScene(world,detail,hooks){
       for(const side of [-1,1]){
         const d=side*(s.width*.5+.86);
         drawStreetProp(batch,world,{kind:'cross',x:x+s.dz*d+s.dx*side*2.52,z:z-s.dx*d+s.dz*side*2.52,
-          a:Math.atan2(s.dx*side,s.dz*side),fluorescent:s.id===201483133&&z>650&&z<1655},quality);
+          a:Math.atan2(s.dx*side,s.dz*side),fluorescent:s.id===201483133&&(z>650&&z<1655||z>2214&&z<2406)},quality);
       }
     }
     for(const s of cell.roads){
@@ -189,16 +191,17 @@ function makeStreetScene(world,detail,hooks){
   }));
   shadow.rotation.x=-Math.PI*.5;scene.add(shadow);
   function pose(p,dt){
-    const {x,z,a,ride,first}=p,y=world.travelHeight(p),u=Math.sin(a),v=Math.cos(a);
-    const slope=(world.travelHeight(p,x+u,z+v)-world.travelHeight(p,x-u,z-v))/2;
+    const {x,z,a,ride,first}=p,u=Math.sin(a),v=Math.cos(a);
+    const rig=ride?world.bikePlane(p):{y:world.travelHeight(p),pitch:0,roll:0},y=rig.y;
     bicycle.visible=ride;
-    bicycle.rotation.set(-Math.atan(slope),a,0,'YXZ');
-    bicycle.position.set(x,y+.008,z);
+    bicycle.rotation.set(rig.pitch,a,rig.roll,'YXZ');
+    // Hub height .42 minus tire radius .397 in the shared motorcycle model.
+    bicycle.position.set(x,y-.023,z);
     motor.get(bike.steering).rotation.y=p.steer*.42;
     for(const wheel of bike.wheels)motor.get(wheel).rotation.x=p.phase/.395;
     rider.visible=!first;
-    rider.rotation.set(0,a,0);
-    rider.position.set(x-(ride?u*.19:0),y+(ride?.855-.49*scale:-.015),z-(ride?v*.19:0));
+    rider.rotation.set(rig.pitch*.48,a,rig.roll*.64,'YXZ');
+    rider.position.set(x-(ride?u*.19:0),y+(ride?.832-.49*scale+.19*Math.sin(rig.pitch):-.015),z-(ride?v*.19:0));
     const stride=p.walking?Math.sin(p.phase*2.9):0;
     const torso=dwarf.get(body);
     torso.position.y=ride?0:Math.abs(stride)*.04;
