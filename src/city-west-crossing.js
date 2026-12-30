@@ -70,6 +70,8 @@ function detailWestCrossing(context){
     bush(x,z,h);
   detailWestBend(context);
   detailStoneYards(context);
+  detailTyreLane(context);
+  detailVineyardRow(context);
   detailWestVerge(context);
   detailForestStop(context);
 }
@@ -300,6 +302,8 @@ function detailForestStop({site,grades,cottage,lot,tree,bush,panel,patches}){
 }
 
 function drawWestCrossingHouse(B,F,L,H,q,m,{window,rod,chimney,door,relief,hipVent}){
+  if(drawVineyardFront(B,F,L,H,q,m,{window,rod,chimney,door,relief,hipVent}))return true;
+  if(drawTyreLaneFront(B,F,L,H,q,m,{window,rod,chimney,door,relief,hipVent}))return true;
   if(drawStoneYardFace(B,F,L,H,q,m,{window,rod,chimney,door,hipVent}))return true;
   const {p,box,plane,post}=F,r=L/2,white='#eeeae1',blue='#224f90',green='#327768';
   const hood=(x,y,w,h,trim,sill,panes=2)=>{
@@ -585,6 +589,8 @@ function drawTitovkaSquares(B,F,q,rod){
 
 
 function drawWestCrossingProp(B,F,o,q,rod,relief,k,world){
+  if(drawVineyardProp(B,F,o,q,rod,relief,k,world))return true;
+  if(drawTyreLaneProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawStoneYardProp(B,F,o,q,rod,relief,k,world))return true;
   const {p,box,post,plane}=F,{paint,step:L}=o,r=L/2;
   const grey='#9f9788',zinc='#b5b7ad',white='#e1e3d6',iron='#363f3d',teal='#326d79';

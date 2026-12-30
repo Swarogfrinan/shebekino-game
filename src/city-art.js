@@ -350,7 +350,7 @@ function createStreetPalette(T){
     ['медицинский центр',null,'#343842'],['ЗДОРОВЬЕ',null,'#303a3e'],
     ['ГИНЕКОЛОГ','#f1eee0','#a32f3f'],['УРОЛОГ  •  УЗИ','#f1eee0','#a32f3f'],
     ['ПРОДАЮ','#ae3933','#fff7dc'],['64','#145593','#fbf7da'],
-    ['140','#272d28','#e7e5d7'],['2а','#eae7dc','#283129'],['МОЧАЛИНА  144','#2c5391','#ffffff'],
+    ['172','#ece9d8','#1f478a'],['140','#272d28','#e7e5d7'],['2а','#eae7dc','#283129'],['МОЧАЛИНА  144','#2c5391','#ffffff'],
     ['С У П Е Р М А Р К Е Т','#838889','#f9f8f2'],
     ['РАКИ','#e2dfd3','#912c2c'],['ПРОДАМ','#ae302e','white'],['Титовка','#efede3','#263032'],
     ['65','#345799','#eeeae0'],['134','#e5e3d8','#28262a'],['138','#dedbd1','#302722'],
@@ -1560,9 +1560,11 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
+  if(o.vineSedan)return drawVineSedan(B,f,o,quality);
+  if(o.orchardVan)return drawVineVan(B,f,o,quality);
   if(o.plumbingVan)return drawPlumbingVan(B,f,o,quality);
   if(o.coldStore)return drawIcebergTruck(B,f,o,quality);
-  if(o.smallHatch)return drawMochalinaHatch(B,f,o,quality);
+  if(o.smallHatch||o.longRoof)return drawMochalinaHatch(B,f,o,quality);
   if(o.villageVan)return drawNezhuryVan(B,f,o,quality);
   if(o.compact4x4)return drawOrchardCar(B,f,o,quality);
   if(o.grillVan)return drawGrillPanelVan(B,f,o,quality);
@@ -1574,7 +1576,7 @@ function drawStreetProp(B,world,o,quality){
   if(o.shape==='yardTruck'||o.shape==='trailer')return drawYardVehicle(B,f,o,quality);
   if(o.shape==='flatbed')return drawStreetTruck(B,f,o,quality);
   const {w,l,h,shape,color}=o,L=l/2,W=w/2,H=h*.594;
-  const pickup=shape==='pickup',high=shape==='jeep'||pickup,wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic');
+  const pickup=shape==='pickup',high=shape==='jeep'||pickup,wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic')||o.laneLada;
   const hood=high?.64:classic?.7:.61,front=L-1.09;
   const glass=classic?'#354552':'#3e505e',frame='#1e2426';
   const ring=(r,k,n,t)=>[p(-r,k,n),p(r,k,n),p(r,k,t),p(-r,k,t)];
@@ -1641,7 +1643,7 @@ function drawStreetProp(B,world,o,quality){
         for(const z of [l,r])B.rod(p(x,h+.056,z),p(x,h-.046,z+(l===z?.126:-.126)),.035,trim);
       }
     }
-    if(shape==='classicRack'||o.orchardRack){
+    if(shape==='classicRack'||o.orchardRack||o.laneLada){
       for(const d of [-1,1]){
         for(const z of [-.65,.55])f.box(.547*d,h-.08,z,.059,.151,.069,trim);
         f.box(d*.563,h+.053,-.069,.043,.039,1.52,trim);
@@ -1696,7 +1698,7 @@ function drawStreetProp(B,world,o,quality){
     const side=B.frame(x,y,z,a+s*Math.PI/2);
     side.box(-s*front*.82,H+.034,W+.022,.197,.115,.213,color);
     if(quality){
-      if(o.orchardRack||o.repaired)drawNezhuryDoors(B,f,side,o,s,{W,L,front,rear,H,hood,roofRear});
+      if(o.orchardRack||o.laneLada||o.repaired)drawNezhuryDoors(B,f,side,o,s,{W,L,front,rear,H,hood,roofRear});
       side.box(-s*front*.82,H+.032,W+.097,.17,.077,.081,'#657883');
       side.plane(0,.551,W+.012,l-.31,.027,classic?'#bdbdbc':'#202223');
       side.plane(0,.316,W-.019,l*.46,.055,'#282b2a');

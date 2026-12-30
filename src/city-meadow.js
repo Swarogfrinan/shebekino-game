@@ -280,6 +280,26 @@ function paintMeadowPlates({g,rect,circle,paint,reserve,text}){
     text('МОЧАЛИНА',72,24,17,'white',120);
     text('36',72,56,30,'white',72);
   },...reserve(112,64));
+  paint('gate97',56,40,()=>{
+    g.scale(56/68,40/52);
+    rect(0,0,68,52,'#dad8cd');
+    text('97',34,27,42,'#202231',50);
+  },...reserve(56,40));
+  paint('plaque184',112,64,()=>{
+    g.scale(112/144,64/84);
+    const rim='#e6e3d6',face='#302533';
+    circle(72,49,32,rim);circle(72,49,30,face);circle(72,49,28,rim);
+    for(let i=0;i<2;i++){
+      const c=i?face:rim,a=i*2;
+      rect(3+a,23+a,138-2*a,28-2*a,c);
+      rect(13+a,18+a,118-2*a,29-2*a,c);
+      rect(25+a,12+a,94-2*a,19-2*a,c);
+      rect(44+a,6+a,56-2*a,25-2*a,c);
+    }
+    text('У Л И Ц А',72,17,9,rim,54);
+    text('МОЧАЛИНА',72,35,18,rim,126);
+    text('184',72,62,20,face,44);
+  },...reserve(112,64));
   paint('meadow42',64,40,()=>{
     rect(0,0,64,40,'#eee8d8');text('42',32,21,32,'#2c3033',52);
   },...reserve(64,40));

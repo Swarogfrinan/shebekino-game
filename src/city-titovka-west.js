@@ -848,7 +848,7 @@ function drawOrchardSite(B,F,o,q,rod,relief,k){
       for(let j=-1;j<=1;j++)box(j*r*.82,y,0,.142,.133,W*1.926,wood);
       for(let j=0;j<5;j++)box(0,y+.105,(j-2)*.238,L-.025,.056,.192,wood);
       box(0,y+.16,0,L-.046,.905,W*2-.038,'#acaeaf');
-      const cx=level%2?'#c6c6bf':'#b8b8b8';
+      const cx=o.paint||(level%2?'#c6c6bf':'#b8b8b8');
       for(const d of [-1,1]){
         for(let i=0;i<(q?4:1);i++){
           const h=q?.225:.897,t=y+.164+i*h;
@@ -866,7 +866,7 @@ function drawOrchardSite(B,F,o,q,rod,relief,k){
     return true;
   }
   if(k==='Mixer'){
-    const yellow='#d2943e',dark='#4f4c47';
+    const yellow=o.paint||'#d2943e',dark='#4f4c47';
     for(const e of [-1,1]){
       rod(e*.451,.052,-.312,e*.292,.952,.009,.047,dark);
       rod(e*.372,.101,.355,e*.346,.673,.026,.032,dark);

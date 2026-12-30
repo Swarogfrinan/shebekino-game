@@ -88,8 +88,8 @@ function detailStoneYards(ctx){
   put('titWestIronBin',1129.96,9.005,-.191,{step:2.584,fenceWidth:2.096});
   path(1119.172,6.798,1113.826,7.035,.316);
 
-  const poles=[[1073.439,6.163,4],[1105.11,6.452,0],[1134.134,10.703,2]];
-  for(const [j,[x,z,num]] of poles.entries()){
+  const poles=[[1073.439,6.163,4],[1105.11,6.452,0],[1140.137,10.087,2],[1175.825,13.371,0]];
+  for(const [j,[x,z,num]] of poles.slice(0,-1).entries()){
     const next=poles[j+1]&&point(...poles[j+1]);
     if(num)put('borPole',x,z,-.107,{index:110+j,next,num});
     else put('titWestLine',x,z,-.127,{step:.225,fenceWidth:.197,next,tag:true});
@@ -169,7 +169,8 @@ function detailStoneFront({lot,patches,apron,tree,bush,panel,gate,sheet,path}){
   rut(1098.103,22.755,1097.248,18.37);
   put('titWestLine',1103.447,34.937,Math.PI-.127,
     {step:.21,fenceWidth:.207,next:point(1138.804,33.106)});
-  put('titWestLine',1138.804,33.106,Math.PI-.123,{step:.206,fenceWidth:.18});
+  put('titWestLine',1138.804,33.106,Math.PI-.123,
+    {step:.206,fenceWidth:.18,next:point(1157.844,39.494)});
   rut(1123.203,51.683,1119.573,26.021);
   rut(1119.573,26.021,1119.071,19.859);
   panel('Netting',1135.812,26.963,1121.701,25.279,'#684c3c',{count:6});

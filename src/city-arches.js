@@ -486,17 +486,19 @@ function drawMochalinaHatch(B,F,o,q){
       B.quad(A[i],A[n],C[n],C[i],c,'',shade*[.79,1.05,.866,.823,.72,.68,.767,.718][i%8]);
     }
   }
+  const estate=o.longRoof,back=o.roundBack?.158:estate?-.143:0;
   const sill=ring(.177,W-.068,L-.152,-L+.162,.199);
   const lower=ring(.309,W-.025,L-.019,-L+.017,.167);
   const bumper=ring(.584,W,L,-L,.166),belt=ring(.755,W-.004,L-.134,-L+.068,.172);
-  const waist=ring(.908,W-.046,.912,-L+.167,.132);
+  const waist=ring(.908,W-.046,.912,-L+.167+back*.267,.132);
   strip(sill,lower,trim,.767);strip(lower,bumper,color,1.013);strip(bumper,belt,color,1.431);
   strip(belt,waist,color,1.184);
-  const base=ring(.92,W-.066,.862,-L+.19,.096),top=ring(h-.248,W-.137,.378,-L+.379,.09);
-  const high=ring(h-.092,W-.196,.063,-L+.493,.127);
+  const base=ring(.92,W-.066,.862,-L+.19+back*.34,.096);
+  const top=ring(h-.248,W-.137,.378,-L+.379+back*.733,.09);
+  const high=ring(h-.092,W-.196,.063,-L+.493+back,.127);
   strip(waist,base,iron,.899);
   strip(base,top,tint,1.006);strip(top,high,'#435764',.946);
-  const lip=ring(h-.048,W-.207,.039,-L+.506,.139);
+  const lip=ring(h-.048,W-.207,.039,-L+.506+back,.139);
   strip(high,lip,color,1.186);
   for(let i=0;i<8;i++)B.tri(lip[i],lip[(i+1)%8],p(0,h,-.69),color,i===1?1.531:1.174);
   const n=q>1?18:q?13:8;
@@ -504,13 +506,15 @@ function drawMochalinaHatch(B,F,o,q){
     const [x,y,z]=p(0,0);
     const side=B.frame(x,y,z,F.a+d*Math.PI/2);
     const edge=(u,Y,v)=>p(d*u,Y,v);
+    const dPillar=estate?[-2.028,-1.92,-1.856,.08,color]:
+      [-1.733-back*.506,-1.508-back*.2,-1.421,.089,color];
     for(const [v,a,b,r,t] of [[.804,.301,.029,.045,color],[-.194,-.249,-.264,.044,iron],
-      [-1.12,-1.087,-1.052,.014,iron],[-1.733,-1.508,-1.421,.089,color]]){
+      [-1.12,-1.087,-1.052,estate?.053:.014,iron],dPillar]){
       const mid=edge(W-.127,h-.246,a);
       rod(edge(W-.057,.922,v),mid,r*.82,t);
       rod(mid,edge(W-.184,h-.077,b),r*.81,t);
     }
-    rod(edge(W-.049,.924,.776),edge(W-.049,.924,-1.648),.014,'#57595a');
+    rod(edge(W-.049,.924,.776),edge(W-.049,.924,estate?-1.926:-1.648),.014,'#57595a');
     if(q){
       // A-pillar mirror, both handles and the lower crease.
       box(d*(W+.037),.954,.62,.183,.092,.146,color);
@@ -520,6 +524,23 @@ function drawMochalinaHatch(B,F,o,q){
         box(d*W,.801,v,.048,.021,.131,trim);
       }
       rod(edge(W-.02,.329,-1.364),edge(W-.02,.329,1.391),.016,'#33373b');
+      if(estate){
+        box(d*(W+.003),.536,-.035,.037,.058,3.994,'#494948');
+        box(d*(W-.018),.249,-.039,.049,.097,1.912,'#494747');
+        const x=d*(W-.216);
+        let last=p(x,h-.047,.048);
+        for(const [z,y] of [[-.277,h+.079],[-1.567,h+.078],[-1.912,h-.057]]){
+          const pt=p(x,y,z);
+          rod(last,pt,.035,trim);
+          last=pt;
+        }
+        for(const z of [-.439,-1.337]){
+          box(x,h+.007,z,.083,.087,.168,black);
+          box(0,h+.074,z,1.596,.058,.081,'#696e69');
+          box(d*.797,h+.072,z,.067,.067,.103,iron);
+        }
+        rod(edge(W-.198,.869,-L+.104),edge(W-.168,.536,-L-.009),.061,'#892325');
+      }
       for(const v of [.763,-.232,-1.132]){
         const A=edge(W-.046,.907,v),M=edge(W+.002,.581,v-.035),C=edge(W-.023,.29,v+.019);
         rod(A,M,.007,iron);rod(M,C,.007,iron);
@@ -527,7 +548,7 @@ function drawMochalinaHatch(B,F,o,q){
       rod(edge(.519,.788,L-.239),edge(.536,.901,.993),.011,'#464a51');
       rod(edge(.12,.929,.86),edge(.498,.948,.799),.014,'#181e22');
     }
-    for(const v of [-1.237,1.239]){
+    for(const v of (estate?[-1.314,1.356]:[-1.237,1.239])){
       const c=-d*v,r=.301;
       for(let j=0;j<n;j++){
         const a=j*2*Math.PI/n,t=(j+1)*2*Math.PI/n;
@@ -555,6 +576,16 @@ function drawMochalinaHatch(B,F,o,q){
     B.quad(lamp(.478,.579,-L-.022),lamp(.688,.582,-L-.021),lamp(.684,.797,-L+.056),lamp(.469,.764,-L+.034),red,'',1.115);
     B.quad(lamp(.688,.582,-L-.021),lamp(.855,.584,-L+.145),lamp(.83,.798,-L+.191),lamp(.684,.797,-L+.056),red,'',.933);
     B.quad(lamp(.855,.584,-L+.145),lamp(.856,.609,-L+.388),lamp(.828,.781,-L+.457),lamp(.83,.798,-L+.191),red,'',.872);
+    if(o.roundBack){
+      B.quad(lamp(.58,.777,-L+.047),lamp(.683,.772,-L+.041),
+        lamp(.667,.976,-L+.239),lamp(.522,.946,-L+.216),red,'',1.106);
+      B.quad(lamp(.683,.772,-L+.041),lamp(.835,.765,-L+.168),
+        lamp(.757,.946,-L+.331),lamp(.667,.976,-L+.239),red,'',.936);
+      for(const y of [.619,.728])rod(lamp(.471,y,-L+(y-.623)*.247-.019),
+        lamp(.686,y,-L+(y-.623)*.247-.021),.021,y<.68?'#e1934a':'#d7c8b3');
+      rod(lamp(0,.841,-L+.112),lamp(.047,.789,-L+.029),.014,bright);
+      rod(lamp(0,.707,-L+.009),lamp(.047,.789,-L+.029),.014,bright);
+    }
     if(q){
       rod(lamp(.506,.682,-L),lamp(.677,.682,-L),.019,'#eb6143');
       rod(lamp(.489,.589,L+.026),lamp(.677,.589,L+.026),.017,'#9b9d92');
@@ -569,8 +600,14 @@ function drawMochalinaHatch(B,F,o,q){
     for(const y of [.557,.606,.646])box(0,y,L+.02,.849,.013,.018,bright);
     F.disk(0,.603,L+.037,.061,bright,.944,12);
     F.disk(0,.603,L+.043,.042,iron,.947,12);
-    box(0,h-.068,-1.579,1.129,.048,.12,trim);
+    box(0,h-.068,estate?-1.929:-1.579,1.129,.048,.12,trim);
+    if(estate){
+      box(0,.266,-L,1.381,.068,.071,trim);
+      box(0,.608,-L+.01,.347,.036,.047,iron);
+      rod(p(-.447,.902,-L+.127),p(.447,.902,-L+.127),.024,'#b1b2ac');
+      box(0,h-.076,-1.937,.432,.048,.124,'#bb2f1e');
+    }
     rod(p(.03,h-.03,-1.248),p(.03,h+.217,-1.415),.012,iron);
-    rod(p(0,.908,-1.823),p(.405,.948,-1.807),.016,iron);
+    rod(p(0,.908,-L+.158+back*.314),p(.405,.948,-L+.187+back*.368),.016,iron);
   }
 }
