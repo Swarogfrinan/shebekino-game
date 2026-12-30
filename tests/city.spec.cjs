@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -1469,4 +1469,28 @@ test('Тихвинский храм. Оба крыльца, подходы к о
     expect(plane.warp).toBeLessThan(.023);
     expect(Math.hypot(plane.dx,plane.dz)).toBeLessThan(.09);
   }
+});
+
+test('За Тихвинским храмом свободны тротуар и съезды к припаркованным машинам', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w}=loadModel(), path=w.segments.filter(s=>s.id===-160);
+  expect(path.reduce((d,s)=>d+s.d,0)).toBeCloseTo(167.75,1);
+  expect(path.every(s=>s.level===4&&s.width===1.18)).toBe(true);
+  for(const id of [-157,877936690]){
+    const nodes=new Set(w.segments.filter(s=>s.id===id).flatMap(s=>[[s.x,s.z],[s.X,s.Z]].map(p=>p.join())));
+    expect(path.some(s=>nodes.has([s.x,s.z].join())||nodes.has([s.X,s.Z].join()))).toBe(true);
+  }
+  let blocked=0;
+  for(const s of path)for(let j=0;j<=Math.ceil(s.d*4);j++){
+    const t=Math.min(j*.25,s.d);
+    if(w.hit(s.x+s.dx*t,s.z+s.dz*t,.28,false))blocked++;
+  }
+  expect(blocked).toBe(0);
+  const niva=w.placements.find(o=>o.compact4x4);
+  const cars=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-niva.x,o.z-niva.z)<84);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','hatch','hatch','hatch','jeep','saloon','saloon']);
+  for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.003);
+  const stacks=w.placements.filter(o=>o.kind==='titWestBlocks'&&o.count===2);
+  expect(stacks).toHaveLength(3);
+  for(const o of stacks)expect(w.hit(o.x,o.z,0,false).kind).toBe('rail');
 });

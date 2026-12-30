@@ -712,8 +712,20 @@ function tikhvinShop(B,F,q){
         for(const e of [-1,1])B.rod(hood(e===1?10:0,1.08),side.p(-.647+e*1.164,1.826,.02),.033,rim);
       }
     }else{
-      for(let j=0;j<3;j++)fenestra(side,2.431-1.699*j,1.137,.019,.814,1.13);
-      if(q)cooling(side,-2.324,2.089);
+      // The stepped service entrance looking down the lane. A high vent
+      // sits above the small window to the right of the compressor.
+      side.box(-1.764,.236,.062,1.214,2.258,.116,rim);
+      side.plane(-1.764,.286,.127,1.101,2.121,'#959791','fluted');
+      side.box(-1.315,1.227,.169,.045,.194,.071,charcoal);
+      side.box(-1.764,-.274,.476,1.607,.414,.973,'#797773');
+      side.box(-1.764,.138,.304,1.533,.139,.629,'#a8a298');
+      fenestra(side,1.461,1.824,.036,.811,.702);
+      if(q){
+        cooling(side,-1.784,2.934);
+        side.box(2.954,3.376,.019,.623,.525,.079,white);
+        side.plane(2.954,3.396,.061,.55,.457,'#4e534e','fluted');
+        for(const y of [2.763,2.875])side.box(-2.774,y,.112,2.251,.044,.051,white);
+      }
     }
   }
   box(.22,-.58,-1.67,6.42,3.961,4.48,'#d4be91');
@@ -858,10 +870,9 @@ function detailTikhvinRow({model,site,grades,lot}){
   put('titTempleBrush',423.609,-36.667,-.441,{step:1.751,fenceWidth:.427});
   fenceLine('titTempleX',452.51,-37.742,463.29,-36.034,'#397cad');
   fenceLine('titTempleX',452.51,-37.742,455.42,-56.42,'#397cad');
-  sheet(463.29,-36.034,466.557,-35.396,'#527c93');
   // Return fences facing the two approaches of the lane.
-  sheet(442.26,-14.77,438.36,26.541,'#47725d');
-  sheet(448.33,-11.537,445.207,20.47,'#864334');
+  sheet(442.26,-14.77,438.36,26.541,'#864334');
+  sheet(448.33,-11.537,445.207,20.47,'#366250');
   for(const [u,z,h] of [[314.35,-30.47,6.41],[341.3,-36.01,5.18],[361.29,-36.931,7.36],
     [365.876,-35.76,3.49],[374.76,-36.17,3.78],[383.86,-37.13,5.54],[393.22,-38.47,3.09],
     [401.36,-38.573,9.78],[404.07,-38.753,3.19],[420.76,-40.632,5.41],[436.5,-43.72,7.71],
@@ -923,6 +934,14 @@ function drawTikhvinFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc}){
   if(!gable&&q&&corners){
     const run=Math.min(m.depth,L)/2,half=r-run,h=H+m.pitch+.097;
     for(const d of [-1,1])rod(d*(r+.009),H+.074,.009,d*half,h,-run,.046,m.roof);
+    if(k==='lagoon'&&street){
+      const t=H+m.pitch*.715;
+      B.tri(p(-.94,t,-run*.702),p(.94,t,-run*.702),p(0,h,-run*.702),'#494038',F.s);
+      for(const d of [-1,1]){
+        rod(0,h,-run*.702,d*.977,t,-run*.702,.046,brown);
+        B.quad(p(0,h,-run*.702),p(d*.94,t,-run*.702),p(d*.94,t,-run*.736),p(0,h,-run),m.roof,'',.869);
+      }
+    }
     if(k!=='coach'&&k!=='shed'){
       for(let j=0;j<L/.208-1;j++){
         const x=-r+(j+1)*.208,t=Math.min(1,(r-Math.abs(x))/run);
@@ -984,9 +1003,9 @@ function drawTikhvinFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc}){
   }
   chimney(-1.914,-3.393,m.pitch+.705,oxide);
   if(k==='lagoon'||k==='corner'||k==='sunbeam'||k==='no64'){
-    const xs=k==='no64'?[-3.559,-1.234,1.273,3.59]:k==='sunbeam'?[-3.718,-1.129,2.847]:[-.233*L,.211*L];
+    const xs=k==='lagoon'?[-2.514,-.95,.95,2.514]:k==='no64'?[-3.559,-1.234,1.273,3.59]:k==='sunbeam'?[-3.718,-1.129,2.847]:[-.233*L,.211*L];
     for(const [j,x] of xs.entries()){
-      const w=k==='no64'?1.099:k==='sunbeam'&&j===2?2.135:1.415;
+      const w=k==='lagoon'?.893:k==='no64'?1.099:k==='sunbeam'&&j===2?2.135:1.415;
       window(x,.934,w,1.546,ivory,true,(j*2+3)%7);
       if(q&&k!=='corner'){
         for(const d of [-1,1]){

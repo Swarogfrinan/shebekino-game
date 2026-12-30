@@ -148,7 +148,9 @@ function createStreetGround(T,world,renderer,phone) {
         continue;
       }
       if(s.openVerge||s.id===60228853){
-        patch(s,.79,'#857866');patch(s,.35,'#766d60');continue;
+        patch(s,.79,'#857866');patch(s,.35,'#766d60');
+        if(s.id===325356394&&s.atStart>1091.9)paintTitovkaSand(ctx,s,quality);
+        continue;
       }
       if(s.id===160393867){patch(s,.29,'#948671');continue}
       // Open verge to the houses, flush pavers on the parking side.
@@ -184,6 +186,10 @@ function createStreetGround(T,world,renderer,phone) {
       if(o.finish?.service)paintServiceYard(ctx,o.finish,quality);
       if(o.finish?.titovka)paintTitovkaVerge(ctx,o.finish,quality);
       if(o.finish?.meadow)paintMeadowSurface(ctx,o.finish,quality);
+    }
+    // The narrow concrete footway crosses the gravel drives in Titovka.
+    for(const s of roads)if(s.id===-160){
+      patch(s,.044,'#91887a');patch(s,-.056,'#bbb2a1');
     }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.
@@ -267,6 +273,14 @@ function createStreetGround(T,world,renderer,phone) {
       const k=s.width/2-.133;
       const d=Math.min(2.34,s.d*.22);
       line(s.x+d*s.dx-k*s.dz,s.z+d*s.dz+k*s.dx,s.X-d*s.dx-k*s.dz,s.Z-d*s.dz+k*s.dx,.082,'#dcd7c896');
+    }
+    // The thin white line on the forest side stops at the driveways.
+    for(const s of roads)if(s.id===325356394&&s.openVerge&&s.atStart>1091.9){
+      const k=s.width/2-.138;
+      for(const [a,b] of [[1096.82,1107.79],[1113.22,1125.23],[1131.1,1140.91]]){
+        const l=Math.max(0,a-s.atStart),r=Math.min(s.d,b-s.atStart);
+        if(r>l)line(s.x+l*s.dx+k*s.dz,s.z+l*s.dz-k*s.dx,s.x+r*s.dx+k*s.dz,s.z+r*s.dz-k*s.dx,.078,'#dcd7c892');
+      }
     }
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.

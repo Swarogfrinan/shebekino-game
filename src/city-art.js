@@ -611,7 +611,7 @@ function createStreetPalette(T){
     }
     text('МОЧАЛИНА',56,17,14,'white',93);text('7',56,37,23,'white',31);
   },...reserve(112,64));
-  for(const n of [1,2,3,4,5,6,7,13,16,22])paint('borNo'+n,48,40,()=>{
+  for(const n of [1,2,3,4,5,6,7,11,12,13,14,15,16,22])paint('borNo'+n,48,40,()=>{
     rect(0,0,48,40,'#e1dfd3');
     text(String(n),24,21,26,'#262723',40);
   },...reserve(48,40));
@@ -899,7 +899,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.pizza){
     const apex=[x,top+roofHeight,z];
     for(const w of walls)tri([w.u,top+.085,w.v],[w.U,top+.085,w.V],apex,roofColor,.88+(w.u%3)*.033);
-  }else if(flat||!quality&&area<90&&!model.carportRow&&!model.tikhvinRow){
+  }else if(flat||!quality&&area<90&&!model.carportRow&&!model.tikhvinRow&&!model.westRow){
     for(const [a,b,c] of faces){
       tri(...[a,b,c].map(i=>[ring[i].x,top+.075,ring[i].y]),model.roof||(flat?'#86837b':roofColor),.96);
       if(h.passage)tri(...[a,b,c].map(i=>[ring[i].x,base+clearance,ring[i].y]),'#645e52',.67);
@@ -1521,6 +1521,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
+  if(o.compact4x4)return drawOrchardCar(B,f,o,quality);
   if(o.grillVan)return drawGrillPanelVan(B,f,o,quality);
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
   if(o.shape==='tipper')return drawMochalinaTruck(B,f,o,quality);
@@ -1633,6 +1634,12 @@ function drawStreetProp(B,world,o,quality){
       face.plane(0,.493,L+.018,.46,.057,trim);
       face.plane(0,.54,L+.034,.081,.023,'#dde0dc');
       if(wagon)face.box(0,H+.03,-rear+.059,.53,.025,.02,frame);
+      if(o.highTail)for(const d of [-1,1]){
+        const end=(t)=>face.p(d*(W-.046-.11*t),H+.047+t*(h-H-.151),L-.107-.155*t);
+        B.rod(end(0),end(.48),.049,'#a7312b',5);
+        B.rod(end(.48),end(.68),.048,'#ed9339',5);
+        B.rod(end(.68),end(1),.047,'#ac3023',5);
+      }
     }
     for(const side of [-1,1]){
       face.plane(side*w*.35,.49,L+.026,.389,.15,s===1?'#e1e2cf':'#ae2721');

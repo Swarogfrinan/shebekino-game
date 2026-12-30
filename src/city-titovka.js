@@ -187,6 +187,7 @@ function drawTitovkaFace(B,F,i,L,H,bottom,q,m){
       box(x,y-.016,.122,w+.26,.069,.29,t);
     }
   };
+  if(m.westRow)return drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,plank});
   if(m.tikhvinRow){
     drawTikhvinFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc});
     return;
@@ -463,6 +464,7 @@ function drawTitovkaProp(B,F,o,q,world){
   const {p,box,plane,post}=F,{kind,step:L,paint}=o;
   const rod=(x,y,v,X,Y,V,r,c)=>B.rod(p(x,y,v),p(X,Y,V),r,c,5);
   const relief=u=>{const [x,,z]=p(u,0);return world.surface(x,z)-world.surface(o.x,o.z)};
+  if(kind.startsWith('titWest'))return drawTitovkaWestProp(B,F,o,q,rod,relief,world);
   if(kind.startsWith('titYard'))return drawCarportProp(B,F,o,q,world,rod,relief);
   if(kind.startsWith('titMeadow'))return drawMeadowProp(B,F,o,q,world,rod,relief);
   if(kind==='titBench'){

@@ -828,6 +828,20 @@ rail_reach(-158, 4, 1.58, [parish_corner, meadow_plot(383.36, 3.91),
 rail_reach(-159, 4, 1.29, [meadow_plot(431.16, -34.51), meadow_plot(412.36, -32.17),
                             meadow_plot(391.23, -29.77), meadow_plot(370.23, -27.54),
                             meadow_plot(362.54, -26.68)])
+# A narrow strip of paving on the river side, crossing the unsealed
+# lane without a break. The track on the forest side has no paved walk.
+orchard_lane = meadow_node(877936690, 3, 446.71, -24.21)
+rail_reach(-160, 4, 1.18, [meadow_plot(432.38, -24.21), orchard_lane,
+                            meadow_plot(451.35, -24.18), meadow_plot(463.17, -22.68),
+                            meadow_plot(466.58, -22.71), meadow_plot(470.32, -21.87),
+                            meadow_plot(480.24, -20.57), meadow_plot(491.79, -19.14),
+                            meadow_plot(499.26, -18.61), meadow_plot(502.66, -18.32),
+                            meadow_plot(509.71, -17.58), meadow_plot(515.98, -16.34),
+                            meadow_plot(524.21, -14.77), meadow_plot(528.47, -14.36),
+                            meadow_plot(536.31, -13.27), meadow_plot(546.48, -11.85),
+                            meadow_plot(561.49, -9.61),
+                            meadow_plot(566.87, -8.67), meadow_plot(578.39, -6.86),
+                            meadow_plot(585.36, -5.40), meadow_plot(598.59, -3.72)])
 
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
@@ -1745,6 +1759,36 @@ meadow_block(-452, 444.02, -44.03, 3.32, 5.88, -.101, kind='shed')
 meadow_block(-453, 441.44, -68.72, 8.85, 8.87, -.104, kind='shed')
 meadow_block(-454, 460.58, -49.46, 7.16, 12.3, -.221)
 meadow_block(-455, 315.89, -37.18, 5.31, 7.72, .081, kind='shed')
+# Beyond the church. Small timber gables here are not separate dwellings.
+# Split the annex and attached garage from the hipped section of a roof.
+meadow_block(-456, 458.58, -10.94, 9.66, 8.86, -.165)
+meadow_block(-457, 467.41, -.61, 6.42, 9.15, -.17)
+meadow_block(-458, 479.75, 12.95, 11.55, 9.35, -.152)
+meadow_block(-459, 471.63, -49.91, 4.12, 6.91, -.254, kind='shed')
+meadow_block(-460, 478.59, -46.85, 8.48, 9.9, -.264)
+meadow_block(-461, 485.49, -44.62, 5.32, 7.07, -.25, kind='shed')
+meadow_block(-462, 493.93, -45.65, 7.17, 10.77, -.244)
+meadow_block(-463, 494.23, -3.76, 8.61, 9.46, -.177)
+meadow_block(-464, 501.59, -1.54, 5.91, 6.01, -.177)
+meadow_block(-465, 509.57, -42.98, 8.59, 9.86, -.263)
+meadow_block(-466, 513.94, -2.71, 8.06, 8.88, -.264)
+meadow_block(-467, 520.37, -.97, 5.12, 8.84, -.264)
+# Left: two dark lintels, then the lighter roof over its narrower wing.
+# Right: hipped dwelling, a separate brick loft and a house being finished.
+meadow_block(-468, 528.18, -45.18, 7.72, 19.42, -.184)
+meadow_block(-469, 535.57, -37.13, 9.40, 6.05, -.184)
+meadow_block(-470, 546.21, -36.41, 7.18, 9.09, -.074)
+meadow_block(-471, 561.54, -32.70, 8.01, 7.30, -.671)
+meadow_block(-472, 534.27, 3.45, 10.23, 13.95, -.192)
+meadow_block(-473, 545.02, 3.12, 5.24, 8.92, -.192, kind='shed')
+meadow_block(-474, 557.96, 7.51, 18.39, 15.58, -.20)
+meadow_block(-475, 537.30, 13.97, 5.31, 5.53, -.192, kind='shed')
+meadow_block(-476, 561.25, 20.17, 5.04, 7.59, -.20, kind='shed')
+meadow_block(-477, 572.01, -30.86, 6.65, 5.26, -.289)
+meadow_block(-478, 580.02, -32.22, 7.96, 10.60, -.220)
+meadow_block(-479, 574.17, 7.02, 10.55, 9.14, -.256)
+meadow_block(-480, 581.39, 8.53, 4.12, 8.82, -.256)
+meadow_block(-481, 595.54, 10.37, 15.19, 9.70, -.192)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
