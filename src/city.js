@@ -6,7 +6,8 @@ function createStreetMode(hooks){
   const hud=get('streetHUD'),rideButton=get('streetRide'),cameraButton=get('streetCamera');
   const label=get('streetName'),info=get('streetNext'),hint=get('streetHint');
   const player={x:0,z:0,a:-1.18,look:-1.18,pitch:.092,boom:4.7,
-    speed:0,ride:false,walking:false,phase:0,steer:0,first:true};
+    speed:0,ride:false,walking:false,phase:0,steer:0,first:true,shopView:false};
+  const shop=createGrillShop({player,purse:hooks.purse,save:hooks.savePurse,view,hud,reset,mount,getWorld:()=>world});
   let active=false,world,scene,atlas,changed=true,last=0,drag=null,noticeUntil=0;
   const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
   function reset(){
@@ -43,7 +44,7 @@ function createStreetMode(hooks){
   }
   function end(){
     if(!active||leaving)return;
-    reset();atlas.close();
+    reset();atlas.close();shop.clear();
     if(!coldExit){finishExit();return}
     // A direct #city visit defers the first render of the quest until now.
     // Present a frame with the status before compiling the other scene.
@@ -59,11 +60,12 @@ function createStreetMode(hooks){
     hooks.onExit();focus();
   }
   function toggleMap(){
-    if(!active||leaving)return;
-    reset();
+    if(!active||leaving||shop.busy)return;
+    shop.cancel();reset();
     if(atlas.active){atlas.close();focus()}else atlas.open();
   }
   function setView(){
+    if(shop.busy||shop.inside)return;
     player.first=!player.first;player.pitch=player.first?.045:.21;
     updateButtons();focus();changed=true;
   }
@@ -76,6 +78,7 @@ function createStreetMode(hooks){
     return null;
   }
   function mount(){
+    if(!shop.canMount||shop.busy||shop.assisted)return;
     const p=player,ride=!p.ride,a=ride?p.look:p.a;
     const pos=openSpot(p.x,p.z,a,ride,p.deck);
     if(!pos||Math.hypot(p.x-pos.x,p.z-pos.z)>1.05){
@@ -87,11 +90,20 @@ function createStreetMode(hooks){
   function go(x,z,a,deck=world.nearest(x,z)?.s.deck!=null,pitch=.055){
     const pos=openSpot(x,z,a,player.ride,deck);
     if(!pos){get('atlasHelp').textContent='Здесь тесно. Выбери соседнюю улицу.';return false}
-    reset();scene.invalidate();Object.assign(player,pos,{look:a,pitch:player.first?pitch:.21});atlas.close();focus();
+    shop.clear();reset();scene.invalidate();Object.assign(player,pos,{look:a,pitch:player.first?pitch:.21});atlas.close();focus();
     return true;
+  }
+  function visitGrill(){
+    begin();
+    const {x,z,a,pitch}=streetGrill.arrival;
+    player.ride=false;player.first=true;updateButtons();go(x,z,a,false,pitch);
   }
   function move(dt){
     const p=player,f=hooks.forwardInput(),a=hooks.strafeInput(),turn=Number(held('KeyQ'))-Number(held('KeyX'));
+    if(shop.assisted){
+      if(a||f||turn||drag)shop.cancel();
+      else if(shop.step(world,dt)){changed=true;return}
+    }
     const prev=p.walking;
     p.look+=turn*dt*1.76;
     p.walking=false;
@@ -143,9 +155,9 @@ function createStreetMode(hooks){
     atlas.drawMini();
   }
   function frame(now){
-    if(!active||leaving||atlas.active)return;
+    if(!active||leaving||atlas.active||shop.busy)return;
     const dt=last?clamp((now-last)/1000,0,.1):0;last=now;
-    move(dt);scene.render(player,dt,changed);
+    move(dt);if(changed)shop.update();scene.render(player,dt,changed);
     if(changed||noticeUntil&&now>noticeUntil){
       describe(now);if(now>noticeUntil)noticeUntil=0;
     }
@@ -155,6 +167,7 @@ function createStreetMode(hooks){
   function key(e){
     if(leaving){e.stopImmediatePropagation();return}
     if(!active||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(shop.key(e)){e.stopImmediatePropagation();return}
     const down=e.type==='keydown';
     if(atlas.active&&e.code!=='Escape'&&(e.target===get('streetQuery')||e.code!=='KeyM')){
       // Allow typing and the search field's Enter handler, isolate the quest controls.
@@ -165,7 +178,7 @@ function createStreetMode(hooks){
     if(motion.test(e.code)){
       e.preventDefault();if(down)keys.add(e.code);else keys.delete(e.code);
     }else if(down&&!e.repeat){
-      const action={Escape:atlas.active?toggleMap:end,KeyM:toggleMap,KeyC:setView,KeyE:mount}[e.code];
+      const action={Escape:atlas.active?toggleMap:end,KeyM:toggleMap,KeyC:setView,KeyE:mount,KeyF:shop.interact,KeyJ:shop.interact}[e.code];
       if(action){e.preventDefault();action()}
     }
   }
@@ -176,7 +189,8 @@ function createStreetMode(hooks){
   view.addEventListener('pointerdown',e=>{
     if(!active)return;
     e.stopImmediatePropagation();
-    if(drag||e.button!==0)return;
+    if(shop.busy||drag||e.button!==0)return;
+    shop.cancel();
     drag={id:e.pointerId,x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);focus();
   },true);
   view.addEventListener('pointermove',e=>{
@@ -202,6 +216,7 @@ function createStreetMode(hooks){
   });
   get('enterStreets').onclick=begin;get('leaveStreets').onclick=end;
   get('streetCompass').onclick=toggleMap;rideButton.onclick=mount;cameraButton.onclick=setView;
-  if(location.hash==='#city'||new URLSearchParams(location.search).has('city'))requestAnimationFrame(begin);
-  return {begin,end,frame,go,player,get active(){return active},get world(){return world},get scene(){return scene}};
+  if(location.hash==='#grill')requestAnimationFrame(visitGrill);
+  else if(location.hash==='#city'||new URLSearchParams(location.search).has('city'))requestAnimationFrame(begin);
+  return {begin,end,frame,go,visitGrill,player,get active(){return active},get world(){return world},get scene(){return scene}};
 }

@@ -242,15 +242,18 @@ function createStreetWorld(survey, detail) {
     const dir=Math.sign(lat);
     return {nx:s.dz*dir,nz:-s.dx*dir,kind:'slope'};
   }
-  for(const [id,key,number,levels,type,p,gate] of houses){
+  for(const [id,key,number,levels,type,footprint,gate] of houses){
+    const model=detail.buildings?.get(id),p=model?.outline||footprint;
     const passage=gate?survey.passages[gate]:null;
-    if(passage){
+    if(model?.walls){
+      for(const wall of model.walls)solid(wall,'house');
+    }else if(passage){
       for(const wing of passage.walls)solid(wing,'house');
-    }else if(!detail.buildings?.get(id)?.openSides)solid(p,'house');
+    }else if(!model?.openSides)solid(p,'house');
     const [x0,z0,x1,z1]=bounds(p),x=(x0+x1)/2,z=(z0+z1)/2;
     const seed=Math.abs(Math.round(x*397+z*787));
     // The atlas and the facade use the same floor count on surveyed blocks.
-    const h={id,key,number,levels:detail.buildings?.get(id)?.floors||levels,type,p,x,z,seed,passage,style:survey.styles?.[id]};
+    const h={id,key,number,levels:model?.floors||levels,type,p,x,z,seed,passage,style:survey.styles?.[id]};
     at(x,z).houses.push(h);
     if(id)towns.set(id,h);
     if(number)h.label=interiorLabel(h);

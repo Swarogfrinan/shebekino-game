@@ -459,6 +459,10 @@ function drawStreetKerbs(batch,world,cell,quality){
   const railways=roads.filter(s=>s.level===6&&!(s.flags&1));
   const x0=cell.x,z0=cell.z,x1=x0+world.tileSize,z1=z0+world.tileSize;
   function blocked(x,z,s){
+    if(s.id===60228845&&z>1925&&z<1950){
+      const [u,t]=streetGrill.local(x,z);
+      if(u> -7.86&&u<3.52&&t<11)return true; // facing kerb and ramp belong to the shop
+    }
     if(railways.length&&world.nearest(x,z,railways,()=>true)?.dist<2.53)return true;
     for(const r of lanes){
       if(r===s)continue;

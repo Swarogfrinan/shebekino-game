@@ -270,6 +270,7 @@ function shebekinoStreetDetails(){
   detailMichurina({model,site,stairs});
   detailOrchard({model,site,grades,stairs});
   detailMichurinaExit({model,site,grades,stairs});
+  detailFrunzeGrill({model,site,grades,stairs});
   detailFrunzeEast({model,site,grades,stairs});
   detailFrunzeMill({model,site,grades,stairs});
   detailMochalina({model,site});

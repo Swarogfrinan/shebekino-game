@@ -118,7 +118,7 @@ function drawLaneVan(B,F,o,q){
         outward.disk(0,0,w+.001,r,h,.85,q?14:7);
       }
     }
-    if(!cargo)box(.451*d,1.23,-L,.798,.77,.048,glass);
+    if(!cargo&&!o.grillVan)box(.451*d,1.23,-L,.798,.77,.048,glass);
   }
   plane(0,.56,-L-.02,.034,cargo?2.36:1.726,'#6a665b');
   box(0,.379,-L-.026,2*W,.182,.129,'#414341');

@@ -24,6 +24,7 @@ function makeStreetMap(world,player,go,leave){
   }
   const shortcuts=[
     {name:'Ленина, 9 · начало прогулки',x:-.5,z:-3.9,a:-1.188},
+    {...streetGrill.arrival},
     {name:'Кинотеатр «Космос»',x:-130,z:65,a:-2.28},
     {name:'Богдана Хмельницкого · к школе',x:-125,z:136,a:-2.19},
     {name:'Площадь у Дворца культуры',x:256,z:-45,a:-1.12},

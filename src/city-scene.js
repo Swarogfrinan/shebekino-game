@@ -209,8 +209,10 @@ function makeStreetScene(world,detail,hooks){
     transparent:true,opacity:.27,color:0x201c15,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2
   }));
   shadow.rotation.x=-Math.PI*.5;scene.add(shadow);
+  const oven=createStreetOven(T,palette,world);
+  scene.add(oven.stack);
   function pose(p,dt){
-    const {x,z,a,ride,first}=p,u=Math.sin(a),v=Math.cos(a);
+    const {x,z,a,ride}=p,u=Math.sin(a),v=Math.cos(a),first=p.first||p.shopView;
     const rig=ride?world.bikePlane(p):{y:world.travelHeight(p),pitch:0,roll:0},y=rig.y;
     bicycle.visible=ride;
     bicycle.rotation.set(rig.pitch,a,rig.roll,'YXZ');
@@ -254,7 +256,7 @@ function makeStreetScene(world,detail,hooks){
     stream(p.x,p.z);
     const uniform=clouds.material.uniforms.reliefReady;
     if(uniform.value!==sky.material.uniforms.reliefReady.value){uniform.value=sky.material.uniforms.reliefReady.value;pending=true}
-    if(!changed&&!pending)return;
+    if(!oven.tick(p,dt)&&!changed&&!pending)return;
     pending=false;pose(p,dt);streetShadows(p.x,p.z);
     renderer.render(scene,camera);
   }

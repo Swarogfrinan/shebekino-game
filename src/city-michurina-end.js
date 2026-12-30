@@ -14,7 +14,6 @@ function detailMichurinaExit({model,site,grades,stairs}){
     sill:levelFront(shop,grades,12.875,-18.62,2.293,6.45),noChimney:true,color:'#d7d0bc'});
   for(const [id,n,c] of [[201483093,13,'#c7aa91'],[201483094,15,'#baa088']])
     model(id,{...base,michExit:'panel',front:2,wings:4,number:n,color:c});
-  model(-292,{michExit:'red',floors:1,flatRoof:true,noChimney:true,color:'#e0dcd2',floorHeight:2.539});
   model(-293,{michExit:'green',floors:1,flatRoof:true,noChimney:true,color:white,floorHeight:2.44});
   model(-294,{michExit:'cottage',front:1,floors:1,shape:'gabled',ridge:0,color:'#e1dac6',
     roof:tin,pitch:2.837,floorHeight:2.771,noChimney:true});
@@ -145,22 +144,7 @@ function detailMichurinaExit({model,site,grades,stairs}){
       {height:.211+.217*Math.abs(Math.cos(i))});
   }
   put('giveWay',651.17,81.38,-2.051);
-  put('tree',630.66,113.59,.257,{height:10.58});
-  row('bush',628.42,102.91,631.05,109.86,1.21,{height:1.55,wild:true});
-  poly('pavers',[624.01,98.58],[640.21,90.68],[641.69,108.58],[626.46,106.24]);
-  poly('gravel',[635.69,93.16],[650.37,87.32],[659.2,91.01],[661.36,104.41],
-    [643.58,112.78],[638.16,109.36]);
-  poly('pavers',[646.71,92.75],[659.12,90.68],[664.26,99.23],[650.88,103.44]);
-  put('drinksCabinet',656.63,93.53,-2.945,{step:.94,fenceWidth:.87});
-  car(645.63,101.31,-.362,'#e1ddc8','van');
-  car(650.16,105.49,-.41,'#b1a689','classic');
-  car(647.69,109.47,-1.53,'#878786');
-  fence('siteHoard',636.76,114.04,651.19,111.62,{tint:'#773e35',fenceWidth:.085});
   row('bush',644.95,85.89,647.77,84.83,1.42,{height:1.6,wild:true});
-  for(let i=0;i<18;i++){
-    const u=631.59+i*.84;
-    put('vergeGrass',u,92.54-(u-631.59)*.521+1.182*Math.sin(1.38*i),i*1.637,{height:.42});
-  }
   // The pale brick cottage, green gates, and stationary red hatch across
   // Frunze are used to sight the main junction on the approach.
   const f=michurinaBoundary(street);
@@ -203,7 +187,7 @@ function drawMichurinaExitFace(B,F,i,L,H,bottom,q,m){
     return true;
   }
   if(k==='outfit')return drawShopRenovation(B,F,i,L,H,bottom,q);
-  if(k==='red'||k==='green')return drawExitPavilions(B,F,i,L,H,bottom,q,k);
+  if(k==='green')return drawExitPavilions(B,F,i,L,H,bottom,q);
   if(k==='cottage'||k==='garage'){
     plane(0,bottom,.072,L,.53-bottom,k==='cottage'?brick:'#696456');
     if(k==='garage'){
@@ -470,48 +454,17 @@ function drawShopRenovation(B,F,i,L,H,bottom,q){
   return true;
 }
 
-// The irregular footprint has a short timber addition under its own
-// roof, and a separate, higher tile cap over the white part. The smaller
-// green kiosk beside the footway faces a different direction.
-function drawExitPavilions(B,F,i,L,H,bottom,q,k){
-  const R=L*.5,{p,box,plane}=F;
-  const red=k==='red',plum='#732f36',tile='#993c33',green='#295a38',white='#e7e2d4';
-  const osb=red&&(i===2||i===3);
-  plane(0,bottom,.091,L,H-bottom,osb?'white':'#e2ddcd',osb?'boardSkin':'balcony');
-  plane(0,bottom,.128,L,.719-bottom,red?plum:'#6c674e');
-  if(red&&i===1){
-    plane(R-2.214,.698,.12,4.421,H-.687,'white','boardSkin');
-    plane(-R+4.593,.673,.118,9.19,H-.655,plum,'balcony');
-  }
-  if(red&&i===5){
-    const x=-R+4.02;
-    box(x,1.223,.139,2.113,1.419,.106,white);
-    plane(x,1.3,.207,1.98,1.268,'white','window2');
-    box(R-2.361,.691,.118,4.724,H-.656,.147,plum,'balcony');
-    const base=H+.143;
-    // The shallow eaves and steeper central pyramid meet at one ring.
-    const corners=[[-R-.311,.336],[-R+8.37,.336],[-R+8.37,-10.207],[-R-.311,-10.207]];
-    const point=(j,f)=>{
-      const [u,v]=corners[j%4];return p(x+(u-x)*f,base+(1-f)*2.141,-4.909+(v+4.909)*f);
-    };
-    for(let j=0;j<4;j++){
-      B.quad(point(j,1),point(j+1,1),point(j+1,.511),point(j,.511),tile,'',[.94,1.064,.89,.73][j]);
-      B.tri(point(j,.511),point(j+1,.511),p(x,base+3.173,-4.909),tile,.94-.11*(j%3));
-      B.rod(point(j,.511),point(j+1,.511),.063,plum,5);
-      B.rod(point(j,1),point(j+1,1),.065,plum,5);
-      if(q)B.rod(point(j,1),point(j,.511),.04,'#b76045',5);
-    }
-  }
-  if(red&&i===4){
-    plane(0,.139,.108,1.272,2.233,'white','door');
-    streetBarrelAwning(B,F,0,2.337,1.327,1.323,.558,tile);
-    if(q)for(let j=0;j<5;j++)box(.519,.154*j,.672,1.137,.113,.907,'#bba27a');
-  }
-  if(!red&&i===1){
+// The newsstand at the curb has its own orientation and stepped plinth.
+function drawExitPavilions(B,F,i,L,H,bottom,q){
+  const R=L*.5,{p,box,plane}=F,green='#295a38',white='#e7e2d4';
+  plane(0,bottom,.091,L,H-bottom,'#e2ddcd','balcony');
+  plane(0,bottom,.128,L,.719-bottom,'#6c674e');
+  if(i===0)box(0,0,.123,1.101,2.16,.093,green);
+  if(i===1){
     box(-.691,1.854,.412,.927,.626,.538,'white','ac');
     for(const d of [-1,1])box(-.691+d*.342,1.796,.376,.053,.054,.581,'#73756f');
   }
-  if(!red&&i===2){
+  if(i===2){
     box(0,1.184,.116,2.217,1.23,.158,green);
     plane(0,1.22,.216,1.92,1.091,'white','window5');
     for(const s of [-1,1]){
@@ -529,7 +482,7 @@ function drawExitPavilions(B,F,i,L,H,bottom,q,k){
       }
     }
   }
-  box(0,H-.05,.108,L+.193,.171,.419,red?plum:green);
+  box(0,H-.05,.108,L+.193,.171,.419,green);
   return true;
 }
 

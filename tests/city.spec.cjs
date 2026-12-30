@@ -3,11 +3,13 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
 
-function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+function loadWorld() { return loadModel().world; }
+
+function loadModel() {
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
-    '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
+    '\nreturn {world:createStreetWorld(townSurvey, shebekinoStreetDetails()), grill:streetGrill};')();
 }
 
 test('Городская сеть сохраняет общие узлы и проезд вдоль Ленина', ({}, testInfo) => {
@@ -620,7 +622,7 @@ test('Скругления у общих узлов, подъезд к рынк�
 
 test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
-  const source=readFileSync(join(__dirname,'../src/city-art.js'),'utf8');
+  const source=['city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
   // Glyph metrics and GPU state must not affect texture coordinates.
   const pen=new Proxy({},{get:()=>()=>pen});
   const canvas={getContext:()=>pen};
@@ -1198,4 +1200,120 @@ test('У мастерской на Мочалина два въезда, объ�
         throw Error('Нет проезда от ворот '+s.id+' / '+u);
     }
   }
+});
+
+test('У «Кур гриль» есть проход через дверь, светлая пристройка и пандус', ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome','Общая геометрия обоих браузеров');
+  const {world:w,grill:g}=loadModel(), {point,a}=g;
+  const visitor=(u,t)=>{
+    const [x,z]=point(u,t);
+    return {x,z,a:a-Math.PI,ride:false};
+  };
+  const walls=[[-6,1],[-.83,2.38],[.11,0],[2.43,.6],[2.99,0],[0,-3.3],[2.7,1.67],[-1.42,.52]];
+  for(const p of walls)expect(w.hit(...point(...p),a,false)).toBeTruthy();
+  expect(w.hit(...point(1.73,0),a,true)).toBeTruthy();
+  const floor=w.ground(...point(0,0));
+  for(const [t,h] of [[8.48,0],[7.88,.086],[7.28,.172],[1.37,.172],[0,.204],[-.51,.228]]){
+    expect(w.travelHeight(visitor(1.72,t))-floor).toBeCloseTo(h,3);
+  }
+  const p=visitor(1.73,11.4);
+  function step(walker,x,z){
+    expect(w.advance(walker,x-walker.x,z-walker.z)).toBe(true);
+    expect(Math.hypot(walker.x-x,walker.z-z)).toBeLessThan(.015);
+  }
+  for(const pos of [[1.73,-1.05],[-2.49,-1.05],[-2.49,1.012],[-.1,1.012],[1.73,1.012],[1.73,10.32]]){
+    step(p,...point(...pos));
+  }
+  for(const [u,t] of [[3.49,11.41],[-4.7,3.8],[3.25,.78],[.12,.76],[2.09,2.81],[-2.75,2.23],[2.6,-2.36]]){
+    const who=visitor(u,t);
+    const out=g.indoor(u,t),path=g.route(w,who,out);
+    expect(path.length).toBeGreaterThan(1);
+    for(const [x,z] of path)step(who,x,z);
+    expect(g.indoor(...g.local(who.x,who.z))).toBe(!out);
+  }
+});
+
+test('«Куры гриль» продают девять сочетаний порции и маринада без повторного подарка', ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome','Общий кошелёк обоих браузеров');
+  const js=readFileSync(join(__dirname,'../src/city-shop.js'),'utf8');
+  const shop=vm.compileFunction(js+'\nreturn grillMenu')();
+  const purse={coins:17,burger:1,chicken:1};
+  let saved;
+  const save=()=>saved=JSON.stringify(purse);
+  expect(shop.visit(purse,save)).toBe(4);
+  for(const item of shop.recipes){
+    expect(shop.purchase(purse,save,item.key,1).total).toBe(item.price);
+    expect(item.price).toBe([1,2,4][item.cut]);
+  }
+  const stock=shop.list(purse);
+  expect(stock).toHaveLength(9);
+  expect(new Set(stock.map(x=>x.key)).size).toBe(9);
+  expect(purse.coins).toBe(0);
+  expect(purse.chicken).toBe(1);
+  expect(purse.burger).toBe(1);
+  const loaded={coins:0};
+  shop.restore(loaded,JSON.parse(saved));
+  expect(shop.visit(loaded,save)).toBe(0);
+  expect(shop.list(loaded)).toEqual(stock);
+  const before=JSON.stringify(purse);
+  for(const q of [-1,0,1.5,NaN,10,1])expect(shop.purchase(purse,save,stock[0].key,q)).toBe(null);
+  expect(shop.purchase(purse,save,'chicken',1)).toBe(null);
+  expect(JSON.stringify(purse)).toBe(before);
+  expect(saved).toBe(before);
+});
+
+test('У Фрунзе зайти за курицей, оплатить, выйти и открыть покупку в квестах', async ({page,isMobile},testInfo)=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const click=async selector=>isMobile?page.locator(selector).tap():page.locator(selector).click();
+  const stock=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('shebekino.food.v1')));
+  await page.goto('/index.html#grill',{waitUntil:'domcontentloaded',timeout:90000});
+  await expect(page.locator('#grillOrder')).toBeVisible({timeout:60000});
+  await page.waitForFunction(()=>streetMode.scene?.ready);
+  await testInfo.attach('Вход со стороны Мичурина',{body:await page.screenshot(),contentType:'image/png'});
+  if(isMobile)await click('#grillOrder');
+  else await page.keyboard.press('f');
+  await expect(page.locator('#grillLeave')).toBeVisible({timeout:45000});
+  await expect(page.locator('#streetName')).toHaveText('Куры гриль');
+  const atCounter=await page.evaluate(()=>{
+    const p=streetMode.player;
+    return streetGrill.local(p.x,p.z);
+  });
+  expect(atCounter[1]).toBeCloseTo(-1.046,1);
+  await click('#grillOrder');
+  await expect(page.locator('#grillBonus')).toContainText('4 монеты');
+  await click('#grillCuts button:nth-child(2)');
+  await click('#grillSpices button:nth-child(2)');
+  await click('#grillMore');await click('#grillMore');
+  await expect(page.locator('#grillPay')).toBeDisabled();
+  await click('#grillLess');await click('#grillLess');
+  await expect(page.locator('#grillPay')).toHaveText('Купить за 2 монеты');
+  await testInfo.attach('Порции и маринады',{body:await page.screenshot(),contentType:'image/png'});
+  await click('#grillPay');
+  await expect(page.locator('#grillMeal')).toHaveText('Половинка × 1');
+  await expect(page.locator('#grillMarinade')).toHaveText('Чесночный маринад');
+  expect(await stock()).toMatchObject({grillVisit:true,grilled11:1,coins:2});
+  await click('#grillAgain');
+  await expect(page.locator('#grillBonus')).toBeHidden();
+  if(isMobile)await click('#grillCancel');else await page.keyboard.press('Escape');
+  await click('#grillLeave');
+  await expect(page.locator('#grillOrder')).toContainText('Войти',{timeout:45000});
+  await expect(page.locator('#grillOrder')).toBeVisible({timeout:45000});
+  await expect(page.locator('#grillLeave')).toBeHidden();
+  await page.goto('/index.html?reload=1',{waitUntil:'domcontentloaded',timeout:90000});
+  await expect(page.locator('html')).toHaveClass(/gameReady/,{timeout:60000});
+  await page.keyboard.press('b');
+  await click('#chronicle [data-menu="pack"]');
+  await expect(page.locator('[data-meal="grilled11"]')).toContainText('Половинка с чесноком × 1');
+  await click('#chronicle .dismiss');
+  await click('#open');
+  await page.locator('#placeSearch').fill('куры гриль');
+  await click('button[data-place="frunze-grill"]');
+  await expect(page.locator('#grillOrder')).toBeVisible({timeout:45000});
+  await click('#grillOrder');
+  await expect(page.locator('#grillLeave')).toBeVisible({timeout:45000});
+  await click('#grillOrder');
+  await expect(page.locator('#grillBonus')).toBeHidden();
+  await expect(page.locator('#grillBalance')).toHaveText('2 монеты');
+  expect(errors).toEqual([]);
 });
