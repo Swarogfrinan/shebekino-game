@@ -90,7 +90,8 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(s.id===154319938||s.id===248990797&&s.z>=1959||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
+      if(s.id===154319938||s.id===248990797||s.id===60228865||
+        s.id===147248697&&s.z>1712||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
         s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
@@ -145,7 +146,10 @@ function createStreetGround(T,world,renderer,phone) {
         if(s.atStart>100)patch(s,s.atStart>280?2.36:1.55,'#8e8577');
         continue;
       }
-      const central=s.level<2&&Math.abs(s.x)<1200&&s.z<3000;
+      if(s.id===147248697&&s.z>1712||s.id===44948985&&s.x>-421&&s.x< -230){
+        patch(s,.84,'#897f73');continue;
+      }
+      const central=s.level<2&&Math.abs(s.x)<1200&&s.z<3000&&s.id!==60228865&&s.id!==248990797;
       patch(s,.5,central?'#484747':'#a39888');
       if(central&&quality){
         ctx.lineCap='butt';ctx.lineDashOffset=-s.atStart;ctx.setLineDash([1.66,.92]);
@@ -253,7 +257,7 @@ function createStreetGround(T,world,renderer,phone) {
       ctx.lineCap='round';
     }
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
-      if(s.id===60228869&&s.x>-552)continue;
+      if(s.id===60228869&&s.x>-552||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
@@ -301,6 +305,7 @@ function createStreetGround(T,world,renderer,phone) {
     paintNezhegol(ctx,x,z,size,quality);
     paintFrunze(ctx,x,z,size,quality);
     paintMuseumApron(ctx,world.museum,x,z,size,quality);
+    for(const crossing of marks)if(crossing.track)paintLevelCrossing(ctx,quality,crossing);
     for(const o of cell.humps){
       const s=o.road,span=o.flat+o.run;
       ctx.save();ctx.translate(o.x,o.z);ctx.rotate(Math.atan2(s.dz,s.dx));
@@ -317,7 +322,9 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const {kind,road,left,right} of marks)if(kind==='crossing'){
       const {x,z,s}=road;
-      if(s.id===60228869&&x>-540)continue; // fluorescent signs, unpainted arm
+      // Only the north approach on Pugacheva and the fluorescent signs on
+      // Frunze were marked by posts alone. No zebra on the side street.
+      if(s.id===60228869&&x>-540||s.id===147248697&&x< -330||s.id===44948985&&x>-421&&x< -230)continue;
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
       if(s.id===201483133){
         ctx.fillStyle='#dedbcd';
@@ -381,8 +388,10 @@ function drawStreetKerbs(batch,world,cell,quality){
   if(quality<1)return;
   const {roads,areas}=cell,terrains=areas.filter(o=>o.kind==='parking'||o.kind==='gravel');
   const lanes=roads.filter(s=>s.level<=3&&s.deck==null);
+  const railways=roads.filter(s=>s.level===6&&!(s.flags&1));
   const x0=cell.x,z0=cell.z,x1=x0+world.tileSize,z1=z0+world.tileSize;
   function blocked(x,z,s){
+    if(railways.length&&world.nearest(x,z,railways,()=>true)?.dist<2.53)return true;
     for(const r of lanes){
       if(r===s)continue;
       const radius=.055+r.width/2;
@@ -404,7 +413,7 @@ function drawStreetKerbs(batch,world,cell,quality){
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;
-    const painted=central&&s.z>-850;
+    const painted=central&&s.z>-850&&s.id!==248990797&&s.id!==60228865&&s.id!==147248697;
     const begin=Math.max(0,Math.floor(((x0-s.x)*s.dx+(z0-s.z)*s.dz-
       world.tileSize*(Math.max(0,-s.dx)+Math.max(0,-s.dz))-10)/unit));
     for(let k=begin;k<n;k++){
@@ -412,6 +421,8 @@ function drawStreetKerbs(batch,world,cell,quality){
       if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12)continue;
       for(const side of [-1,1]){
         if(s.id===201483134&&(s.atStart+m>286||side>0&&s.atStart+m>55))continue;
+        if(s.id===60228865&&Math.abs(s.atStart+m-40.72)<8.7||
+          s.id===147248697&&s.atStart+m>54||s.id===44948985&&s.x>-421&&s.x< -230)continue;
         const inset=s.width/2+.102,dx=s.dz*side,dz=-s.dx*side;
         const cut=s.trim?.[side<0?0:1];
         const from=Math.max(k*unit,cut?.[0]??0),to=Math.min((k+1)*unit,cut?.[1]??s.d);

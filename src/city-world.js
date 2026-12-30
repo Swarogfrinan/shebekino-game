@@ -33,7 +33,7 @@ function createStreetWorld(survey, detail) {
   }
   function ground(x,z){
     let h=sample(x,z);
-    if(x>-527&&x< -381&&z>1758&&z<2446){
+    if(x>-527&&x< -56&&z>1260&&z<2446){
       const rail=nearest(x,z,at(x,z).roads,s=>s.id===1004345725);
       if(rail&&rail.dist<8.5)h=railwayGrade(rail,h,sample);
     }
@@ -271,7 +271,25 @@ function createStreetWorld(survey, detail) {
       }
     }
   }
+  const levelCrossings=[];
   for(const [kind,x,z,name] of marks){
+    if(kind==='foot_rail'||kind==='rail_crossing'){
+      // Use the two actual bearings. For oblique crossings the rubber panels
+      // run parallel to the rails and their ends follow the road shoulders.
+      const list=at(x,z).roads,foot=kind==='foot_rail';
+      const track=nearest(x,z,list,s=>s.level===6);
+      const path=nearest(x,z,list,s=>foot?s.level===4||s.level===5:s.level<4);
+      if(!track||!path||track.dist>.25||path.dist>.25)continue;
+      const b=track.s,r=path.s,sin=b.dx*r.dz-b.dz*r.dx,cos=b.dx*r.dx+b.dz*r.dz;
+      // One marked foot crossing is the end of a bridge nearly parallel
+      // to the track. Projecting that path would cover the railway.
+      if(path.s.flags&1||track.s.flags&1||Math.abs(sin)<.16)continue;
+      const half=(r.width*.5+.197)/Math.abs(sin);
+      const crossing={kind,x,z,track:b,road:r,half,skew:cos/sin,angle:Math.atan2(b.dz,b.dx),foot};
+      levelCrossings.push(crossing);
+      put(x,z,x,z,'paint',crossing,half+Math.abs(crossing.skew)*1.84+3);
+      continue;
+    }
     let road=nearest(x,z,at(x,z).roads,s=>s.level<3);
     if(!road)continue;
     // At a split/merge the crossing spans the unsplit street. Choosing
@@ -529,6 +547,6 @@ function createStreetWorld(survey, detail) {
     return result;
   }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {museum:detail.museum,tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
+  return {museum:detail.museum,levelCrossings,tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -426,6 +426,48 @@ test('За домом № 18 остаётся проход, а через шко
   const vehicles=w.placements.filter(p=>p.kind==='car');
   expect(vehicles.find(o=>o.shape==='bus41').l).toBeCloseTo(7.04,1);
   expect(vehicles.find(o=>o.shape==='semi').l).toBeCloseTo(16.43,1);
+});
+
+test('Железнодорожная выводит к Пугачёва по косому переезду, дорожка со ступенями остаётся пешеходной', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=(x,z)=>w.points.get([x,z].join(','))?.map(s=>s.id).sort()||[];
+  const [west,east]=road(60228865),[lane]=road(147248697);
+  expect(links(west.x,west.z)).toEqual([147248697,248990797,60228865]);
+  expect(links(east.X,east.Z)).toEqual([44948985,44948985,60228865]);
+  expect(links(-318.24,1822.42)).toEqual([150077291,44948985,44948985]);
+  expect(links(lane.X,lane.Z)).toEqual([147248697,147248697]);
+  expect(west.d+east.d).toBeCloseTo(77.924,2);
+  expect(west.width).toBe(6.85);
+  expect(lane.width).toBe(5.8);
+  const crest=w.surface(east.x,east.z);
+  expect(crest-w.surface(west.x,west.z)).toBeGreaterThan(1.14);
+  expect(crest-w.surface(east.X,east.Z)).toBeGreaterThan(2.27);
+  const boards=w.levelCrossings.filter(t=>t.road.id===60228865||t.road.id===876590394);
+  expect(boards).toHaveLength(2);
+  const walk=boards.find(t=>t.foot),drive=boards.find(t=>!t.foot);
+  expect(walk.half).toBeCloseTo(1.1,1);
+  expect(drive.half).toBeCloseTo(4.62,1);
+  expect(Math.hypot(walk.x-drive.x,walk.z-drive.z)).toBeCloseTo(107.74,1);
+  expect(links(walk.x,walk.z)).toHaveLength(0);
+  expect(links(drive.x,drive.z)).toEqual([60228865,60228865]);
+  for(const s of [...road(876590394),...road(1141197248)]){
+    expect(s.level).toBe(4);
+    let last=w.travelHeight({},s.x,s.z);
+    for(let i=0;i<s.d;i+=.17){
+      const x=s.x+s.dx*i,z=s.z+s.dz*i,y=w.travelHeight({},x,z);
+      if(w.contact(x,z,.24)||Math.abs(y-last)>.142)throw Error('Разрыв подхода к путям на '+i+' м');
+      last=y;
+    }
+  }
+  for(const o of w.levelCrossings){
+    expect(o.track.level).toBe(6);
+    expect(o.foot).toBe(o.road.level>=4);
+    expect(o.half).toBeGreaterThan(o.road.width/2);
+    expect(w.at(o.x,o.z).paint).toContain(o);
+  }
+  const numbers=new Map(w.survey.houses.map(h=>[h[0],h[2]]));
+  expect([numbers.get(201483090),numbers.get(201483091)]).toEqual(['11','12']);
 });
 
 test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {

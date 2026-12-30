@@ -105,8 +105,8 @@ function detailRailNorth({model,site,grades}){
 function railwayGrade({x,z,dist},ground,sample){
   const u=(2644.5-z)*.99074-(x+444.41)*.13578;
   const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-  const reach=smooth((u-229)/142)*smooth((762-u)/146);
-  const crest=sample(x,z)+1.285+.613*smooth((u-357)/114);
+  const reach=smooth((u-229)/142)*smooth((1134-u)/167);
+  const crest=sample(x,z)+1.285+.613*smooth((u-357)/114)-.274*smooth((u-807)/96);
   return ground+(crest-ground)*reach*(1-smooth((dist-2.864)/5.636));
 }
 
@@ -119,36 +119,52 @@ function drawStreetTrack(B,world,cell,q){
   for(const s of cell.roads){
     if(s.level!==6)continue;
     const {x,z,dx,dz,d}=s;
-    const approach=cell.roads.filter(t=>t.level<4&&t.deck==null);
+    const approach=cell.roads.filter(t=>t.level<6&&t.deck==null&&!(t.flags&1));
     const edge=(t,v)=>{
       const X=x+t*dx-v*dz,Z=z+t*dz+v*dx;
       return [X,world.surface(X,Z),Z];
     };
     const firstTie=Math.ceil(s.atStart/step)*step-s.atStart;
-    const cleared=(x,z)=>{
-      const r=world.nearest(x,z,approach);
-      return !r||r.dist>r.s.width*.5+.376;
+    function clearance(x,z){
+      let gap=5.1;
+      for(const road of approach){
+        const X=x-road.x,Z=z-road.z,t=Math.max(0,Math.min(road.d,X*road.dx+Z*road.dz));
+        const u=X-t*road.dx,v=Z-t*road.dz;
+        const d2=u*u+v*v;
+        if(d2<(road.width*.5+gap)**2)gap=Math.sqrt(d2)-road.width*.5;
+      }
+      return gap;
+    }
+    // Ease the change in exposed rail height over several sleepers. Keep
+    // both support faces below the head as the ballast meets the crossing.
+    const lift=P=>{
+      const t=Math.max(0,Math.min(1,(clearance(P[0],P[2])-.129)/4.43));
+      return .019+.146*t*t*(3-2*t);
     };
-    for(let i=0,n=Math.ceil(d/1.94);i<n;i++){
+    for(let i=0,n=Math.ceil(d/(q>1&&approach.length?.864:1.94));i<n;i++){
       const lo=d*i/n,hi=d*(i+1)/n,mid=(lo+hi)*.5;
       const X=x+mid*dx,Z=z+mid*dz;
       if(world.at(X,Z)!==cell)continue;
-      const lift=cleared(X,Z)?.165:.021;
       for(const v of [-.76,.76]){
-        const left=edge(lo,v),right=edge(hi,v);
+        const left=edge(lo,v),right=edge(hi,v),low=lift(left),high=lift(right);
         const point=([X,H,Z],k,h)=>[X-dz*k,H+h,Z+dx*k];
         for(const k of [-.044,.044]){
-          if(lift<.04)continue;
-          B.quad(point(left,k,-.02),point(right,k,-.02),point(right,k,lift),point(left,k,lift),rail);
+          if(low<.04&&high<.04)continue;
+          B.quad(point(left,k,-.02),point(right,k,-.02),point(right,k,high),point(left,k,low),rail);
         }
-        B.quad(point(left,-.047,lift),point(left,.047,lift),
-          point(right,.047,lift),point(right,-.047,lift),steel);
+        B.quad(point(left,-.047,low),point(left,.047,low),
+          point(right,.047,high),point(right,-.047,high),steel);
       }
     }
     if(q>1)for(let t=firstTie;t<d-1e-6;t+=step){
       const X=x+t*dx,Z=z+t*dz;
-      if(world.at(X,Z)!==cell||!cleared(X,Z))continue;
-      const seat=(T,v,h)=>{const a=edge(T,v);a[1]+=h;return a};
+      if(world.at(X,Z)!==cell||clearance(X,Z)<.61||
+        clearance(X-dz*1.318,Z+dx*1.318)<.39||clearance(X+dz*1.318,Z-dx*1.318)<.39)continue;
+      const seat=(T,v,h)=>{
+        const a=edge(T,v);
+        a[1]+=Math.min(h,(lift(a)-.019)*.461+.003);
+        return a;
+      };
       B.quad(seat(t-.12,-1.318,.067),seat(t-.12,1.318,.067),
         seat(t+.12,1.318,.067),seat(t+.12,-1.318,.067),brown);
       for(const dir of [-1,1]){
@@ -241,6 +257,7 @@ function drawNorthRailProp(B,F,o,q){
     box(0,-.176,-1.089,L,2.486,.157,'#356940');
     for(const d of [-1,1])box((L*.5-.1)*d,-.176,0,.134,2.51,2.387,'#356744');
     box(0,2.185,.06,L+.316,.153,2.765,'#275e42');
+    plane(0,2.104,1.456,L-.038,.497,'white','ОВОЩИ   ФРУКТЫ');
     for(let i=0;i<3;i++){
       const u=(i-1)*1.885;
       box(u,.037,.472,1.759,.822,.963,i===1?'#8f623b':'#6d8d38');
@@ -271,7 +288,8 @@ function roadTyres(B,F,o,q,axles,r,half){
 
 function drawNorthTruck(B,F,o,q){
   const {p,plane,box}=F,L=o.l*.5,W=o.w*.5,color=o.color;
-  const dark='#252b2e',glass='#33444c',edge='#a9a599',ivory='#e3dbc4',blue='#294574';
+  const local=o.stripe;
+  const dark='#252b2e',glass='#33444c',edge='#a9a599',ivory='#e3dbc4',blue=local||'#294574';
   const face=d=>B.frame(...p(0,0,d*L),F.a+(d<0?Math.PI:0));
   const side=d=>B.frame(...p(d*W,0,0),F.a+d*Math.PI/2);
   if(o.shape==='bus41'){
@@ -294,9 +312,9 @@ function drawNorthTruck(B,F,o,q){
           wall.plane(u,.962,.02,.916,1.467,glass);
           wall.box(u,.363,.04,.064,2.226,.075,dark);
         }else if(j!==4||d>0){
-          wall.plane(u,1.401,-.024,1.071,1.094,'#2f4d75');
+          wall.plane(u,1.401,-.024,1.071,1.094,local?'#807d79':'#2f4d75');
           if(q)for(let k=-2;k<=2;k++)
-            wall.plane(u+.216*k,1.431,-.016,.031,1.057,'#263d5a');
+            wall.plane(u+.216*k,1.431,-.016,.031,1.057,local?'#57595f':'#263d5a');
         }
         wall.box(u,2.127,-.017,1.29,.047,.061,edge);
       }
@@ -312,10 +330,15 @@ function drawNorthTruck(B,F,o,q){
       if(d>0){
         f.box(0,.692,.003,1.153,.459,.054,dark);
         if(q)for(let j=0;j<4;j++)f.box(0,.754+.088*j,.058,1.092,.024,.021,edge);
-        f.box(-.603,2.046,.012,.753,.389,.038,'#e1dfce');
-        f.plane(-.603,2.113,.036,.499,.274,'white','41');
+        if(!local){
+          f.box(-.603,2.046,.012,.753,.389,.038,'#e1dfce');
+          f.plane(-.603,2.113,.036,.499,.274,'white','41');
+        }
         f.box(0,2.638,-.013,1.41,.106,.064,'#5b5f5e');
-      }else f.plane(0,1.377,-.027,1.98,1.102,'#2e4871');
+      }else{
+        f.plane(0,1.377,-.027,1.98,1.102,local?'#67676c':'#2e4871');
+        if(local)for(const y of [.975,1.102])f.plane(0,y,-.007,2.35,.052,blue);
+      }
     }
     return;
   }

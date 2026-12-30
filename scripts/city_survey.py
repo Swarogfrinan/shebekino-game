@@ -430,6 +430,10 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 60228865:
+        width = 6.85
+    if e['id'] == 201483118:
+        width = 4.12
     if e['id'] == 154319938:
         # Past the merge the wider road meets the ends of the parking bays.
         width = 9.4
@@ -637,7 +641,7 @@ for key, item in block_relations.items():
         buildings.append(dict(wing, tags=tags))
 neighbours = (201394092, 201394095)
 old_blocks = {e['id']: e for e in read('town2013')
-              if e['type'] == 'way' and e['id'] in (*neighbours, 201394094)}
+              if e['type'] == 'way' and e['id'] in (*neighbours, 201394094, 201483091)}
 new_blocks = {e['id']: e for e in buildings if e['id'] in neighbours}
 
 
@@ -690,6 +694,10 @@ for e in [historical[60236649], school_wing, dorm, *buildings]:
             shape = Polygon([b + .265 * (a - b), b, c, c + .265 * (d - c)])
         n = tags.get('addr:housenumber', '')
         street = tags.get('addr:street', '')
+        if e['id'] == 201483091:
+            # No.11 is the next building round the corner. The 2013
+            # address of the shop block facing the crossing is No.12.
+            n = old_blocks[e['id']]['tags']['addr:housenumber']
         if e['id'] == 60236648:
             # Community centre on the corner, postal address per Bel.CultReg.
             street = 'Московская улица'
@@ -744,7 +752,12 @@ fronts = [
     (-243, -651.7, 2768.6, 1, 'shed'), (-244, -675.5, 2785.9, 1, 'shed'),
     (-245, -518.8, 2243.8, 5, 'flat'), (-246, -522.4, 2086.8, 1, 'shed'),
     (-247, -530.6, 1987.8, 1, 'shed'), (-248, -534.7, 2090.8, 1, 'house'),
-    (-249, -528.4, 2080.2, 1, 'shed'), (-250, -536.8, 1979.3, 1, 'house')
+    (-249, -528.4, 2080.2, 1, 'shed'), (-250, -536.8, 1979.3, 1, 'house'),
+    (-251, -322.81, 1878.34, 1, 'shop'), (-252, -309.41, 1857.23, 1, 'house'),
+    (-253, -331.39, 1891.85, 1, 'house'), (-254, -340.19, 1907.58, 1, 'house'),
+    (-255, -322.04, 1800.64, 1, 'shop'), (-256, -274.79, 1804.59, 1, 'house'),
+    (-257, -281.99, 1817.79, 1, 'house'), (-258, -266.44, 1793.31, 1, 'house'),
+    (-259, -351.76, 1923.92, 1, 'house')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -806,6 +819,14 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                         # two blue posts. Keep the waiting space accessible.
                         a, b, c, d = (np.array(p) for p in list(g.exterior.coords)[:-1])
                         g = Polygon([a + .21 * (b-a), b, c, d + .21 * (c-d)])
+                    if key == -255:
+                        # The open end of the shelter, used for waiting,
+                        # shares a roof with the shop at the rail crossing.
+                        along = np.array([.5361, -.8442])
+                        across = np.array([.8442, .5361])
+                        start = np.array([-322.04, 1800.64])
+                        g = g.intersection(Polygon([start + a*along + b*across
+                            for a, b in ((-10, -10), (3.4, -10), (3.4, 10), (-10, 10))]))
                     if key == -245:
                         record_block(key, 'Железнодорожная улица', '18', count, typ, g)
                     else:

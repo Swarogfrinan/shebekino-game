@@ -288,6 +288,10 @@ function createStreetPalette(T){
     ['ЖЕЛЕЗНОДОРОЖНАЯ  18','#2e5480','#e8f0ee'],
     ['ЖЕЛЕЗНОДОРОЖНАЯ  19А','#2e5480','#e8f0ee'],
     ['41','#ebe9dc','#242a2c'],
+    ['СТРОЙМАТЕРИАЛЫ','#983439','#fffde8'],['ПАРИКМАХЕРСКАЯ','#efdec7','#9e483c'],
+    ['КОМПЬЮТЕРНЫЙ СТЕНД','#32597d','#eef4e9'],['РАЗВАЛ-СХОЖДЕНИЕ','#32597d','#eef4e9'],
+    ['ПЕРЕЕЗД','#244f91','#f1f3eb'],['ОТКРЫТО','#244f91','#f1f3eb'],
+    ['ОВОЩИ   ФРУКТЫ','#d2dd92','#9b3525'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -615,6 +619,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.crossing&&drawCrossingFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.rail&&drawRailFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.coop&&drawCoopFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.southeast&&drawLeninaSouthFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1036,6 +1041,14 @@ function drawStreetProp(B,world,o,quality){
   }
   if(kind==='priority'){
     const a=2.61;
+    post(0,-.116,.156,.036,2.83,'#999a94');
+    if(o.rightTurn){
+      box(0,1.35,.188,.678,.691,.047,'#333530');
+      plane(0,1.375,.217,.639,.643,'#e7e4dc');
+      plane(0,1.39,.232,.111,.305,'#343432');
+      plane(-.015,1.698,.233,.056,.29,'#343432');
+      plane(.113,1.651,.233,.317,.114,'#343432');
+    }
     for(const [j,l] of [.49,.467,.356].entries()){
       const z=.226+j*.009;
       B.quad(p(-l,a,z),p(0,a-l,z),p(l,a,z),p(0,a+l,z),['#454440','#f8f6e8','#eac342'][j]);
@@ -1051,6 +1064,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawCrossingProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawNorthRailProp(B,f,o,quality))return;
   if(kind!=='car'&&drawRailProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawCoopProp(B,f,o,quality,world))return;
