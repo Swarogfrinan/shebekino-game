@@ -157,7 +157,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
       const central=s.level<2&&Math.abs(s.x)<1200&&s.z<3000&&s.id!==60228865&&s.id!==248990797;
       patch(s,.5,central?'#484747':'#a39888');
-      if(central&&quality){
+      if(central&&quality&&!(s.id===60228869&&s.x< -824)){
         ctx.lineCap='butt';ctx.lineDashOffset=-s.atStart;ctx.setLineDash([1.66,.92]);
         patch(s,.43,'#e1ded1');ctx.setLineDash([]);ctx.lineCap='round';
       }
@@ -292,7 +292,7 @@ function createStreetGround(T,world,renderer,phone) {
       ctx.lineCap='round';
     }
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
-      if(s.id===60228869&&s.x>=-812.21||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
+      if(s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
@@ -339,6 +339,7 @@ function createStreetGround(T,world,renderer,phone) {
     paintParishRoad(ctx,x,z,size,quality);
     paintNezhegol(ctx,x,z,size,quality);
     paintFrunze(ctx,x,z,size,quality);
+    paintFrunzeMill(ctx,x,z,size,quality);
     paintMuseumApron(ctx,world.museum,x,z,size,quality);
     for(const crossing of marks)if(crossing.track)paintLevelCrossing(ctx,quality,crossing);
     for(const o of cell.humps){
@@ -366,9 +367,10 @@ function createStreetGround(T,world,renderer,phone) {
         for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*(s.apron?6.6:12.1),.144);
       }
       const width=left+right,whiteOnly=s.id===201483134&&s.atStart>80||s.id===364460501||
-        s.id===248990797||s.id===60228869&&x> -790&&x< -749;
+        s.id===248990797||s.id===60228869;
       ctx.fillStyle='#77726b';ctx.fillRect(-2,-right,4,width);
       const n=Math.ceil((width-.3)/.48),step=(width-.3)/n;
+      if(s.id===60228869&&x< -907)ctx.globalAlpha=.55;
       for(let i=0;i<n;i++){
         ctx.fillStyle=i%2?'#e7e5d6':s.level===0&&!whiteOnly?'#debc59':'#77726b';
         ctx.fillRect(-1.92,-right+.15+i*step,3.84,step);
@@ -474,7 +476,10 @@ function drawStreetKerbs(batch,world,cell,quality){
         const h=(to-from)/2-.005,l=x-h*s.dx,b=z-h*s.dz,r=x+h*s.dx,f=z+h*s.dz;
         const y=world.surface(l,b),Y=world.surface(r,f);
         const point=(a,c,d)=>a?[r+dx*c,Y+d,f+dz*c]:[l+dx*c,y+d,b+dz*c];
-        const plain=s.id===60228869&&side<0&&cx< -586&&cx> -678;
+        // A broken concrete lip runs past the lodge to the waiting area.
+        const west=s.id===60228869&&cx< -824&&cx> -940;
+        if(west&&side>0&&Math.sin((s.atStart+m)*1.253)>.57)continue;
+        const plain=west||s.id===60228869&&side<0&&cx< -586&&cx> -678;
         const shade=painted&&!plain?(Math.round(s.atStart/.88)+k)%3?'#e1dfd5':'#47484a':'#b0a89a';
         const near=(a,b,c,d,light)=>batch.quad(point(0,a,b),point(1,a,b),
           point(1,c,d),point(0,c,d),shade,'',light);

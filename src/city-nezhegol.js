@@ -354,10 +354,10 @@ function drawNezhegolProp(B,F,o,q){
     box(0,2.126,0,w+.012,.167,.302,'#4487a3');
     box(-w/2,-.097,0,.215,2.427,.324,'#5286a3');
     if(q){
-      const t=w-.24;
-      for(let j=0;j<3;j++)for(let k=0;k<2;k++){
-        const x=((j+.5)/3-.5)*t,y=.893+k*.733,d=t*.155;
-        const c=p(x,y,.234),r=p(x+d,y,.125),l=p(x-d,y,.125),u=p(x,y+.35,.125),b=p(x,y-.35,.125);
+      const t=w-.24,rows=o.triple?3:2,cols=o.triple?4:3,h=1.584/rows,d=t*.47/cols;
+      for(let j=0;j<cols;j++)for(let k=0;k<rows;k++){
+        const x=((j+.5)/cols-.5)*t,y=.487+(k+.5)*h;
+        const c=p(x,y,.216),r=p(x+d,y,.125),l=p(x-d,y,.125),u=p(x,y+h*.47,.125),b=p(x,y-h*.47,.125);
         B.tri(c,l,u,'#dedcd0',.98);B.tri(c,r,u,'#ece8d8',1.05);
         B.tri(c,l,b,'#c7c7bc',.8);B.tri(c,r,b,'#d2d3cc',.94);
       }

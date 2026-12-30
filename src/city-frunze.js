@@ -21,25 +21,24 @@ function detailLeninaFrunze({model,site,grades}){
   // Wrap the blue factory wall around the paved waiting area. There is a
   // separate queue lane in some later views. Here the road is uninterrupted.
   const path=[[-26.25,-11.03],[-15.98,-11.63],[-13.2,-12.1],[-12.68,-17.24],
-    [-13.84,-44.16],[-16.14,-88.71],[-16.81,-111.36]];
+    [-13.84,-44.16]];
   for(let i=1;i<path.length;i++){
     const [l,b]=path[i-1],[r,f]=path[i];
-    fence('dairyWall',l,b,r,f,{fenceWidth:.22,wire:i>3,sheet:false});
+    fence('dairyWall',l,b,r,f,{fenceWidth:.22,wire:i>3,sheet:false,triple:true});
   }
   poly('pavers',[-27.18,-11.05],[-15.98,-11.63],[-13.1,-12.1],[-12.51,-17.48],
     [-2.84,-18.68],[-2.23,-4.32],[-25.93,-3.04]);
   poly('pavers',[-13.04,-18],[-16.81,-110.1],[-13.98,-110.1],[-10.19,-18]);
   // One industrial stack, visible both along Frunze and over the side sheds.
   put('towerPipe',-18.96,-39.64,.008,{step:2.39,fenceWidth:2.39});
-  put('plantBay',-20.33,-59.15,A+.03,{step:17.62,fenceWidth:5.52});
   put('noticeShelter',-21.39,-10.16,.038,{step:6.52,fenceWidth:.76});
   put('barrelAwning',-15.29,-10.13,.052,{step:3.32,fenceWidth:1.55});
-  put('noticeFrame',-6.57,-20.3,1.63);
+  put('noticeFrame',-6.57,-20.3,1.63,{roof:true,step:2.79,fenceWidth:.123});
   for(const [u,v,t] of [[-21.81,-5.17,.03],[-12.2,-5.89,.01],[-7.58,-7.04,.68]])put('dairyPot',u,v,t);
   street.poles([[-7.06,-6.61,.12],[-7.75,-38.82,A],[-9.2,-75.37,A],[-10.56,-108,A]]);
   // The handrail curves out towards Mochalina. It stops before the
   // crossing on the side street rather than blocking its corner.
-  const guard=[[-13.62,14.61],[-13.31,10.43],[-12.51,8.48],[-10.49,6.98],[-7.23,6.29],[6.71,5.75]];
+  const guard=[[-13.62,14.61],[-13.31,10.43],[-12.51,8.48],[-10.49,6.61],[-7.23,6.067],[6.71,5.75]];
   for(let j=1;j<guard.length;j++)fence('barrier',...guard[j-1],...guard[j],{fenceWidth:.141});
   poly('pavers',[-13.96,9.24],[-11.19,7.19],[-6.27,5.59],[138.08,5.09],[137.83,8.42],
     [88.1,8.76],[-8.41,8.96],[-10.01,12.16],[-10.92,24.27],[-13.11,24.27]);
@@ -149,8 +148,22 @@ function drawFrunzeFace(B,F,i,L,H,bottom,q,m){
     plane(0,H-.075,.19,L+.16,.162,'#72463b');
     if(i===3&&s==='ochre'||i===2&&s==='brick'){
       plane(R-1.31,2.81,.086,1.51,.399,'white',s==='brick'?'Ленина  87':'Ленина  78',1);
-      box(R-1.01,0,.286,.923,1.51,.51,'#34619a');
-      box(R-1.01,1.506,.286,.98,.06,.579,'#204267');
+      if(s==='ochre'){
+        box(R-1.01,-.06,.166,.997,1.375,.324,'#244775');
+        plane(R-1.01,.026,.338,.881,1.253,'#2c5997');
+        box(R-1.01,1.306,.239,1.121,.064,.548,'#28406a');
+        box(-R+1.013,.594,.213,.651,.533,.363,'#2c5790');
+        box(-R+1.013,1.12,.223,.702,.046,.388,'#3f6dac');
+        if(q){
+          box(-R+1.013,.952,.408,.344,.025,.02,'#142d53');
+          box(-R+.215,.123,.155,.06,2.866,.07,'#b28839');
+          box(-R+.91,2.914,.155,1.392,.071,.071,'#b28839');
+          box(R-.66,.803,.367,.063,.149,.063,course);
+        }
+      }else{
+        box(R-1.01,0,.286,.923,1.51,.51,'#34619a');
+        box(R-1.01,1.506,.286,.98,.06,.579,'#204267');
+      }
     }
     return true;
   }
@@ -268,36 +281,27 @@ function drawFrunzeProp(B,F,o,q,world){
     return true;
   }
 
-  if(kind==='plantBay'){
-    const blue='#598bac',P='#7fa9c1',ash='#a59c86';
-    box(0,-.741,0,17.64,9.42,5.51,blue);
-    box(0,8.676,0,18.059,.282,5.88,P);
-    box(0,7.823,0,17.812,.263,5.72,'#467598');
-    for(let i=0;i<4;i++){
-      const x=(i-1.5)*4.16;
-      box(x,1.057,2.786,3.376,5.95,.16,'#c7c5b7');
-      plane(x,1.191,2.874,3.13,5.689,'#69828a');
-      if(q){
-        for(let j=1;j<5;j++)box(x+(j-2.5)*.615,1.194,2.891,.061,5.716,.046,'#dbddd1');
-        for(let j=1;j<9;j++)box(x,1.19+j*.63,2.898,3.13,.061,.058,'#c3c4b8');
-        box(x-1.88,.21,2.86,.132,7.58,.136,ash);
-      }
-    }
-    for(const d of [-1,1]){
-      post(d*4.74,8.911,0,1.121,1.41,'#729697',1.148,12);
-      post(d*4.74,10.31,0,1.216,.127,'#628586',1.153,12);
-    }
-    return true;
-  }
   if(kind==='noticeFrame'||kind==='noticeShelter'){
     const shelter=kind==='noticeShelter',span=shelter?6.37:2.81;
     const h=shelter?2.135:1.55,y=shelter?.123:.67;
     for(const d of [-1,1])box(d*(span/2-.078),-.142,0,.089,h+y+.22,.106,metal);
     box(0,y,0,span,h,.097,'#9b9d92');
-    if(q)for(let k=0;k<Math.floor(span*3.65);k++)for(let j=0;j<(shelter?5:3);j++){
-      const x=-span/2+.24+k*.25,b=(k*7+3*j)%13;
-      if(b%4)plane(x,2.058-j*.353-b*.018,.082+b*.001,.213+b*.006,.283,
-        ['#ebede4','#d4c292','#a7999d','#c4cec5'][b%4]);
+    if(q)for(let k=0;k<Math.floor(span*3.57);k++)for(let j=0;j<(shelter?5:3);j++){
+      const seed=k*137.877+j*77.522,t=Math.cos(seed*k*.709+91.17*j);
+      if(t<-.71||shelter&&j===4&&t<.39)continue;
+      const x=-span/2+.178+k*.277+.036*t,y=1.837-j*.32+.091*Math.sin(seed);
+      const b=((k*k+7*k*j+j+3)%11),d=.225+.033*Math.cos(seed*1.72);
+      const c=['#e7e2cf','#dfdeb7','#c5b790','#dad9d2','#dfd8cc','#aebccd','#cfbeab'][b%7];
+      plane(x,y,.082+b*.003,d,.278+.064*t,c);
+      if(q>1){
+        plane(x,y+.178+.034*t,.085+b*.003,d*.86,.039,b%3?'#5e6568':'#9f4b46');
+        for(let l=0;l<3;l++)plane(x,y+.037+.038*l,.086+b*.003,d*(.63+.16*Math.cos(l*j)),.008,metal);
+      }
+    }
+    if(o.roof){
+      box(0,2.356,.02,span+.18,.112,.57,'#716960');
+      box(0,.01,0,span+.48,.114,1.13,'#b49a84');
+      if(q)for(let k=-4;k<=4;k++)plane(k*.272,1.175,-.062,.236,.34,k%2?'#bdbeb1':white);
     }
     if(shelter){
       box(0,2.314,.28,span+.276,.125,.831,white);
@@ -315,7 +319,11 @@ function drawFrunzeProp(B,F,o,q,world){
     for(const d of [-1,1]){
       B.rod(p(d*1.164,1.161),p(d*1.385,1.161),.642,yellow,18,.294);
       B.rod(p(.15,.359,d*.479),p(.15,.359,d*.726),.381,'#34302c',12);
-      B.rod(p(.15,.359,d*.72),p(.15,.359,d*.731),.194,metal,12);
+      disk(.15,.359,d*.727,.366,'#323134',.85,14);
+      disk(.15,.359,d*.735,.213,metal,.84,14);
+      disk(.15,.359,d*.745,.082,'#454341',.9,8);
+      B.frame(...p(d*1.385,1.161,0),F.a+d*Math.PI/2).disk(0,0,.003,.29,yellow,.97,18);
+      for(let j=-1;j<2;j++)box(d*(.42+.332*j),.633,.746,.091,.092,.225,'#856637');
       post(d*1.384,-.109,.487,.032,2.08,metal);
     }
     plane(0,.945,.674,1.093,.326,'white','КВАС');

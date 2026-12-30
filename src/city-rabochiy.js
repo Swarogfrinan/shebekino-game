@@ -83,7 +83,7 @@ function detailRabochiy({model,site}){
 function drawLaneVan(B,F,o,q){
   const {p,box,plane}=F,{color,shape}=o,W=o.w*.5,L=o.l*.5;
   const cargo=shape==='boxVan',bus=shape==='minibus',glass='#334551',rubber='#262527';
-  const cab=cargo?'#e4e3d8':color,cabW=cargo?.94:W;
+  const cab=o.cab||(cargo?'#e4e3d8':color),cabW=cargo?.94:W;
   box(0,.35,0,o.w-.19,.34,o.l-.23,'#494646');
   box(0,.57,L-1.11,2*cabW,1.56,1.29,cab);
   box(0,.61,L-.39,2*cabW-.059,.59,.78,cab);
@@ -94,6 +94,11 @@ function drawLaneVan(B,F,o,q){
   box(0,.756,L+.024,.92,.306,.06,'#383b3c');
   box(0,.56,-.87,o.w,cargo?2.36:1.75,o.l-1.76,color);
   if(!cargo)box(0,2.295,-.87,o.w-.111,.088,o.l-1.86,color);
+  if(cargo&&o.fairing){
+    const l=L-1.743,f=L-.682,x=cabW-.072;
+    B.quad(p(-x,2.198,f),p(x,2.198,f),p(x,2.963,l),p(-x,2.963,l),cab,'',1.08);
+    for(const d of [-1,1])B.tri(p(d*x,2.196,f),p(d*x,2.971,l),p(d*x,2.196,l),cab,.84);
+  }
   for(const d of [-1,1]){
     box(d*.687,.783,L+.009,.37,.28,.05,'#eee8ca');
     box(d*(W-.15),.731,-L-.007,.19,.61,.037,'#982e2b');

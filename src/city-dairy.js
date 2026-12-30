@@ -84,7 +84,7 @@ function detailLeninaDairy({model,site,grades,stairs}){
   // The tower, corrugated annexes and white-and-blue wall are separate
   // volumes. The plant's boundary never goes through the pavement.
   model(938767972,{dairy:'main',floors:2,floorHeight:4.58,color:'#bcb5a7',flatRoof:true,roof:'#969085'});
-  model(938767974,{river:'works',floors:2,floorHeight:4.06,color:'#c4c2b9',flatRoof:true,roof:'#8e9899'});
+  model(938767974,{river:'works',frMill:'works',floors:2,floorHeight:4.06,color:'#c4c2b9',flatRoof:true,roof:'#8e9899'});
   model(-226,{dairy:'annex',floors:1,floorHeight:4.22,color:'#1e4c92',roof:'#2a5786',flatRoof:true});
   model(-228,{dairy:'sheet',floors:1,floorHeight:5.36,color:'#234d8b',roof:'#546676',flatRoof:true});
   model(-229,{dairy:'low',floors:1,floorHeight:4.54,color:'#5685a0',roof:'#5d808c',flatRoof:true});
@@ -99,7 +99,7 @@ function detailLeninaDairy({model,site,grades,stairs}){
     poly('pavers',[l-.07,b-.04],[r+.04,f-.06],[r+.03,f+5.73],[l-.04,b+5.71]);
     if(i<5)row('bush',l,b-g,r,f-g,3.92,{height:1.06});
   }
-  poles([[1137.47,-9.68,0],[1168.26,-9.89,0],[1199.35,-14.1,.19],[1226.46,-20.71,.391],[1243.22,-29.85,.4]]);
+  poles([[1137.47,-9.68,0],[1168.26,-9.89,0],[1199.961,-12.644,.19],[1226.46,-20.71,.391],[1241.848,-29.305,.4]]);
   put('dairy50',1168.52,-9.89,A);
   for(const [u,v] of [[1114.68,-9.07],[1125.17,-9.38],[1135.29,-9.44],[1145.77,-9.63],
     [1156.52,-9.79],[1166.43,-9.93],[1177.57,-10.41],[1187.42,-11.2],[1198.36,-12.84],
@@ -450,6 +450,26 @@ function drawDairyProp(B,F,o,q,world){
   if(kind==='towerPipe'){
     for(let j=0;j<8;j++)post(0,j*3.86,0,1.16-j*.056,3.87,j%2?'#a44f3e':'#d7cdc1',1.104-j*.056,10);
     post(0,30.89,0,.804,.17,'#5f554c');
+    if(q){
+      // Alternating bands continue behind the two small inspection walks.
+      const oxide='#645a52';
+      for(const y of [20.68,27.239]){
+        post(0,y,0,1.428,.128,oxide,1.421,16);
+        post(0,y+.116,0,1.427,.054,'#716358',.808,16);
+        for(let i=0;i<16;i++){
+          const a=i*Math.PI/8,b=a+Math.PI/8,ring=(t,z)=>p(1.362*Math.cos(t),y+z,1.362*Math.sin(t));
+          B.rod(ring(a,.086),ring(a,1.01),.026,oxide,4);
+          B.rod(ring(a,.987),ring(b,.987),.032,oxide,4);
+        }
+      }
+      post(.71,29.194,0,.028,3.669,oxide);
+      if(q>1){
+        // Taper the ladder to follow the masonry.
+        const rung=(d,y)=>p(-1.296+y*.0146,y,d*.246);
+        for(const d of [-1,1])B.rod(rung(d,.25),rung(d,31.28),.026,oxide,4);
+        for(let j=1;j<=75;j++)B.rod(rung(-1,j*.415),rung(1,j*.415),.018,oxide,4);
+      }
+    }
     return true;
   }
   if(kind==='dairyBoiler'){

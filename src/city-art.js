@@ -346,6 +346,8 @@ function createStreetPalette(T){
     ['39','#905a38','#ece3ca'],
     ['ПИЦЦЕРИЯ','#d5d4ce','#2b5087'],['БАННО-ОЗД',null,'#89564a'],
     ['КОМПЛЕКС',null,'#855446'],['ПАРИКМАХЕРСКАЯ','#ebe0c6','#a93b32'],
+    ['медицинский центр',null,'#343842'],['ЗДОРОВЬЕ',null,'#303a3e'],
+    ['ГИНЕКОЛОГ','#f1eee0','#a32f3f'],['УРОЛОГ  •  УЗИ','#f1eee0','#a32f3f'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -487,7 +489,10 @@ function createStreetPalette(T){
   for(const [id,bg,ink] of [['frRose','#dddcd5','#a54c3a'],['frGold','#d6ac74','#eee9dc'],
     ['frCream','#d9c6a9','#f3eee1']])paint(id,192,64,()=>{
     rect(0,0,192,64,bg);
-    for(const x of [37,155]){
+    if(id!=='frRose'){
+      g.fillStyle=ink;
+      g.beginPath();g.ellipse(96,0,75,54,0,0,Math.PI);g.fill();
+    }else for(const x of [37,155]){
       g.fillStyle=ink;
       g.beginPath();g.arc(x,64,29,Math.PI,Math.PI*2);g.fill();
     }
@@ -498,6 +503,25 @@ function createStreetPalette(T){
     for(const k of [1,187])rect(k,0,4,64,'#795c4437');
     rect(0,0,192,3,'#f1efe430');rect(0,60,192,4,'#352f3049');
   },...reserve(192,64));
+  // Faded mural above the one-storey west wing at Frunze 8.
+  paint('frHeraldry',64,64,()=>{
+    rect(0,0,64,64,'#b04b57');
+    rect(0,0,21,19,'#cccfc0');
+    for(const [x,y,c] of [[1,1,'#b7b488'],[12,1,'#a6b0bd'],[1,11,'#677f68'],[12,11,'#9b615a']])
+      rect(x,y,8,7,c);
+    rect(7,6,7,8,'#767f97');circle(11,10,2.4,'#c29c41');
+    const ink='#e1bb62';
+    for(const x of [12,52]){
+      g.beginPath();g.strokeStyle=ink;g.lineWidth=3.12;g.arc(x,35,6.5,.87,Math.PI-.87,true);g.stroke();
+      for(const d of [-1,1])rect(x+d*5-2.35,39,4.7,2.6,ink);
+    }
+    rect(22,46,20,2,ink);rect(23,42,18,3,ink);
+    for(let i=0;i<4;i++)rect(24+i*.67,38-i*4,16-1.34*i,3,ink);
+    rect(26,22,12,2,ink);rect(27,18,10,3,ink);rect(28,15,8,2,ink);
+    rect(31,8,2,7,ink);rect(32,8,6,3,'#e4d7b1');
+    for(let k=0;k<110;k++)rect(19*k%64,(k*k+37*k+2)%64,1,1,'#eee4c51c');
+    rect(1,1,62,62,'#c7b78931');
+  },...reserve(64,64));
   paint('frVent',96,64,()=>{
     rect(0,0,96,64,'#d7cdb5');
     for(let j=0;j<4;j++)for(let i=0;i<3;i++){
@@ -873,6 +897,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.frMill&&drawFrunzeMillFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.frEast&&drawFrunzeEastFace(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
     if(model.michExit&&drawMichurinaExitFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.orchard&&drawOrchardWall(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
@@ -1337,6 +1362,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind!=='car'&&drawFrunzeMillProp(B,f,o,quality))return;
   if(kind!=='car'&&drawFrunzeEastProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMichurinaExitProp(B,f,o,quality))return;
   if(kind!=='car'&&drawOrchardProp(B,f,o,quality))return;

@@ -226,6 +226,12 @@ function drawFrunzePanels(B,F,i,L,H,bottom,q,m){
         plane(u,1.083+D*f,.063,w-.033,D-.045,color,ceramic);
       }
     }
+    if(n===8&&i===1){
+      plane(0,5.02,.089,L,top-5.027,'#d7b582',ceramic);
+      plane(0,7.357,.123,6.311,6.21,'white','frHeraldry');
+      if(q)drawFrunzeParapet(F,L,H,true,m.section);
+      return true;
+    }
     const sign=i===1?R-1.43:-R+1.43;
     plane(sign,3.407,.156,.858,.598,'white','blueTab'+n);
     if(q){
@@ -239,7 +245,7 @@ function drawFrunzePanels(B,F,i,L,H,bottom,q,m){
   const stack=step&&[23,27,31,33,37].includes(i);
   const count=!step?6:stack?1:door?7:Math.max(1,Math.round(L/3.1)),w=L/count;
   for(let k=0;k<count;k++){
-    const u=(k+.5)*w-R,serial=step?i*7+k:(n===3?5-m.section:m.section)*6+k;
+    const u=(k+.5)*w-R,serial=step?i*7+k:(5-m.section)*6+k;
     const balcony=step?stack||([29,35].includes(i)&&(k===0||k===count-1)):
       serial%4===0||serial%4===3;
     for(let f=0;f<5;f++){
@@ -254,7 +260,8 @@ function drawFrunzePanels(B,F,i,L,H,bottom,q,m){
         }
         continue;
       }
-      if(balcony&&(f||n===3&&(serial===0||serial===35||serial%8===4)||step&&stack)){
+      if(n===8&&m.section===0&&!f&&k<4)continue;
+      if(balcony&&(f||n===8&&(serial===0||serial===35)||n===3&&(serial===0||serial===35||serial%8===4)||step&&stack)){
         const inset=stack?.699:1.168;
         const open=seed%9<2||f===0&&serial%8===4;
         const aluminium=seed%5===3||seed%7===0;
@@ -302,6 +309,10 @@ function drawFrunzePanels(B,F,i,L,H,bottom,q,m){
         }
       }
     }
+  }
+  if(n===8&&i===0){
+    if(q)drawFrunzeParapet(F,L,H,false,m.section);
+    if(m.section===0)drawFrunzeClinic(B,F,L,bottom,q);
   }
   if(step&&i===21)plane(-R+1.061,3.31,.182,.844,.597,'white','blueTab4');
   return true;

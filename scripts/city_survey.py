@@ -613,6 +613,28 @@ along = bath_link(154319942, 0, 156.92, 24.44)
 rail_reach(-124, 4, 1.32, [apron, bath_plot(156.71, 6.14), bath_plot(156.89, 20.11), along])
 rail_reach(-125, 5, 1.04, [bath_plot(156.71, 6.14), vertex(154319945, 14087190930)])
 
+# On Frunze the two entrances to the paved pocket meet before the factory
+# barrier. The older through street by the baths is separate. Don't draw a
+# motor link from this apron through the works to Lenina or Rabochaya.
+assert points(by_way[147248698])[0] == points(by_way[938767971])[-1] == points(by_way[938767970])[0]
+aisle = bath_link(938767971, 1, 248.41, 1.14)
+rail_reach(-126, 2, 3.64, [aisle, bath_plot(244.97, 3.55), bath_plot(241.42, 3.89),
+                           bath_plot(234.36, 3.99)])
+# Connect each small path to the pavement itself, so the two doors remain
+# accessible on foot even where the car park ends.
+toward_eight = bath_link(60228869, 2, 266.31, -17.73)
+rail_reach(-127, 5, .82, [toward_eight, bath_plot(266.01, -23.46), bath_plot(267.91, -30.95),
+                           points(by_way[929170941])[2]])
+health = bath_link(929170941, 1, 287.08, -33.21)
+registry = bath_link(929170941, 1, 303.68, -33.31)
+rail_reach(-128, 4, 1.85, [health, bath_plot(287.14, -36.62)])
+rail_reach(-129, 4, 3.46, [registry, bath_plot(303.69, -35.14)])
+# Worn diagonal at the north end of Lenina 78. Its eastern tip meets the
+# footway by the service drive, not the carriageway of the main street.
+cut = bath_link(929170941, 0, 333.15, -33.34)
+rail_reach(-130, 5, 1.03, [cut, bath_plot(336.32, -31.19), bath_plot(352.99, -25.87),
+                           points(by_way[270221545])[43]])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -935,7 +957,7 @@ for e in street_items:
         flags = int(tags.get('bridge', 'no') != 'no') + 2 * int(one_way)
         if ring:
             flags |= 32
-        if tags.get('access') in ('no', 'private') or e['id'] in (519137526, 519137525, 1549283401, 1004345794, 1548786219):
+        if tags.get('access') in ('no', 'private') or e['id'] in (519137526, 519137525, 1549283401, 1004345794, 1548786219, 938767970):
             flags |= 64
         if tags.get('lanes') == '2' and one_way:
             flags |= 128
@@ -1162,6 +1184,14 @@ for e in [historical[60236649], school_wing, dorm, spa, *buildings]:
         if e['id'] == 60236648:
             # Community centre on the corner, postal address per Bel.CultReg.
             street = 'Московская улица'
+        if e['id'] == 201972167:
+            street, n = 'улица Фрунзе', '4А'
+        if e['id'] == 154319941:
+            street, n = 'Рабочая улица', '10'
+        if e['id'] == 160393856:
+            # One-storey registration hall adjoining Frunze 8.
+            street, n = 'улица Фрунзе', '8'
+            tags = {**tags, 'building:levels': '1'}
         if e['id'] == 1349553053:
             # Regional directory. The perimeter, not the building way,
             # carries the name of the kindergarten in the map source.

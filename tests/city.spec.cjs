@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -966,5 +966,47 @@ test('Фрунзе у бани и пиццерии сохраняет обе п�
   expect(w.placements.filter(o=>o.kind==='car'&&o.taxi)).toHaveLength(2);
   for(const id of [-117,-118,-122,-123,-124,-125])for(const s of road(id))for(let t=0;t<s.d;t+=.1){
     if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыт подход на Фрунзе '+id+' / '+t);
+  }
+});
+
+test('У проходной два въезда на одну стоянку, за ЗАГСом отдельный двор, к дверям ведут дорожки', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=nodes(road(60228869)),west=road(147248698),east=road(938767971);
+  expect(main).toContainEqual(b(west.at(-1)));
+  expect(main).toContainEqual(a(east[0]));
+  expect(a(east[0])).not.toEqual(b(west.at(-1)));
+  expect(a(west[0])).toEqual(b(east.at(-1)));
+  expect(a(west[0])).toEqual(a(road(938767970)[0]));
+  expect(road(938767970).every(s=>s.flags&64)).toBe(true);
+  expect(nodes(east)).toContainEqual(a(road(-126)[0]));
+  const yard=road(201972158),walk=nodes(road(929170941));
+  expect(walk).toContainEqual(a(yard.at(-1)));
+  expect(main).toContainEqual(b(yard.at(-1)));
+  expect(main).toContainEqual(a(road(-127)[0]));
+  expect(walk).toContainEqual(b(road(-127).at(-1)));
+  for(const id of [-128,-129,-130])expect(walk).toContainEqual(a(road(id)[0]));
+  expect(nodes(road(270221545))).toContainEqual(b(road(-130).at(-1)));
+  for(const id of [-127,-128,-129,-130])for(const s of road(id)){
+    expect(s.level).toBeGreaterThanOrEqual(4);
+    for(let t=0;t<s.d;t+=.1)if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))
+      throw Error('Закрыт подход у ЗАГСа '+id+' / '+t);
+  }
+  const end=b(road(-129).at(-1)),landing=w.placements.find(o=>o.kind==='shopStairs'&&Math.hypot(o.x-end[0],o.z-end[1])<.15);
+  expect(landing.counts).toEqual([4,1,3,1]);
+  const level=t=>w.travelHeight({},landing.x+t*Math.sin(landing.a),landing.z+t*Math.cos(landing.a));
+  expect(level(1.751)-level(-.07)).toBeCloseTo(.614,2);
+  expect(level(3.126)-level(-.07)).toBeCloseTo(1.041,2);
+  const contact=t=>w.contact(landing.x+t*Math.sin(landing.a),landing.z+t*Math.cos(landing.a),.31);
+  for(let t=0;t<=3.17;t+=.05)expect(contact(t)).toBeFalsy();
+  expect(contact(3.36)).toBeTruthy();
+  for(const s of [...west,...east,...yard,...road(-126)])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const t=Math.min(i*.1,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)
+        throw Error('Нет проезда между машинами у ЗАГСа или завода '+s.id+' / '+dir+' / '+t);
+    }
   }
 });
