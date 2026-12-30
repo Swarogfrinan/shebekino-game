@@ -462,6 +462,25 @@ rail_reach(-104, 4, 1.21, [school_right,
                             park_field(88.7, 157.82), park_field(88.24, 155.23),
                             school_walk[-1]], 8)
 
+# Stadium. The centre of the Michurina vehicle gate is closed. Separate
+# the stub on the public side from the service apron inside the fence.
+# Retain a continuous path through the adjacent pedestrian wicket.
+stadium_drive = points(by_way[1004345794])
+stadium_walk = points(by_way[1548047979])
+stadium_joint = park_field(239.10, 118.05)
+rail_reach(-105, 2, 4.12, [stadium_drive[0], stadium_joint, park_field(240.01, 131.06)], 64)
+rail_reach(-106, 4, 1.83, [stadium_joint, stadium_walk[18]], 8)
+rail_reach(-107, 4, 1.54, [points(by_way[1549030974])[-1], park_field(243.32, 146.46),
+                            stadium_walk[20]], 8)
+# Entrance landing and the narrow forecourt alongside the hall.
+hall_corner = park_field(184.57, 21.49)
+rail_reach(-108, 4, 2.13, [field_link(1547887448, 5, 173.92, 22.38),
+                            field_link(147248703, 8, 178.1, 21.97),
+                            hall_corner, park_field(188.55, 21.17)], 8)
+rail_reach(-109, 4, 1.72, [field_link(1004345795, 1, 183.12, 4.06),
+                            hall_corner, park_field(186.76, 48.47),
+                            park_field(193.54, 50.03), stadium_walk[0]], 8)
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -623,6 +642,14 @@ for e in street_items:
                  park_field(82.77, 155.83), guide[-1]]
     if e['id'] == 1549283401:
         guide = guide[2:]
+    if e['id'] == 1004345794:
+        assert e['nodes'][1] == 12480360577
+        guide = guide[2:]
+    if e['id'] == 1548047979:
+        # Keep the inside edge of each walk clear of the grandstand legs.
+        guide[7:10] = [park_field(276.19, 26.55), park_field(332.79, 21.75),
+                       park_field(350.3, 19.85)]
+        guide[17:18] = [park_field(352.7, 107.3), park_field(278.72, 113.72)]
     if e['id'] == 1549283394:
         guide = guide[:2]
     if e['id'] == 1548268754:
@@ -703,6 +730,12 @@ for e in street_items:
         level, width = 1, 4.53
     if e['id'] == 147248703:
         width = 5.41
+    if e['id'] == 201972137:
+        width = 5.81
+    if e['id'] == 938767957:
+        width = 5.19
+    if e['id'] == 1004345794:
+        width = 4.12
     if kind == 'path' and tags.get('surface') in ('asphalt', 'paving_stones'):
         level = 4
     if e['id'] == 44948980:

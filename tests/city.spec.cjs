@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -767,4 +767,40 @@ test('Парковая огибает каток, к Мичурина есть �
   expect(w.contact(-561.256,1388.919,.24)?.kind).toBe('rail');
   expect(w.placements.filter(o=>o.kind==='iceGoal')).toHaveLength(2);
   expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(432);
+});
+
+test('У «Юности» ворота отделены от калитки, проезд под навесы не выводит на поле', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const a=s=>[s.x,s.z],b=s=>[s.X,s.Z],node=p=>w.points.get(p.join(',')).map(s=>s.id);
+  const entrance=road(1004345794),inside=road(-105),lane=road(201972137);
+  expect(node(a(lane[0]))).toContain(60228845);
+  expect(b(lane.at(-1))).toEqual(a(road(938767957)[0]));
+  expect(node(b(entrance.at(-1)))).toContain(60228845);
+  expect(node(a(entrance[0]))).toEqual([1004345794]);
+  expect(node(b(inside.at(-1)))).toEqual([-105]);
+  const gap=Math.hypot(entrance[0].x-inside.at(-1).X,entrance[0].z-inside.at(-1).Z);
+  expect(gap).toBeGreaterThan((entrance[0].width+inside.at(-1).width)/2+.2);
+  expect(gap).toBeLessThan(4.7);
+  const gate=w.placements.find(o=>o.kind==='stadiumGate');
+  expect(w.contact(gate.x,gate.z,.18)?.kind).toBe('rail');
+  expect(road(1549030975).map(a)).toContainEqual(a(entrance[0]));
+  expect(road(1548047979).map(a)).toContainEqual(b(road(-106)[0]));
+  const path=road(1548047979).find(s=>s.d>11&&Math.hypot(gate.x-s.X,gate.z-s.Z)<4.2);
+  expect(path.level).toBe(4);
+  for(let i=0;i<path.d;i+=.09)
+    if(w.contact(path.x+path.dx*i,path.z+path.dz*i,.41))throw Error('Калитка перекрыта');
+  const stands=w.placements.filter(o=>o.kind==='yunostStand');
+  expect(stands).toHaveLength(11);
+  expect(stands.reduce((s,o)=>s+o.n*7+Number(o.extra),0)).toBe(1500);
+  expect(stands.map(o=>o.red?'r':'y').join('')).toBe('ryryryyrryy');
+  const goals=w.placements.filter(o=>o.kind==='matchGoal');
+  expect(goals).toHaveLength(2);
+  expect(Math.hypot(goals[0].x-goals[1].x,goals[0].z-goals[1].z)).toBeCloseTo(98.82,2);
+  for(const s of stands){
+    const p={x:s.x,z:s.z};
+    expect(w.travelHeight(p)-w.ground(p.x,p.z)).toBeGreaterThan(1.3);
+    expect(w.ground(p.x,p.z)).toBeCloseTo(w.ground(goals[0].x,goals[0].z),3);
+  }
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(441);
 });

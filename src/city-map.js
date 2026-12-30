@@ -36,6 +36,9 @@ function makeStreetMap(world,player,go,leave){
     {name:'Клуб «Айсберг» · Ленина, 57А',x:-902.11,z:1681.63,a:-1.7685,pitch:-.093},
     {name:'Дом с башней · Ленина, 74',x:-922.43,z:1747.93,a:1.6205,pitch:-.251},
     {name:'Бассейн «Дельфин» · Ленина, 69',x:-918.38,z:1754.86,a:-1.6685,pitch:-.101},
+    {name:'Школа № 1 · улица Мичурина',x:-571.8,z:1387.85,a:1.2587,pitch:-.069},
+    {name:'Стадион «Юность» · вход с Мичурина',x:-584.06,z:1542.32,a:1.3367,pitch:.009},
+    {name:'Спортзал «Юность» · Железнодорожная, 5А',x:-441.86,z:1501.5,a:-.2413,pitch:-.12},
     {name:'Историко-художественный музей · Ленина, 93',x:-917.93,z:2668.55,a:-2.231,pitch:-.14}
   ];
   for(const q of shortcuts)q.text=normalize(q.name);
@@ -97,10 +100,11 @@ function makeStreetMap(world,player,go,leave){
     ctx.lineJoin=ctx.lineCap='round';
     // Land cover may enclose a smaller lake or a clearing.
     for(const o of [...areas].sort((a,b)=>Number(a.kind==='water')-Number(b.kind==='water'))){
-      ctx.fillStyle=({water:'#71aaba',green:'#afbf8c',wood:'#95af79',pine:'#86a374',wetland:'#9dac84',pitch:'#c3cf8f',square:'#dfbb88',
+      ctx.fillStyle=({running:'#999481',gravel:'#b8ac90',paint:'#f9f0d7',water:'#71aaba',green:'#afbf8c',wood:'#95af79',pine:'#86a374',wetland:'#9dac84',pitch:'#c3cf8f',square:'#dfbb88',
         sand:'#f3d9a8',parking:'#c8c0ab',puddle:'#8a8480',flowers:'#9e9561',pavers:'#dad0b9'})[o.kind];
       poly(o.p);
     }
+    if(Math.abs(x+512)<width/2+74&&Math.abs(z-1627)<height/2+106)mapStadium(ctx,m);
     if(m>.38)for(const c of cells)for(const b of c.houses){
       ctx.fillStyle=b.id===60236649?'#ad5d40':b.id===-406466363?'#688683':b.levels>=3?'#ac8c75':'#b9a58b';
       if(b.passage)for(const wall of b.passage.walls)poly(wall);

@@ -340,6 +340,8 @@ function createStreetPalette(T){
     ['С У П Е Р М А Р К Е Т',null,'#9b2732'],['Родные просторы','#a9d8e6','#175180'],
     ['С праздником!','#f3e7d6','#b12835'],['03',null,'#ab6853'],
     ['МЫ ОТКРЫЛИСЬ!','#edeee9','#bd2836'],['АВТОСТОЯНКА','#3d5a89','#f0f3fa'],
+    ['С К    Ю Н О С Т Ь','#426688','white'],['СЕКТОР','#e8e4d7','#34557a'],
+    ['ЖЕЛЕЗНОДОРОЖНАЯ  5А','#275481','white'],['МИЧУРИНА  5','#346693','white'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -682,6 +684,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.sport&&drawStadiumWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.schoolSite&&drawSchoolWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.parkYard&&drawParkYardFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.railShops&&drawRailShopsFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1128,6 +1131,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind!=='car'&&drawStadiumProp(B,f,o,quality))return;
   if(kind!=='car'&&drawSchoolProp(B,f,o,quality))return;
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;

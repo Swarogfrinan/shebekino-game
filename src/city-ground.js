@@ -112,6 +112,7 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.restore();
       }
     }
+    paintStadium(ctx,cell,quality);
     for(const s of roads)if(s.level===4||s.level===5){
       if(s.id===849922004)patch(s,-.86,'#989562');
       else patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
@@ -140,6 +141,10 @@ function createStreetGround(T,world,renderer,phone) {
         continue;
       }
       if(s.id===160393867){patch(s,.29,'#948671');continue}
+      // Open verge to the houses, flush pavers on the parking side.
+      if(s.id===60228845&&s.atStart>=316&&s.atStart<495){
+        patch(s,.23,'#8a806e');continue;
+      }
       if(s.id===201394133){patch(s,.291,'#8e8879');continue}
       if(s.id===201483134){
         // Past the wash the southeast side is a dirt shoulder. The
@@ -204,6 +209,7 @@ function createStreetGround(T,world,renderer,phone) {
         line(x-s.dz*t,z+s.dx*t,x+s.dz*t,z-s.dx*t,.057,'#56514a');
       }
     }
+    paintStadiumParking(ctx,cell,quality);
     for(const o of areas)if(o.kind==='paint')drawArea(o);
     for(const s of roads)if(s.level<2){
       if(s.id===160393867){patch(s,0,'#8e867e');continue}
@@ -448,6 +454,7 @@ function drawStreetKerbs(batch,world,cell,quality){
       const m=(k+.5)*unit,cx=s.x+s.dx*m,cz=s.z+s.dz*m;
       if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12)continue;
       for(const side of [-1,1]){
+        if(s.id===60228845&&side<0&&s.atStart+m>335&&s.atStart+m<518)continue;
         if(s.id===201483134&&(s.atStart+m>286||side>0&&s.atStart+m>55))continue;
         if(s.id===60228865&&Math.abs(s.atStart+m-40.72)<8.7||
           s.id===147248697&&s.atStart+m>54||s.id===44948985&&s.x>-421&&s.x< -230)continue;
