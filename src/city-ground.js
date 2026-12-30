@@ -374,6 +374,10 @@ function createStreetGround(T,world,renderer,phone) {
       ctx.restore();
     }
     for(const o of cell.solids){
+      if(quality&&o.kind==='rail'){
+        poly(o.p);ctx.lineWidth=.52;ctx.strokeStyle='#2820151d';ctx.stroke();
+        ctx.lineWidth=.21;ctx.strokeStyle='#281c1757';ctx.stroke();
+      }
       if(o.kind!=='house'&&o.kind!=='car')continue;
       poly(o.p);ctx.fillStyle='#47463e';ctx.fill();
       for(const w of (o.kind==='car'?[.75,.41,.19]:[3.4,1.45,.54])){
@@ -381,8 +385,8 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     if(quality)for(const o of cell.props){
-      if(!['tree','fir','globe','hedge','pole','topiary','lamp','bush'].includes(o.kind))continue;
-      const r=o.kind==='tree'||o.kind==='fir'?2.9:o.kind==='hedge'?.9:.56;
+      if(!['tree','fir','globe','hedge','pole','topiary','lamp','bush','streetFlowers'].includes(o.kind))continue;
+      const r=o.kind==='tree'||o.kind==='fir'?2.9:o.kind==='hedge'?.9:o.kind==='bush'&&o.wild?1.12:.56;
       const g=ctx.createRadialGradient(o.x,o.z,0,o.x,o.z,r);
       g.addColorStop(0,'#191a0da0');g.addColorStop(.3,'#201e0e45');g.addColorStop(1,'#1c201000');
       ctx.fillStyle=g;ctx.fillRect(o.x-r,o.z-r,2*r,2*r);

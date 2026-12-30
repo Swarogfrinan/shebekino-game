@@ -481,6 +481,28 @@ rail_reach(-109, 4, 1.72, [field_link(1004345795, 1, 183.12, 4.06),
                             hall_corner, park_field(186.76, 48.47),
                             park_field(193.54, 50.03), stadium_walk[0]], 8)
 
+# At the end of the orange block, the formal sidewalk turns into the
+# yard. A narrow, discontinuously worn line continues along front gardens
+# to the first driveway. Its shape is approximate, not a second road.
+house_walk = field_link(1549300479, 1, 267.76, 158.02)
+rail_reach(-110, 5, .76, [house_walk, park_field(275.03, 157.48), park_field(288.73, 155.2),
+                          park_field(297.56, 154.04), park_field(310.7, 152.29),
+                          park_field(322.73, 151.08), park_field(335.53, 149.57),
+                          park_field(350.73, 147.4), park_field(357.79, 146.28),
+                          park_field(371.94, 144.55), park_field(383.61, 143.34),
+                          park_field(395.65, 141.86), park_field(403.55, 140.94),
+                          park_field(415.1, 140.05), park_field(423.76, 140.24),
+                          park_field(434.62, 140.14), field_link(201776849, 6, 443, 140.81)])
+
+# November 2013 and December 2014 agree about the two ways around No.7.
+# The south-western fork was at a different vertex on this winding arm.
+old_court = autumn[201972128]
+assert old_court['nodes'][0] == autumn[201972156]['nodes'][3] == 2119694219
+assert old_court['nodes'][-2] == autumn[201972140]['nodes'][0] == 2119694268
+assert old_court['nodes'][-3] == by_way[823576265]['nodes'][0] == by_way[1135453433]['nodes'][0]
+assert by_way[201972140]['nodes'][-1] == by_way[201972156]['nodes'][0] == by_way[823576264]['nodes'][-1]
+court_2013 = points(old_court)
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -645,6 +667,15 @@ for e in street_items:
     if e['id'] == 1004345794:
         assert e['nodes'][1] == 12480360577
         guide = guide[2:]
+    if e['id'] == 201972128:
+        # Keep the more detailed radii by Rabochaya and at the parking
+        # entrance. Rejoin the side access in front of No.1, Rabochiy lane.
+        assert e['nodes'][4:7] == [2119694219, 2119694223, 2119694231]
+        guide[5:6] = [*court_2013[:2]]
+        guide.extend([*court_2013[6:8], points(by_way[823576265])[0]])
+    if e['id'] == 201972156:
+        assert e['nodes'][-1] == 2119694219
+        guide[-1] = court_2013[0]
     if e['id'] == 1548047979:
         # Keep the inside edge of each walk clear of the grandstand legs.
         guide[7:10] = [park_field(276.19, 26.55), park_field(332.79, 21.75),
@@ -738,6 +769,14 @@ for e in street_items:
         width = 4.12
     if kind == 'path' and tags.get('surface') in ('asphalt', 'paving_stones'):
         level = 4
+    if e['id'] in (201972140, 201972156):
+        level, width = 2, 3.38
+    if e['id'] == 1135453431:
+        # Access to the entrances is retained. A third *motor* route
+        # parallel to No.7 is only documented by the later mapping.
+        level, width = 4, 1.87
+    if e['id'] == 201776849:
+        width = 3.53
     if e['id'] == 44948980:
         # Keep the south-eastern bypass up to its junction with the track.
         # The municipal line temporarily runs parallel to the carriageway.
@@ -1055,7 +1094,21 @@ fronts = [
     (-259, -351.76, 1923.92, 1, 'house'),
     (-260, -131.29, 1395.82, 2, 'office'), (-261, -150.85, 1389.31, 1, 'shed'),
     (-262, -101.55, 1373.24, 1, 'shed'), (-263, -203.98, 1420.73, 1, 'shed'),
-    (-266, -560.38, 1500.14, 1, 'shed')
+    (-266, -560.38, 1500.14, 1, 'shed'),
+    # Street-facing roofs opposite Yunost, north to south. House numbers
+    # are not inferred from the address of the nearest panorama.
+    (-268, -603.02, 1576.50, 1, 'house'),
+    (-269, -601.61, 1592.34, 1, 'house'),
+    (-270, -608.68, 1614.45, 1, 'house'),
+    (-271, -603.83, 1622.35, 1, 'shed'),
+    (-272, -606.72, 1631.50, 1, 'house'),
+    (-273, -608.30, 1655.28, 1, 'shed'),
+    (-274, -610.07, 1672.30, 1, 'house'),
+    (-275, -614.63, 1690.22, 1, 'house'),
+    (-276, -612.95, 1705.80, 1, 'house'),
+    (-277, -616.85, 1714.65, 1, 'shed'),
+    (-278, -617.70, 1723.53, 1, 'house'),
+    (-279, -614.20, 1733.85, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -1136,6 +1189,21 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                         start = np.array([-322.04, 1800.64])
                         g = g.intersection(Polygon([start + a*along + b*across
                             for a, b in ((-10, -10), (3.4, -10), (3.4, 10), (-10, 10))]))
+                    if key == -269:
+                        # Two buildings and the canopy in front of the metal
+                        # gates form a single roof detection. Keep the brick
+                        # gable on its own footprint, leave the gateway clear.
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 8
+                        depth = p[0] - p[1]
+                        g = Polygon([p[0], p[1], p[2], p[2] + depth])
+                        # The low unpainted wing belongs to the white house
+                        # on the opposite side of the driveway. Dimensions
+                        # and extent around the back are approximations.
+                        a = p[5] - .12 * depth
+                        b = a + .421 * (p[2] - p[1])
+                        wing = Polygon([a + .54 * depth, a, b, b + .54 * depth])
+                        record_block(-280, '', '', 1, 'shed', wing)
                     if key == -245:
                         record_block(key, 'Железнодорожная улица', '18', count, typ, g)
                     else:

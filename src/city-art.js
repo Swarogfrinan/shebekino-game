@@ -342,6 +342,7 @@ function createStreetPalette(T){
     ['МЫ ОТКРЫЛИСЬ!','#edeee9','#bd2836'],['АВТОСТОЯНКА','#3d5a89','#f0f3fa'],
     ['С К    Ю Н О С Т Ь','#426688','white'],['СЕКТОР','#e8e4d7','#34557a'],
     ['ЖЕЛЕЗНОДОРОЖНАЯ  5А','#275481','white'],['МИЧУРИНА  5','#346693','white'],
+    ['МИЧУРИНА  7','#316c97','white'],['РАБОЧАЯ  2','#2e5990','white'],['РАБОЧАЯ  4','#2e5990','white'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -360,6 +361,71 @@ function createStreetPalette(T){
     row.x+=w;
     return [x,row.y];
   }
+  // Three rows of cast concrete diamonds on the paired cantilever slabs.
+  // The ridges catch light on opposite sides. The atlas replaces hundreds
+  // of tiny prisms per stairwell at the same apparent scale.
+  paint('castPanel',192,64,()=>{
+    rect(0,0,192,64,'#dddcd5');
+    for(let i=0;i<9;i++)for(let j=0;j<3;j++){
+      const x=12+21*i,y=12+20*j;
+      const corners=[[x-10,y-9.3],[x+10,y-9.3],[x+10,y+9.3],[x-10,y+9.3]];
+      for(let f=0;f<4;f++){
+        g.fillStyle=['#fffefa','#d1d1cb','#afa99f','#eeeae2'][f];
+        g.beginPath();g.moveTo(x,y);g.lineTo(...corners[f]);
+        g.lineTo(...corners[(f+1)%4]);g.fill();
+      }
+    }
+    rect(0,0,192,3,'#9b9686');rect(0,60,192,4,'#aea99d');
+  },...reserve(192,64));
+  for(const light of [false,true])paint(light?'pvcFrame':'steelFrame',128,64,()=>{
+    const trim=light?'#f4f2e9':'#383c3c';
+    rect(0,0,128,64,trim);
+    for(let i=0;i<5;i++){
+      const x=3+i*24.8;
+      vertical(x,4,22,12,'#97abba','#879ba6');
+      vertical(x,19,22,42,i===3?'#aabcc0':'#8699a6',i%3===0?'#36454b':'#555e61');
+      g.beginPath();g.moveTo(x,19);g.lineTo(x+22,19);g.lineTo(x+22,39-i*2);
+      g.lineTo(x,47-i*2);g.fillStyle='#efeada30';g.fill();
+      if(light&&i<2)rect(x,19,22,42,'#e1dbd18f');
+    }
+    rect(0,61,128,3,'#cecec6');
+  },...reserve(128,64));
+  paint('gardenSlats',192,64,()=>{
+    for(let i=0;i<17;i++){
+      const x=4+i*10.91;
+      g.beginPath();g.moveTo(x,63);g.lineTo(x,7);g.lineTo(x+3.46,3);
+      g.lineTo(x+7,7);g.lineTo(x+7,63);g.fillStyle='#f8f6ea';g.fill();
+      rect(x+5.9,7,1.3,56,'#9a9488');rect(x+3,17,1.1,1.7,'#6c6860');
+    }
+    rect(0,15,192,3.8,'#dcdace');rect(0,52,192,3.7,'#deded8');
+  },...reserve(192,64));
+  paint('vineFence',128,64,()=>{
+    g.strokeStyle='#efece3';g.lineWidth=2.4;
+    for(let i=-6;i<13;i++)for(const d of [-1,1]){
+      g.beginPath();g.moveTo(i*12.4,64);g.lineTo(i*12.4+64*d,0);g.stroke();
+    }
+    rect(0,55,128,9,'#bdb9ac');rect(0,2,128,3,'#e6e3d8');
+  },...reserve(128,64));
+  // Two cutouts for the unclipped side of a country lane. Blade tips
+  // are transparent, so the tufts break the outline in both directions.
+  for(const yellow of [true,false])paint(yellow?'weedsYellow':'weeds',192,64,()=>{
+    let state=yellow?19:37;
+    const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+    const tones=['#667137','#829545','#937c42','#9f9e48','#6c8139','#bbad68'];
+    for(let k=0;k<14;k++){
+      const centre=random()*159+16,top=16+40*random();
+      for(let j=0;j<20;j++){
+        const d=(random()-.5)*35,H=top*(.43+.56*random()),x=centre+(random()-.5)*10;
+        g.beginPath();g.moveTo(x-1.6,64);
+        g.quadraticCurveTo(x+d*.31,64-H*.69,x+d,64-H);
+        g.quadraticCurveTo(x+d*.32+2,64-H*.68,x+1.6,64);
+        g.fillStyle=tones[Math.floor(tones.length*random())];g.fill();
+        if(j===0&&yellow){
+          circle(x+d,64-H,3,'#93772e');circle(x+d,62-H,2.4,'#e1ba43');
+        }
+      }
+    }
+  },...reserve(192,64));
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -668,12 +734,27 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
     plane(0,bottom,0,L,height+.085-bottom,wallColor,'',s);
     if(!h.passage)plane(0,bottom,.018,L,.46-bottom,low?'#655b50':'#80473d','',s*.84);
     if(!flat&&!model.pizza&&(quality||area>=90)){
-      const n=Math.max(2,Math.ceil(L/1.6));
-      for(let j=0;j<n;j++){
-        const a=P(-R+L*j/n,height),b=P(-R+L*(j+1)/n,height);
+      // Split a gable at the ridge itself. A regular sample can be a
+      // fraction of a metre short of the peak, leaving a gap in the wall.
+      const gable=model.shape==='gabled',n=gable?1:Math.max(2,Math.ceil(L/1.6));
+      const end=(u)=>{
+        const [x,,z]=P(u,height),k=slope(x,z);
+        return k[2]-k[3];
+      };
+      const a0=gable?end(-R):0,a1=gable?end(R):0;
+      const seam=a0*a1<0?-R+L*a0/(a0-a1):null;
+      const bar=quality&&seam!=null&&model.michurina==='garden'&&i===model.front;
+      for(let j=0;j<(seam==null?n:2);j++){
+        const ua=seam==null?-R+L*j/n:j?seam:-R,ub=seam==null?-R+L*(j+1)/n:j?R:seam;
+        const a=P(ua,height),b=P(ub,height);
         const ay=roofY(a[0],a[2]),by=roofY(b[0],b[2]);
         if(ay<top+.09&&by<top+.09)continue;
         quad(a,b,[b[0],by,b[2]],[a[0],ay,a[2]],wallColor,'',s*.9);
+        if(bar){
+          const c=model.id===-269?'#483830':model.id===-274?'#87725f':'#e2ddcd';
+          batch.rod(P(ua,ay-base,.204),P(ub,by-base,.204),.095,c,5);
+          batch.rod(P(ua,ay-base+.05,.118),P(ub,by-base+.05,.118),.113,roofColor,4);
+        }
       }
     }
     if(L<1.6)continue;
@@ -684,6 +765,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.michurina&&drawMichurinaWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.sport&&drawStadiumWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.schoolSite&&drawSchoolWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.parkYard&&drawParkYardFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -930,6 +1012,19 @@ function drawStreetProp(B,world,o,quality){
     }
     return;
   }
+  if(kind==='bush'&&o.wild){
+    const h=o.height||1.6,n=quality>1?8:quality?5:3;
+    const ink=['#93b163','#b5bb67','#a1b663','#b2b47a','#95ae55','#b7c373'];
+    for(let j=0;j<n;j++){
+      const phi=seed*.4+2.4*j,dy=.56+.206*Math.sin(j*4.77+seed);
+      const w=(.95-dy)*Math.min(h,1.52)*.69,dx=w*Math.cos(phi),dz=w*Math.sin(phi);
+      if(quality)B.rod(p(dx*.26,-.1,dz*.26),p(dx,h*dy,dz),.026,'#63513e',3,.009);
+      const v=h*dy,m=h*(.68+.13*Math.cos(seed+j)),shade=ink[(seed+j)%ink.length];
+      B.tree(10,x+dx,y+v-m*.74,z+dz,m,phi+1.72,shade,.86);
+      if(j%2===0&&quality>1)B.tree(10,x+dx,y+v-m*.68,z+dz,m,phi,shade,.86);
+    }
+    return;
+  }
   if(kind==='bush'||kind==='topiary'||kind==='hedge'||kind==='poplar'){
     const conical=kind==='poplar',tall=kind==='topiary'||conical,free=kind==='bush',h=o.height||(conical?height:tall?1.87:free?1.04:.75);
     const radius=o.radius||(conical?h*.184:tall?.48:free?.83:.857),round=tall||free;
@@ -1131,6 +1226,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind!=='car'&&drawMichurinaProp(B,f,o,quality))return;
   if(kind!=='car'&&drawStadiumProp(B,f,o,quality))return;
   if(kind!=='car'&&drawSchoolProp(B,f,o,quality))return;
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;

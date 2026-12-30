@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -803,4 +803,44 @@ test('У «Юности» ворота отделены от калитки, п�
     expect(w.ground(p.x,p.z)).toBeCloseTo(w.ground(goals[0].x,goals[0].z),3);
   }
   expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(441);
+});
+
+test('Петля двора на Мичурина, 7 и узкая тропа от пятиэтажки к частным домам', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const a=s=>[s.x,s.z],b=s=>[s.X,s.Z],node=p=>w.points.get(p.join(',')).map(s=>s.id);
+  const drive=road(201972128),east=road(201972140),south=road(201972156),back=road(1135453433);
+  const passage=road(823576265),lane=road(823576264);
+  expect(node(a(drive[0]))).toContain(154319945);
+  expect(b(drive.at(-1))).toEqual(a(passage[0]));
+  expect(a(back[0])).toEqual(a(passage[0]));
+  expect(node(b(passage.at(-1)))).toContain(60228843);
+  expect(b(back.at(-1))).toEqual(a(east[0]));
+  expect(b(east.at(-1))).toEqual(b(lane.at(-1)));
+  expect(b(east.at(-1))).toEqual(a(south[0]));
+  expect(node(a(lane[0]))).toContain(201776849);
+  expect(drive.map(a)).toContainEqual(b(south.at(-1)));
+  expect(south.reduce((sum,s)=>sum+s.d,0)).toBeCloseTo(42.07,1);
+  expect(road(1135453431).every(s=>s.level===4)).toBe(true);
+  for(const s of [...drive,...back,...passage,...east,...south,...lane]){
+    expect(s.level).toBe(2);
+    for(const dir of [1,-1]){
+      const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+      for(let j=1;j<=Math.ceil(4*s.d);j++){
+        const d=Math.min(s.d,j/4),goal=w.lanePoint(s,dir>0?d:s.d-d,dir);
+        if(!w.advance(p,goal.x-p.x,goal.z-p.z,0)||Math.hypot(p.x-goal.x,p.z-goal.z)>.035)
+          throw Error('Мотоцикл застрял у дома № 7, участок '+s.id);
+      }
+    }
+  }
+  const verge=road(-110);
+  expect(road(1549300479).map(a)).toContainEqual(a(verge[0]));
+  expect(node(b(verge.at(-1)))).toContain(201776849);
+  expect(verge.every(s=>s.level===5&&s.width<1)).toBe(true);
+  for(const s of verge)for(let t=0;t<s.d;t+=.1)
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыта тропа вдоль Мичурина');
+  const gates=w.placements.filter(o=>o.kind==='michurinaFence'&&o.mode==='gate');
+  expect(gates).toHaveLength(8);
+  for(const gate of gates)expect(w.contact(gate.x,gate.z,.16)?.kind).toBe('rail');
+  expect(w.survey.houses.filter(([id])=>id<=-268&&id>=-279)).toHaveLength(12);
 });

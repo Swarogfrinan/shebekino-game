@@ -9,7 +9,6 @@ function detailRabochiy({model,site}){
   model(201776886,{lane:'market',flatRoof:true,color:'#ede7df',floors:2,floorHeight:3.74});
   model(201483095,{lane:'north',flatRoof:true,color:'#dbd2be',floors:5,floorHeight:3.03});
   model(201776753,{lane:'south',flatRoof:true,color:'#e6e9e3',floors:5,floorHeight:2.9});
-  model(201776782,{lane:'east',flatRoof:true,color:'#ce9171',floors:5});
   model(-101,{lane:'grocer',flatRoof:true,color:'#dfdede',floors:1,floorHeight:3.37});
   model(-102,{lane:'school',flatRoof:true,color:'#e5d7bd',floors:3,floorHeight:3.29});
   // Service yard behind the emporium. Leave both gates and the neighbouring
@@ -236,11 +235,6 @@ function drawRabochiyFace(B,F,i,L,H,bottom,q,role){
       F.disk(left,5.85,1.975,.708,'#e8c777',.96,16);
       F.disk(left,5.85,1.993,.47,'#88a6ae',.95,16);
     }
-    return true;
-  }
-  if(role==='east'&&i===0){
-    for(let k=0;k<5;k++)plane(0,.26+k*3.07,.056,L,.047,'#a68473');
-    for(const x of [-L*.26,0,L*.26])plane(x,.46,.057,.058,H-.67,'#b38b78');
     return true;
   }
   if(role==='north'&&i===1){
