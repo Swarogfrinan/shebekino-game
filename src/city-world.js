@@ -116,6 +116,7 @@ function createStreetWorld(survey, detail) {
       s.interchange=(x+k*s.dx+2204)**2+(z+k*s.dz-3824)**2<154**2;
       // Several directed centrelines can share the same asphalt apron.
       if(detail.museum?.covers(s))s.apron=true;
+      if(s.id===154319938&&s.apron)s.width=7.3;
       segments.push(s);
       put(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),'roads',s,22);
       if(level<=3){

@@ -277,6 +277,10 @@ function createStreetPalette(T){
     ['ШИНОМОНТАЖ','#c3342e','#fffdee'],['Автокредит','#c64639','#fff9de'],['без переплат','#c64639','#ffeed0'],
     ['ПРОДАЁТСЯ','#ebe8db','#b42d2d'],
     ['МУЗЕЙ','#352e28','#e5ce91'],['Ленина  93','#305785','#faf4e5'],['Ленина  92','#305785','#faf4e5'],
+    ['ЗАКУСОЧНАЯ','#2a4779','white'],['ОКОЛИЦА','#f3efe0','#a32424'],['МАГАЗИН «ОКОЛИЦА»','#155492','#f3e5b7'],
+    ['П Р О Д У К Т Ы','#145591','#ffdf66'],['Кооперативная  10','#204887','white'],
+    ['Ленина  96','#315790','white'],['Ленина  94','#315790','white'],['Ленина  107','#315790','white'],
+    ['Ленина  109','#315790','white'],['Ленина  111','#315790','white'],['13А','#315790','white'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -604,6 +608,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.southeast&&drawLeninaSouthFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.southwest&&drawLeninaWestFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.museum&&drawMuseumFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.ring&&drawRingFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1037,6 +1042,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawSouthProp(B,f,o,quality))return;
   if(kind!=='car'&&drawWestProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMuseumProp(B,f,o,quality))return;
   if(kind!=='car'&&drawRingProp(B,f,o,quality))return;
@@ -1092,6 +1098,13 @@ function drawStreetProp(B,world,o,quality){
           f.post(s*.11+.086*Math.cos(t),H+.003,L-.52+.113*Math.sin(t),.077,.106,i%2?'#b26474':'#dfadae',.093);
         }
       }
+    }
+    if(shape==='classicRack'){
+      for(const d of [-1,1]){
+        for(const z of [-.65,.55])f.box(.547*d,h-.08,z,.059,.151,.069,trim);
+        f.box(d*.563,h+.053,-.069,.043,.039,1.52,trim);
+      }
+      for(let j=0;j<7;j++)f.box(0,h+.075,j*.24-.774,1.196,.037,.036,trim);
     }
     if(shape==='classic-open'){
       const u=W-.14,v=-L+.65;

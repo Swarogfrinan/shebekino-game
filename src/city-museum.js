@@ -161,7 +161,7 @@ function drawPairedPanels(B,F,i,L,H,bottom,q,m){
     const w=Math.min(L/n-.041,3.68);
     for(let k=0;k<5;k++){
       const y=.812+k*rise,choice=(j*31+k*11+i)%6;
-      if(balcony&&(west||k>0)){
+      if(balcony){
         box(u,y,.566,w,1.034,1.224,white,'balcony');
         const open=choice===1||choice===5;
         if(!open){
@@ -198,7 +198,14 @@ function drawBlock107(B,F,i,L,H,bottom,q,m){
   const {p,box,plane}=F,R=L/2,white='#e2dbcc',brown='#805d40';
   if(q)ringBrick(F,L,H-.2,m.color,.61);
   plane(0,bottom,.072,L,.741-bottom,'#a46349');
-  if(i===2||i===5)return true;
+  if(i===2){
+    plane(0,.761,.081,L,5.984,'#dfc384','ceramic');
+    plane(0,6.745,.081,L,H-6.92,'#ede2c7','ceramic');
+    for(const d of [-1,1])for(const x of [.18,.68])plane(d*(R-x),.769,.101,.27,H-.91,'#79523f');
+    plane(R-1.81,3.291,.159,1.517,.428,'white','Ленина  107',1);
+    return true;
+  }
+  if(i===5)return true;
   const n=Math.max(Math.round(L/3.32),2);
   if(i===3)for(const d of [-1,1])plane(d*L*.277,.73,.081,2.24,H-.83,'#b69a68','brick');
   for(let j=0;j<n;j++){

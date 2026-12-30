@@ -282,7 +282,7 @@ for e in street_items:
             continue
         # The side access behind the museum is unpainted in October 2013.
         # Keep the footway joint and the actual zebras on all three arms.
-        if e['id'] == 9266832109:
+        if e['id'] in (9266832109, 9266832118, 9266832125):
             continue
         # The paired crossing tags at Parkovaya are seven metres apart.
         # Keep the older paint position and both walk graph connections.
@@ -311,6 +311,10 @@ for e in street_items:
         marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
         continue
     if e['id'] in (1349805125, 1349805126, 1548824788, 929170950, 929170951):
+        continue
+    # The 2013 view across Lenina at No.96 shows grass and an undeveloped
+    # plot. Keep the pavement and the residential loop behind 109 and 111.
+    if e['id'] in (929165418, 929165419, 1548824791, 1548824792):
         continue
     # The parking loop in front of No.71 belongs to the later arts centre.
     # A building site was fenced off here in October 2013. No public road
@@ -420,6 +424,13 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 154319938:
+        # Past the merge the wider road meets the ends of the parking bays.
+        width = 9.4
+    if e['id'] == 201972170:
+        width = 4.26
+    if e['id'] == 1004345748:
+        width = 3.24
     if e['id'] == 1349805124:
         width = 3.2
     if e['id'] == 1548268756:
@@ -463,7 +474,17 @@ for e in street_items:
             flags |= 8
         if tags.get('highway') == 'steps':
             flags |= 16
-        if e['id'] == 272006852:
+        if e['id'] == 201972157:
+            # Both ends of the street have a dirt surface on the October
+            # panoramas. Split only at existing vertices, retaining all
+            # connecting nodes and the way ID for the street search.
+            ends = [0, e['nodes'].index(2119693995),
+                    e['nodes'].index(2119693964), len(e['nodes']) - 1]
+            assert len(pts) == len(e['nodes']) * 2
+            for i, (start, end) in enumerate(zip(ends, ends[1:])):
+                roads.append([e['id'], label(name), level if i == 1 else 3,
+                              width, flags, pts[start * 2:end * 2 + 2]])
+        elif e['id'] == 272006852:
             # From the east: a cul-de-sac, then the main street as far as
             # Vostochny. The remaining piece has no confirmed name.
             left, right = [2 * e['nodes'].index(node) for node in (2769362541, 5337576799)]
@@ -581,6 +602,10 @@ for e in [historical[60236649], school_wing, *read('buildings')]:
             # 150 m of Berezina St. Use individual rows from satellite outlines.
             courts.append(shape)
             add_area(shape, 'parking')
+            continue
+        if e['id'] == 929165420:
+            # Suppress the post-2013 roof in both building layers.
+            building_shapes.append(shape)
             continue
         if e['id'] == 1546758068:
             # Empty pine grove behind the bus shelter in October 2013.

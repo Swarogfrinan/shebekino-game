@@ -120,7 +120,16 @@ function detailMuseumExit({model,site,grades,stairs}){
     const u=-276.23-i*7.26+Math.sin(5.41*i)*1.84;
     put('fir',u,-3.69-i*.56-j*7.74-2.17*Math.sin(i),0,{height:11+j*2.4+3.55*Math.cos(i*1.25+j*1.69)});
   }
-  put('westSale',-341.1,18.46,Math.PI-.04);
+  poly('gravel',[-364.66,11.02],[-399.05,8.52],[-397.99,13.68],[-380.14,20.23],[-368.72,15.63]);
+  poly('gravel',[-377.11,14.18],[-364.42,26.67],[-371.51,30.54],[-383.33,16.06]);
+  fence('washRail',-363.38,22.58,-367.86,25.9,{fenceWidth:.13});
+  fence('washRail',-372.51,28.46,-377.39,31.2,{fenceWidth:.13});
+  put('westSale',-365.83,23.93,-2.505);
+  row('tree',-375.84,33.44,-367.89,45.28,5.77,{height:7.85,wild:true});
+  row('bush',-373.14,32.13,-362.25,45.88,1.44,{height:1.04});
+  for(const [u,v] of [[-367.89,25.91],[-372.51,28.45]])put('gateFoot',u,v,0,{step:.49,fenceWidth:.492});
+  put('pole',-362.54,12.88,Math.PI,{next:front.point(-347.91,13.69)});
+  put('poleStay',-362.54,12.88,.085,{out:-1});
   // Return the fencing around the access lane behind the cabin.
   fence('diamondWall',-343.25,18.7,-348.84,18.72,{fenceWidth:.126});
   fence('diamondWall',-348.84,18.72,-349.03,28.46,{fenceWidth:.126});
@@ -234,6 +243,18 @@ function drawLeninaWestFace(B,F,i,L,H,bottom,q,m){
       box(-R*.46,4.273,1.51,R+.55,.22,3.46,'#596063');
       box(R*.505,-.61,.987,R*.911,3.58,2.41,'#a5a098','ceramic');
       box(R*.505,2.91,1.18,R*.97,.16,2.829,steel);
+      const n=5,w=L/n;
+      for(let j=0;j<n;j++){
+        const u=(j+.5)*w-R;
+        box(u,-.41,3.126,w-.073,2.671,.151,'#aaa79f');
+        box(u,2.26,3.126,w-.073,.131,.205,'#86857d');
+        if(q)for(let k=-1;k<=1;k++){
+          const x=u+k*w*.314;
+          for(const d of [-1,1]){
+            B.tri(p(x-.46,1.21,3.221),p(x,1.21+d*.741,3.221),p(x+.46,1.21,3.221),'#86877d',d>0?.912:.765);
+          }
+        }
+      }
     }
     return true;
   }
@@ -245,6 +266,10 @@ function drawLeninaWestFace(B,F,i,L,H,bottom,q,m){
     if(street){
       plane(.28,1.128,.074,2.03,1.71,'white','window1');
       if(q)for(let k=0;k<11;k++)box(-.68+k*.189,1.127,.141,.029,1.71,.037,'#43716c');
+    }else if(i===0)for(const d of [-1,1]){
+      const u=d*L*.231;
+      plane(u,1.111,.083,1.556,1.653,'white','window2');
+      if(q)for(let k=-4;k<=4;k++)box(u+k*.176,1.116,.143,.031,1.643,.039,teal);
     }else if(i===2)plane(0,.21,.066,1.24,2.31,teal,'balcony');
     return true;
   }
@@ -292,6 +317,11 @@ function drawWestProp(B,F,o,q){
     plane(-2.51,.249,.06,6.239,1.52,'white','ШИНОМОНТАЖ',1);
     plane(3.12,.765,.06,4.929,1.007,'white','Автокредит',1);
     plane(3.12,.231,.06,4.929,.551,'white','без переплат',1);
+    return true;
+  }
+  if(kind==='gateFoot'){
+    box(0,-.243,0,.49,.729,.492,'#ada79d');
+    box(0,.455,0,.133,1.655,.154,blue);
     return true;
   }
   if(kind==='westSale'){
