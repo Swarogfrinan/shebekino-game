@@ -119,7 +119,7 @@ function makeStreetScene(world,detail,hooks){
       if(mark.kind!=='crossing'||!quality)continue;
       const {z,s}=mark.road;
       if(s.id===147248697&&mark.road.x< -330)continue;
-      const fluorescent=s.id===60228869&&mark.road.x>-540||s.id===154319938||s.id===201483133&&(z>650&&z<1655||z>2214&&z<2406||z>2570&&z<2601);
+      const fluorescent=s.id===60228845&&z>1700||s.id===60228869&&mark.road.x>-540||s.id===154319938||s.id===201483133&&(z>650&&z<1655||z>2214&&z<2406||z>2570&&z<2601);
       for(const post of mark.posts)drawStreetProp(batch,world,{kind:'cross',...post,fluorescent},quality);
     }
     for(const s of cell.roads){

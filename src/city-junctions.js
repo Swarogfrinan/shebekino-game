@@ -59,7 +59,8 @@ function traceStreetCorners(points,at,lay,inPolygon){
       const central=Math.abs(x)<1200&&z<3000;
       const major=Math.min(l.s.level,r.s.level)===0;
       const o={x,z,u,v,radius,start,end,arc,p,major,
-        paved:major||central,painted:central&&z>-850,arms:[l.s.id,r.s.id]};
+        paved:(major||central)&&l.s.id!==201776849&&r.s.id!==201776849,
+        painted:central&&z>-850,arms:[l.s.id,r.s.id]};
       lay(x,z,x,z,'corners',o,21);
       all.push(o);
     }

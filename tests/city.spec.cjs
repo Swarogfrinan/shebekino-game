@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -840,7 +840,48 @@ test('Петля двора на Мичурина, 7 и узкая тропа о
   for(const s of verge)for(let t=0;t<s.d;t+=.1)
     if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыта тропа вдоль Мичурина');
   const gates=w.placements.filter(o=>o.kind==='michurinaFence'&&o.mode==='gate');
-  expect(gates).toHaveLength(8);
+  expect(gates.filter(o=>!o.plate)).toHaveLength(8);
   for(const gate of gates)expect(w.contact(gate.x,gate.z,.16)?.kind).toBe('rail');
   expect(w.survey.houses.filter(([id])=>id<=-268&&id>=-279)).toHaveLength(12);
+});
+test('Поворот на Володарского, знаки у садика и отдельные входы с Мичурина', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const named=w.byName.get('улица Володарского'),inner=road(823576264)[0];
+  const distance=list=>list.reduce((d,s)=>d+s.d,0);
+  expect(named.map(s=>s.id)).toEqual([201776849,201776849,823576264]);
+  expect(distance(named.slice(0,2))).toBeCloseTo(85.53,1);
+  expect(inner.d).toBeCloseTo(172.07,1);
+  expect(a(named[0])).toEqual(a(inner));
+  expect(road(201776849).find(s=>!s.name&&s.X===inner.x&&s.Z===inner.z)).toBeDefined();
+  const along=road(60228845),k=along.findIndex(s=>s.x===named[1].X&&s.z===named[1].Z);
+  expect(k).toBeGreaterThan(0);
+  expect(along[k].d).toBeCloseTo(5.8,1);
+  const traffic=b(along[k]),cross=road(-111);
+  expect(b(cross[0])).toEqual(traffic);
+  const mark=w.at(...traffic).marks.find(o=>o.kind==='crossing'&&o.x===traffic[0]&&o.z===traffic[1]);
+  expect(mark.posts).toHaveLength(2);
+  for(const post of mark.posts){
+    const road=w.nearest(post.x,post.z,undefined,s=>s.level<=3);
+    expect(road.dist).toBeGreaterThan(road.s.width/2+.24);
+  }
+  const sidewalk=road(1549030975).map(a),front=road(-112),back=road(-113);
+  for(const p of [b(cross.at(-1)),a(front[0]),b(front.at(-1))])expect(sidewalk).toContainEqual(p);
+  expect(front.map(a)).toEqual(expect.arrayContaining([a(back[0]),b(back.at(-1))]));
+  for(const s of [...front,...back,...cross])for(let t=0;t<s.d;t+=.1){
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.358))throw Error('Закрыта калитка или дорожка к детсаду');
+  }
+  for(const id of [-289,-290]){
+    const p=w.survey.houses.find(h=>h[0]===id)[5],x=(p[0]+p[4])/2,z=(p[1]+p[5])/2;
+    expect(w.contact(x,z,.32)).toBeFalsy();
+    const i=id===-289?6:2,j=(i+2)%8;
+    expect(w.contact((p[i]+p[j])/2,(p[i+1]+p[j+1])/2,.32)).toBeFalsy();
+  }
+  const gates=w.placements.filter(o=>o.kind==='michurinaFence'&&o.plate);
+  expect(gates.map(g=>g.plate)).toEqual(['39','41']);
+  for(const gate of gates){
+    const loc=w.nearest(gate.x,gate.z,undefined,s=>s.id===60228845);
+    expect(w.numberAt(loc.x,loc.z,gate.a+Math.PI,loc.s)).toBe(gate.plate);
+  }
+  expect(w.placements.filter(o=>o.kind==='car'&&o.shape==='wagon'&&o.roofRails)).toHaveLength(1);
 });

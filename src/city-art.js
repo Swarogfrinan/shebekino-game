@@ -343,6 +343,7 @@ function createStreetPalette(T){
     ['С К    Ю Н О С Т Ь','#426688','white'],['СЕКТОР','#e8e4d7','#34557a'],
     ['ЖЕЛЕЗНОДОРОЖНАЯ  5А','#275481','white'],['МИЧУРИНА  5','#346693','white'],
     ['МИЧУРИНА  7','#316c97','white'],['РАБОЧАЯ  2','#2e5990','white'],['РАБОЧАЯ  4','#2e5990','white'],
+    ['39','#905a38','#ece3ca'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -425,6 +426,25 @@ function createStreetPalette(T){
         }
       }
     }
+  },...reserve(192,64));
+  paint('volodarskogo',224,64,()=>{
+    rect(0,0,224,64,'#dfddd3');
+    rect(4,4,216,56,'#504c43');rect(6,6,212,52,'#e1dfd7');
+    text('улица',112,17,19,'#443e36',93);
+    text('ВОЛОДАРСКОГО',112,41,26,'#342f28',201);
+  },...reserve(224,64));
+  paint('gardenWire',128,64,()=>{
+    g.strokeStyle='#e7e7dc';g.lineWidth=.85;
+    for(let i=-13;i<25;i++)for(const d of [-1,1]){
+      g.beginPath();g.moveTo(i*5.7,64);g.lineTo(i*5.7+48*d,0);g.stroke();
+    }
+  },...reserve(128,64));
+  paint('gardenScallops',192,64,()=>{
+    for(let i=0;i<21;i++){
+      const x=6+i*9,h=4+12*Math.abs(Math.cos(i*.157));
+      rect(x,h,4.7,60-h,'#e2dfd0');rect(x+3.86,h,.84,60-h,'#a8b0ad');
+    }
+    rect(0,28,192,3.8,'#498e9f');rect(0,52,192,3.7,'#437e8e');
   },...reserve(192,64));
   function sign(s,bg,fg){
     if(slots.has(s))return;
@@ -727,12 +747,17 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       drawOpenFrame71(batch,F,i,L,height,bottom,quality);
       continue;
     }
+    if(model.veranda){
+      drawOrchardVeranda(batch,F,i,L,height,quality,model);
+      continue;
+    }
     if(model.openSides){
       drawOpenStreetBay(batch,F,i,L,height,bottom,quality,model);
       continue;
     }
     plane(0,bottom,0,L,height+.085-bottom,wallColor,'',s);
     if(!h.passage)plane(0,bottom,.018,L,.46-bottom,low?'#655b50':'#80473d','',s*.84);
+    let gablePeak=0;
     if(!flat&&!model.pizza&&(quality||area>=90)){
       // Split a gable at the ridge itself. A regular sample can be a
       // fraction of a metre short of the peak, leaving a gap in the wall.
@@ -743,6 +768,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       };
       const a0=gable?end(-R):0,a1=gable?end(R):0;
       const seam=a0*a1<0?-R+L*a0/(a0-a1):null;
+      gablePeak=seam??0;
       const bar=quality&&seam!=null&&model.michurina==='garden'&&i===model.front;
       for(let j=0;j<(seam==null?n:2);j++){
         const ua=seam==null?-R+L*j/n:j?seam:-R,ub=seam==null?-R+L*(j+1)/n:j?R:seam;
@@ -765,6 +791,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.orchard&&drawOrchardWall(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
     if(model.michurina&&drawMichurinaWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.sport&&drawStadiumWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.schoolSite&&drawSchoolWall(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1226,6 +1253,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind!=='car'&&drawOrchardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMichurinaProp(B,f,o,quality))return;
   if(kind!=='car'&&drawStadiumProp(B,f,o,quality))return;
   if(kind!=='car'&&drawSchoolProp(B,f,o,quality))return;
@@ -1301,6 +1329,13 @@ function drawStreetProp(B,world,o,quality){
           const t=i*Math.PI*.4;
           f.post(s*.11+.086*Math.cos(t),H+.003,L-.52+.113*Math.sin(t),.077,.106,i%2?'#b26474':'#dfadae',.093);
         }
+      }
+    }
+    if(o.roofRails){
+      for(const d of [-1,1]){
+        const x=d*(W-.27),l=roofFront-.14,r=roofRear+.14;
+        B.rod(p(x,h+.056,l),p(x,h+.056,r),.028,trim);
+        for(const z of [l,r])B.rod(p(x,h+.056,z),p(x,h-.046,z+(l===z?.126:-.126)),.035,trim);
       }
     }
     if(shape==='classicRack'){

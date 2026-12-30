@@ -271,6 +271,10 @@ bhz_paint, bhz_end = at_entrance(bhz_axis), at_entrance(bhz_walk)
 # Names missing on the ways but present at the frontages (GAR or address
 # tags). Only match the named reach, not every continuation of an OSM way.
 road_labels = {
+    # A sign on Michurina and the address point inside the block agree
+    # on the approach and the inner leg. Do not extend the name to the
+    # courtyard bypass. This piece was the first part of 201972156 in 2013.
+    823576264: 'улица Володарского',
     1549030969: shevchenko['tags']['name'],
     555025373: 'улица Маршала Жукова', 272006865: 'Ржевский переулок',
     272006882: 'Зелёная улица', 552895472: 'Восточный переулок'
@@ -503,6 +507,30 @@ assert old_court['nodes'][-3] == by_way[823576265]['nodes'][0] == by_way[1135453
 assert by_way[201972140]['nodes'][-1] == by_way[201972156]['nodes'][0] == by_way[823576264]['nodes'][-1]
 court_2013 = points(old_court)
 
+# The entrance to Kindergarten No.2 is south of the junction. The zebra
+# connects to the sidewalk by the gate. The walkway to the east of the
+# stadium still joins at the T. There is no drive through the playground.
+nursery = next(e for e in read('nursery') if e['id'] == 201483139)
+assert nursery['tags']['barrier'] == 'fence'
+add_area(Polygon(points(nursery)), 'green')
+assert by_way[60228845]['nodes'][-9:-7] == [2117905325, 2114787500]
+garden_cross = field_link(60228845, -9, 447.83, 132.22)
+marks.append(['crossing', *garden_cross, ''])
+garden_corner = park_field(443.59, 128.72)
+garden_walk = park_field(447.55, 128.52)
+garden_gate = park_field(450.81, 128.13)
+garden_end = park_field(532.15, 123.11)
+garden_bend = park_field(456.98, 107.48)
+garden_side = park_field(518.37, 101.73)
+rail_reach(-111, 4, 1.53, [park_field(447.96, 134.31), garden_cross, garden_walk])
+rail_reach(-112, 4, 1.17, [garden_gate, park_field(453.00, 123.27), garden_bend,
+                           park_field(484.36, 104.49), garden_side,
+                           park_field(527.58, 110.02), garden_end])
+# The loop behind the building is approximate. Both branches at the ends
+# of the H are open. Keep the two enclosed verandas on the west side.
+rail_reach(-113, 4, 1.38, [garden_bend, park_field(456.91, 73.24), park_field(460.32, 52.43),
+                           park_field(503.16, 48.47), park_field(512.81, 54.83), garden_side])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -676,6 +704,15 @@ for e in street_items:
     if e['id'] == 201972156:
         assert e['nodes'][-1] == 2119694219
         guide[-1] = court_2013[0]
+    if e['id'] == 1548268784:
+        assert e['nodes'][1] == 14089242232
+        guide[1] = garden_corner
+    if e['id'] == 1549030975:
+        assert e['nodes'][-3:] == [14089242232, 14089242233, 14089242234]
+        # At both gates the walkway runs in between the kerb and the
+        # wire fence. The mapped chord cut through both in its middle.
+        guide[-3:] = [garden_corner, garden_walk, garden_gate, park_field(488.21, 125.86),
+                      park_field(517.04, 124.01), garden_end, guide[-1]]
     if e['id'] == 1548047979:
         # Keep the inside edge of each walk clear of the grandstand legs.
         guide[7:10] = [park_field(276.19, 26.55), park_field(332.79, 21.75),
@@ -818,6 +855,12 @@ for e in street_items:
             for i, (start, end) in enumerate(zip(ends, ends[1:])):
                 roads.append([e['id'], label(name), level if i == 1 else 3,
                               width, flags, pts[start * 2:end * 2 + 2]])
+        elif e['id'] == 201776849:
+            assert by_way[823576264]['nodes'] == autumn[201972156]['nodes'][:2]
+            pivot = 2 * e['nodes'].index(2119694214)
+            assert tuple(pts[pivot:pivot+2]) == tuple(points(by_way[823576264])[0])
+            roads.append([e['id'], label(name), level, width, flags, pts[:pivot+2]])
+            roads.append([e['id'], label(road_labels[823576264]), level, width, flags, pts[pivot:]])
         elif e['id'] == 272006852:
             # From the east: a cul-de-sac, then the main street as far as
             # Vostochny. The remaining piece has no confirmed name.
@@ -1008,6 +1051,10 @@ for e in [historical[60236649], school_wing, dorm, *buildings]:
         if e['id'] == 60236648:
             # Community centre on the corner, postal address per Bel.CultReg.
             street = 'Московская улица'
+        if e['id'] == 1349553053:
+            # Regional directory. The perimeter, not the building way,
+            # carries the name of the kindergarten in the map source.
+            street, n = 'улица Мичурина', '2А'
         if e['id'] == 160393854:
             # Parish directory and BelPressa's September 2014 city guide.
             street, n = 'улица Ленина', '60а'
@@ -1108,7 +1155,14 @@ fronts = [
     (-276, -612.95, 1705.80, 1, 'house'),
     (-277, -616.85, 1714.65, 1, 'shed'),
     (-278, -617.70, 1723.53, 1, 'house'),
-    (-279, -614.20, 1733.85, 1, 'shed')
+    (-279, -614.20, 1733.85, 1, 'shed'),
+    (-281, -617.90, 1761.86, 1, 'house'),
+    (-283, -620.0, 1778.25, 1, 'house'),
+    (-285, -626.76, 1796.91, 1, 'house'),
+    (-287, -625.16, 1815.38, 1, 'house'),
+    (-288, -650.48, 1777.68, 2, 'house'),
+    (-289, -591.2, 1774.9, 1, 'shed'),
+    (-290, -592.83, 1791.91, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -1204,7 +1258,36 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                         b = a + .421 * (p[2] - p[1])
                         wing = Polygon([a + .54 * depth, a, b, b + .54 * depth])
                         record_block(-280, '', '', 1, 'shed', wing)
-                    if key == -245:
+                    if key in (-281, -283, -285):
+                        # Separate the cottage roofs from the gate, lean-to
+                        # and garage along the neighbouring wall. All three
+                        # divisions are estimates. Keep the measured frontage.
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        if key == -281:
+                            assert len(p) == 10
+                            split_wall = p[7] + .674 * (p[6] - p[7])
+                            far = p[0] + .427 * (p[1] - p[0])
+                            g = Polygon([split_wall, p[7], p[8], p[9], p[0], far])
+                            outbuilding = Polygon([p[4], p[5], p[6], split_wall, far, p[1], p[2], p[3]])
+                        elif key == -283:
+                            a, b, c, d = p
+                            lo, hi = a + .697 * (d-a), b + .697 * (c-b)
+                            g = Polygon([lo, a, b, hi])
+                            outbuilding = Polygon([d, lo, hi, c])
+                        else:
+                            assert len(p) == 8
+                            end = p[1] + .53 * (p[0] - p[1])
+                            back = p[1] + .46 * (p[2] - p[1])
+                            wall = p[6] + .164 * (p[7] - p[6])
+                            g = Polygon([end, p[1], back, wall])
+                            # The trellis approaching the gate is open. The
+                            # garage itself begins several metres behind it.
+                            outbuilding = Polygon([p[0]+.59*(p[7]-p[0]), end+.59*(wall-end), wall, p[7]])
+                            record_block(-291, '', '', 1, 'shed', Polygon([wall, back, *p[2:7]]))
+                        record_block(key-1, '', '', 1, 'shed', outbuilding)
+                    if key in (-281, -283):
+                        record_block(key, 'улица Мичурина', str(39 if key == -281 else 41), count, typ, g)
+                    elif key == -245:
                         record_block(key, 'Железнодорожная улица', '18', count, typ, g)
                     else:
                         record_block(key, '', '', count, typ, g)

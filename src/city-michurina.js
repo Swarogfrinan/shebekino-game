@@ -91,13 +91,7 @@ function detailMichurina({model,site,stairs}){
     [439.12,160.85,443.07,160.89]];
   for(const path of drives)driveway(...path);
   put('yardCover',302.37,150.97,.115);
-  const garden=(l,b,r,f,mode,c,h,extra={})=>{
-    const opts={mode,color:c,h,fenceWidth:.085,...extra};
-    if(mode==='gate'||mode==='sign'){
-      const step=Math.hypot(r-l,f-b);
-      put('michurinaFence',(l+r)/2,(b+f)/2,Math.atan2(f-b,l-r),{...opts,step});
-    }else fence('michurinaFence',r,f,l,b,opts);
-  };
+  const garden=michurinaBoundary(street);
   const blue='#648589',tin='#afaea6',iron='#317f70',teal='#1e725a',leaf='#557946',white='#e1ddd2';
   // A common corner at 269.8 marks the end of the asphalt sidewalk.
   garden(271.58,159.42,282.68,157.78,'slats',blue,.908,{brick:true});
@@ -141,7 +135,8 @@ function detailMichurina({model,site,stairs}){
   }
   // Utility wires follow the unpaved side of the road. The fruit trees
   // sit between wires and gardens and alternate with breaks for driveways.
-  poles([[272.33,154.31],[313.37,148.22],[356.84,142.36],[394.24,138.03],[434.77,137.56]]);
+  poles([[272.33,154.31],[313.37,148.22],[356.84,142.36],[394.24,138.03],[434.77,137.56],
+    [465.67,135.92],[492.28,134.11],[519.89,132.16]]);
   for(const [u,v,h] of [[272.82,158.58,8.9],[304.15,156.62,4.12],[349,151.12,4.18],
     [365.24,143.23,4.64],[372.14,142.63,3.54],[382.84,141.55,3.53],[388.68,140.58,3.02],
     [401.13,139.61,2.83],[405.01,139.28,3.74],[409.91,138.98,3.87],
@@ -454,6 +449,16 @@ function drawMichurinaHouse(B,F,i,L,H,bottom,q,m){
 }
 
 
+function michurinaBoundary({put,fence}){
+  return (l,b,r,f,mode,color,h,extra={})=>{
+    const opts={mode,color,h,fenceWidth:.085,...extra};
+    if(mode==='gate'||mode==='sign'){
+      const step=Math.hypot(r-l,f-b);
+      put('michurinaFence',(l+r)/2,(b+f)/2,Math.atan2(f-b,l-r),{...opts,step});
+    }else fence('michurinaFence',r,f,l,b,opts);
+  };
+}
+
 function drawMichurinaProp(B,F,o,q){
   const {p,box,plane,post}=F;
   if(o.kind==='yardCover'){
@@ -519,6 +524,14 @@ function drawMichurinaProp(B,F,o,q){
     }
     box(0,.027,.077,.062,h-.026,.127,c);
     box(w*.292,.068,.084,.057,h-.061,.084,c);
+    if(o.plate){
+      for(const x of [-w*.5,w*.292,w*.5]){
+        box(x,-.084,.126,.112,h+.193,.125,c);
+        post(x,h+.106,.11,.136,.099,c,.014,4);
+      }
+      plane(w*.402,1.505,.137,.267,.273,'white',o.plate,1.11);
+      if(!o.mail)box(w*.396,1.203,.134,.267,.03,.067,'#272e37');
+    }
     if(o.mail){
       box(w*.382,1.008,.141,.32,.412,.153,o.mail);
       plane(w*.382,1.344,.223,.219,.034,'#483f33');

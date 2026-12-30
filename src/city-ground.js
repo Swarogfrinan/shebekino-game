@@ -142,7 +142,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
       if(s.id===160393867){patch(s,.29,'#948671');continue}
       // Open verge to the houses, flush pavers on the parking side.
-      if(s.id===60228845&&s.atStart>=316&&s.atStart<495){
+      if(s.id===60228845&&s.atStart>=316&&s.atStart<607.7){
         patch(s,.23,'#8a806e');continue;
       }
       if(s.id===201394133){patch(s,.291,'#8e8879');continue}
@@ -458,7 +458,7 @@ function drawStreetKerbs(batch,world,cell,quality){
       const m=(k+.5)*unit,cx=s.x+s.dx*m,cz=s.z+s.dz*m;
       if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12)continue;
       for(const side of [-1,1]){
-        if(s.id===60228845&&side<0&&s.atStart+m>335&&s.atStart+m<518)continue;
+        if(s.id===60228845&&side<0&&s.atStart+m>335&&s.atStart+m<607.7)continue;
         if(s.id===201483134&&(s.atStart+m>286||side>0&&s.atStart+m>55))continue;
         if(s.id===60228865&&Math.abs(s.atStart+m-40.72)<8.7||
           s.id===147248697&&s.atStart+m>54||s.id===44948985&&s.x>-421&&s.x< -230)continue;

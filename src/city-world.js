@@ -320,13 +320,17 @@ function createStreetWorld(survey, detail) {
       mark.left=edge(-1);mark.right=edge(1);
       mark.posts=[-1,1].map(side=>{
         // A flared exit can be wider at the sign than at the stripes.
-        const position=d=>[X+side*(s.dz*d+s.dx*2.52),Z+side*(-s.dx*d+s.dz*2.52)];
+        // The southern crossing on Michurina is just downstream of
+        // the side road. The west post is before the turn on the verge.
+        const nursery=s.id===60228845&&Z>1700;
+        const shift=nursery&&side<0?-12.47:side*2.52;
+        const position=d=>[X+side*s.dz*d+s.dx*shift,Z-side*s.dx*d+s.dz*shift];
         const apron=detail.museum,kerb=side<0?mark.left:mark.right;
         let d=kerb;
         if(apron&&Math.hypot(X-apron.island[0],Z-apron.island[1])<80){
           while(d<kerb+6&&inPolygon(...position(d),apron.outline))d+=.05;
         }
-        const [x,z]=position(d+.86);
+        const [x,z]=position(d+(nursery&&side>0?1.87:.86));
         return {x,z,a:Math.atan2(s.dx*side,s.dz*side)};
       });
       put(X,Z,X,Z,'paint',mark,16);
@@ -344,6 +348,13 @@ function createStreetWorld(survey, detail) {
       for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]])
         p.push(x+dz*u*step/2+dx*v*fenceWidth/2,z-dx*u*step/2+dz*v*fenceWidth/2);
       solid(p,'rail');
+      if(o.address){
+        // The number painted on a gate can be closer to a neighbouring
+        // cottage than to its own facade. Count it as a street frontage.
+        const h=addresses.find(h=>h.id===o.address);
+        if(h)put(x,z,x,z,'fronts',{key:h.key,number:h.number,
+          x:x-dz*step/2,z:z+dx*step/2,dx:dz,dz:-dx,len:step,maxGap:10.4},14);
+      }
     }
     if(o.kind==='car'){
       const {x,z,a,w=1.74,l=4.36}=o,dx=Math.sin(a),dz=Math.cos(a),p=[];
