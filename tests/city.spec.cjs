@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -924,5 +924,47 @@ test('Оба выезда на Фрунзе, узкая полоса у торц
   }
   for(const id of [-114,-115,-116])for(const s of road(id))for(let t=0;t<s.d;t+=.1){
     if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыта тропа у лавки '+id+' / '+t);
+  }
+});
+
+test('Фрунзе у бани и пиццерии сохраняет обе петли и единственный въезд в старые сады', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=nodes(road(60228869)),east=road(154319945),west=road(160393868),rear=road(201483107);
+  expect(main).toContainEqual(a(east[0]));
+  expect(main).toContainEqual(a(west[0]));
+  expect(a(east[0])).not.toEqual(a(west[0]));
+  expect(a(rear[0])).toEqual(a(west[5]));
+  expect(b(rear.at(-1))).toEqual(a(east[5]));
+  expect(rear.reduce((d,s)=>d+s.d,0)).toBeCloseTo(63.01,2);
+  expect(w.survey.houses.some(h=>h[0]===154319943)).toBe(true);
+  expect(w.survey.houses.some(h=>h[0]===1239282315)).toBe(false);
+
+  const first=road(201972142),second=road(201972159).slice(-2);
+  expect(a(first[0])).toEqual(a(second[0]));
+  expect(main).toContainEqual(b(first.at(-1)));
+  expect(main).toContainEqual(b(second.at(-1)));
+  expect(b(first.at(-1))).not.toEqual(b(second.at(-1)));
+  const dirt=road(-119),spur=road(-120);
+  expect(nodes(dirt).filter(p=>main.some(q=>p[0]===q[0]&&p[1]===q[1]))).toEqual([a(dirt[0])]);
+  expect(nodes(dirt)).toContainEqual(a(spur[0]));
+  expect(dirt.every(s=>s.level===3&&s.width<3)).toBe(true);
+  for(const s of [...dirt,...spur,...first,...second,...rear,...road(-121)])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const t=Math.min(i*.1,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)
+        throw Error('Закрыт узкий проезд у бани или кафе '+s.id+' / '+dir+' / '+t);
+    }
+  }
+  const landing=w.placements.find(o=>o.kind==='frSpaWalls'),end=b(road(-117).at(-1));
+  expect(Math.hypot(landing.x-end[0],landing.z-end[1])).toBeLessThan(.24);
+  const rise=t=>w.travelHeight({},landing.x+t*Math.sin(landing.a),landing.z+t*Math.cos(landing.a));
+  expect(rise(1.1)-rise(-.08)).toBeCloseTo(.302,2);
+  expect(rise(5.3)-rise(-.08)).toBeCloseTo(1.51,2);
+  expect(w.placements.filter(o=>o.kind==='car'&&o.taxi)).toHaveLength(2);
+  for(const id of [-117,-118,-122,-123,-124,-125])for(const s of road(id))for(let t=0;t<s.d;t+=.1){
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыт подход на Фрунзе '+id+' / '+t);
   }
 });

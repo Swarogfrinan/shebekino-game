@@ -149,6 +149,9 @@ def add_area(poly, kind):
 land = read('land')
 parks = read('parks')
 for e in land + parks:
+    # Islands in the post-2019 parking aisles and in the courtyard cutout.
+    if e['id'] in (1548824814, 1549283414, 1549283415):
+        continue
     tags = e['tags']
     if e['type'] == 'node' or 'historic' in tags:
         continue
@@ -552,6 +555,64 @@ yard_corner = field_link(154319942, -2, 633.68, 127.51)
 rail_reach(-116, 5, 1.21, [yard_path, park_field(592.15, 137.77), park_field(604.24, 134.88),
                            park_field(619.28, 132.25), yard_corner])
 
+# At the two arms of Rabochaya, the later shop and its parking aisles
+# replaced the former municipal baths. Both old node IDs survive on the
+# residential streets, including the eastern end of the rear connection.
+bath_quarter = {e['id']: e for e in read('bathhouse') if e['type'] == 'way'}
+assert bath_quarter[201483107]['nodes'] == autumn[201483107]['nodes'] == [2114787394, 2114787400]
+assert 201483107 not in by_way
+bath_west = vertex(160393868, 2114787394)
+bath_east = vertex(154319945, 2114787400)
+
+
+def bath_plot(u, v):
+    c, s = math.cos(-2.930257572553484), math.sin(-2.930257572553484)
+    return (round(-581.95 + c*u + s*v, 2), round(1964.31 - s*u + c*v, 2))
+
+
+def bath_link(key, index, u, v):
+    x, z = bath_plot(u, v)
+    c, s = math.cos(1.005), math.sin(1.005)
+    return rail_joint(key, index, (x+421.53)*c - (z-1867.77)*s, (x+421.53)*s + (z-1867.77)*c)
+
+
+def rear_joint(u):
+    fraction = (u-164.55) / (227.46-164.55)
+    return tuple(round(a+(b-a)*fraction, 2) for a,b in zip(bath_east,bath_west))
+
+
+rear_west, rear_east = rear_joint(214.72), rear_joint(170.91)
+rail_reach(201483107, 2, 3.78, [bath_west, rear_west, rear_east, bath_east])
+# At the front a walkway to the steps continues the zebra crossing.
+# The lateral path meets the same walkway at its first landing.
+spa_lawn = bath_plot(190.17, 7.24)
+rail_reach(-117, 4, 3.01, [vertex(929170938, 2752696845), spa_lawn, bath_plot(190.49, 12.01)])
+rail_reach(-118, 5, 1.01, [vertex(154319945, 14087190930), bath_plot(183.08, 6.37), spa_lawn])
+# The visible ruts at the cottages stop behind a continuous kerb until
+# the broken surface beside the parking apron. Do not add a second mouth.
+assert Point(points(by_way[60228869])[10]).distance(Point(bath_plot(101.24, -7.45))) < .03
+ruts = [points(by_way[60228869])[10], bath_plot(101.75, -16.78), bath_plot(101.68, -25.19),
+        bath_plot(99.06, -30.62), bath_plot(73.66, -33.24), bath_plot(54.75, -32.85),
+        bath_plot(46.43, -30.91), bath_plot(40.53, -25.03), bath_plot(39.16, -14.83),
+        bath_plot(36.17, -11.54), bath_plot(27.27, -10.14), bath_plot(15.33, -8.97)]
+rail_reach(-119, 3, 2.71, ruts)
+rail_reach(-120, 3, 2.83, [ruts[5], bath_plot(55.94, -21.54), bath_plot(60.54, -15.36),
+                           bath_plot(69.23, -13.69)])
+# The public forecourt has two separate entrances, on either side of
+# the pizzeria. Keep their original downstream connections intact.
+annex_gate = bath_link(201972142, 3, 143.73, -23.64)
+rail_reach(-121, 2, 4.12, [annex_gate, bath_plot(122.46, -23.04), bath_plot(113.32, -22.91)])
+annex_walk = bath_link(201972142, 2, 143.93, -33.09)
+rail_reach(-122, 4, 1.68, [annex_walk, bath_plot(126.47, -32.93), bath_plot(125.68, -36.48)])
+pizza_walk = bath_link(929170941, -2, 162.37, -32.64)
+rail_reach(-123, 4, 2.26, [pizza_walk, bath_plot(162.11, -38.69)])
+# The walk with the fork at No.3 crosses the lower end of Rabochaya
+# only on foot. It goes to the six stairwells at the rear of the house.
+apron = bath_link(270221545, -15, 156.49, -2.72)
+along = bath_link(154319942, 0, 156.92, 24.44)
+rail_reach(-124, 4, 1.32, [apron, bath_plot(156.71, 6.14), bath_plot(156.89, 20.11), along])
+rail_reach(-125, 5, 1.04, [bath_plot(156.71, 6.14), vertex(154319945, 14087190930)])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -594,6 +655,10 @@ for e in street_items:
             marks.append([kind, *(round(c, 2) for c in centre.coords[0]), name])
             continue
         marks.append([kind, *street_point(e['id'], xy(e['lon'], e['lat'])), name])
+        continue
+    # No shop or parking court stood on the bathhouse lawn in 2013.
+    if e['id'] in (1548793276, 1548793277, 1548793278, 1548793279, 1548793280,
+                   1548793281, 1548793282, 1549283421):
         continue
     if e['id'] in (1349805125, 1349805126, 1548824788, 929170950, 929170951):
         continue
@@ -725,6 +790,13 @@ for e in street_items:
     if e['id'] == 201972156:
         assert e['nodes'][-1] == 2119694219
         guide[-1] = court_2013[0]
+    if e['id'] == 1548793283:
+        # Keep the approach from the supermarket, across the old rear drive.
+        assert e['nodes'][5:8] == [14087190943, 14087190944, 14091483975]
+        guide = [rear_west, *guide[6:]]
+    if e['id'] == 1549283416:
+        assert e['nodes'][2:4] == [14091483971, 14091483972]
+        guide = [rear_east, *guide[3:]]
     if e['id'] == 1548268784:
         assert e['nodes'][1] == 14089242232
         guide[1] = garden_corner
@@ -775,6 +847,10 @@ for e in street_items:
         width = 4.49  # Narrow access to the west beside the workshops.
     if e['id'] == 201483118:
         width = 4.12
+    if e['id'] == 201972142:
+        width = 3.31
+    if e['id'] == 201972159:
+        width = 4.93
     if e['id'] == 1549030973:
         width = 3.97
     if e['id'] == 201483110:
@@ -1026,7 +1102,15 @@ offset4 = np.mean([centre(new_blocks[k]) - centre(old_blocks[k]) for k in neighb
 dorm = dict(old_blocks[201394094], tags={
     'building': 'apartments', 'building:levels': '2', 'addr:street': 'Кооперативная улица',
     'addr:housenumber': '4'})
-for e in [historical[60236649], school_wing, dorm, *buildings]:
+# 154319943 carried a name but no building tag on 1 November. Transfer
+# the old footprint using the mean shift of its two surviving neighbours
+# on the same side of the road. The front entrance looks across the zebra.
+spa = dict(bath_quarter[154319943], tags={'building': 'public', 'building:levels': '2'})
+spa_neighbours = [154319941, 201483097]
+current_spa = {e['id']: e for e in buildings if e['id'] in spa_neighbours}
+spa_offset = np.mean([centre(current_spa[k])-centre(bath_quarter[k]) for k in spa_neighbours], axis=0)
+assert np.linalg.norm(spa_offset) < 3.0
+for e in [historical[60236649], school_wing, dorm, spa, *buildings]:
     if e['id'] == 876583438:  # Later commercial use of the school site
         continue
     tags = e['tags']
@@ -1043,7 +1127,9 @@ for e in [historical[60236649], school_wing, dorm, *buildings]:
             continue
         if e['id'] == 201394094:
             shape = translate(shape, *offset4)
-        if e['id'] == 938797739:
+        if e['id'] == 154319943:
+            shape = translate(shape, *spa_offset)
+        if e['id'] in (938797739, 1239282315):
             # Exclude the replacement roof from the satellite layer as well.
             building_shapes.append(shape)
             continue
@@ -1115,6 +1201,19 @@ for key, extent in [(-264, (65.81, -18.84, 117.81, -12.64)),
     lo, near, hi, far = extent
     footprint = Polygon([yard(lo, far), yard(hi, far), yard(hi, near), yard(lo, near)])
     record_block(key, '', '', 1, 'shed', footprint)
+    building_shapes.append(footprint)
+
+# The two brick cottages in front of No.4 are not in the more recent
+# footprints. The two gables, shutters and outbuilding are visible in
+# October 2013. Their lot depths and building widths are estimated.
+for key, typ, outline in [
+    (-298, 'house', [(22.62, -16.88), (34.13, -17.91), (33.09, -28.35), (21.71, -27.13)]),
+    (-299, 'shed', [(17.22, -18.36), (22.45, -18.86), (21.89, -25.72), (16.71, -25.23)]),
+    (-300, 'house', [(70.76, -18.82), (79.24, -19.03), (78.96, -29.42), (70.46, -29.14)]),
+    (-301, 'shed', [(87.18, -19.39), (94.62, -19.74), (94.25, -25.04), (86.92, -24.68)])
+]:
+    footprint = Polygon([bath_plot(u, v) for u, v in outline])
+    record_block(key, '', '', 1, typ, footprint)
     building_shapes.append(footprint)
 
 known = len(blocks)
