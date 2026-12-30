@@ -69,7 +69,7 @@ function makeStreetScene(world,detail,hooks){
         // In the surveyed blocks the rows, openings and setbacks are explicit.
         const historic=x>-180&&x<34&&z>-30&&z<136||
           (s.name==='улица Ленина'&&z<2980&&x<278)||
-          s.id===201972170||s.id===364460501&&z>2786||s.id===201972157&&(x>-824||z>2950)||
+          s.id===201972170||s.id===364460501||s.id===201394133||s.id===248990141&&x>-675||s.id===201972157&&(x>-824||z>2950)||
           s.id===1549030969||s.id===1549030970||s.id===160468987&&x>-964||
           s.id===60228853&&x>-985||s.id===60228869&&x<-838||
           s.id===60228843||s.id===992753201||s.id===992753202||
@@ -109,7 +109,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','schoolRail','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','plantBay','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall'].includes(prop.kind))continue;
+      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','schoolRail','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','plantBay','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall','heatMain','coopScreen'].includes(prop.kind))continue;
       if(prop.kind==='car')batch.park(world,prop,()=>drawStreetProp(batch,world,prop,quality));
       else drawStreetProp(batch,world,prop,quality);
     }

@@ -90,7 +90,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(s.id===154319938||s.id===201972170||s.id===364460501||s.id===223729668||
+      if(s.id===154319938||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
         s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
@@ -137,6 +137,7 @@ function createStreetGround(T,world,renderer,phone) {
         continue;
       }
       if(s.id===160393867){patch(s,.29,'#948671');continue}
+      if(s.id===201394133){patch(s,.291,'#8e8879');continue}
       if(s.id===201483134){
         // Past the wash the southeast side is a dirt shoulder. The
         // narrow sidewalk on the other side is the mapped way 270221534.
@@ -319,7 +320,7 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.fillStyle='#dedbcd';
         for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*(s.apron?6.6:12.1),.144);
       }
-      const width=left+right,whiteOnly=s.id===201483134&&s.atStart>80;
+      const width=left+right,whiteOnly=s.id===201483134&&s.atStart>80||s.id===364460501;
       ctx.fillStyle='#77726b';ctx.fillRect(-2,-right,4,width);
       const n=Math.ceil((width-.3)/.48),step=(width-.3)/n;
       for(let i=0;i<n;i++){
@@ -396,7 +397,7 @@ function drawStreetKerbs(batch,world,cell,quality){
   drawCurvedStreetKerbs(batch,world,cell,quality,terrains);
   drawMuseumKerbs(batch,world,cell);
   for(const s of lanes){
-    if(s.apron||s.flags&1||s.level>=2||s.interchange||s.id===160393867||s.id===201972170)continue;
+    if(s.apron||s.flags&1||s.level>=2||s.interchange||s.id===160393867||s.id===201972170||s.id===201394133)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;

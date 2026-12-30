@@ -448,7 +448,7 @@ function drawChurchProp(B,F,o,q,world){
 function drawBankWillow(B,F,o,h,seed,q){
   const {p}=F;
   const trunk='#685946',leaves=['#a2b175','#b3ac64','#c4bc82','#89965e'];
-  const lean=(seed%11-5)*.021*h,r=h*.019;
+  const lean=(seed%11-5)*.021*h,r=h*.019,ground=p(0,0)[1];
   B.rod(p(0,-.17),p(lean,.37*h),r*1.35,trunk,q?8:4,r*.9);
   const n=q>1?10:q?7:4;
   for(let j=0;j<n;j++){
@@ -465,7 +465,7 @@ function drawBankWillow(B,F,o,h,seed,q){
     B.tree(10,x,t-.18*h,z,.413*h,a+.72,shade,.86);
     B.tree(10,x,t-.18*h,z,.438*h,a+2.24,shade,.92);
     for(let i=0;i<(q>1?3:q?2:1);i++){
-      const b=a+i*1.51,Y=top*(.48+.165*Math.sin(b*1.73));
+      const b=a+i*1.51,Y=ground+top*(.48+.165*Math.sin(b*1.73));
       const X=x+Math.sin(b)*.098*h,Z=z+Math.cos(b)*.098*h;
       if(q>1)B.rod(tip,[X,Y+.12*h,Z],.016,'#818449',3,.008);
       B.tree(10,X,Y,Z,t-Y+.041*h,b+.3,shade,.194+.085*Math.cos(b));

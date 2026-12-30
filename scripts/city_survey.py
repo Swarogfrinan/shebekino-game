@@ -12,6 +12,7 @@ from collections import Counter
 
 import numpy as np
 from shapely import STRtree
+from shapely.affinity import translate
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 
@@ -272,6 +273,11 @@ def boulevard(u, v):
             round(809 - u*math.sin(a) + v*math.cos(a), 2))
 
 
+# The two zebras are perpendicular, one on each leg by the kindergarten.
+# Use the actual sidewalk joints. The separate service lane mouths to
+# the former dormitory were unpainted in 2013.
+marks.extend([['crossing', *vertex(364460501, 3685052247), ''],
+              ['crossing', *vertex(248990141, 4586496640), '']])
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
@@ -282,7 +288,7 @@ for e in street_items:
             continue
         # The side access behind the museum is unpainted in October 2013.
         # Keep the footway joint and the actual zebras on all three arms.
-        if e['id'] in (9266832109, 9266832118, 9266832125):
+        if e['id'] in (9266832109, 9266832118, 9266832125, 9266832151, 9266832255):
             continue
         # The paired crossing tags at Parkovaya are seven metres apart.
         # Keep the older paint position and both walk graph connections.
@@ -314,7 +320,7 @@ for e in street_items:
         continue
     # The 2013 view across Lenina at No.96 shows grass and an undeveloped
     # plot. Keep the pavement and the residential loop behind 109 and 111.
-    if e['id'] in (929165418, 929165419, 1548824791, 1548824792):
+    if e['id'] in (929165418, 929165419, 1548824791, 1548824792, 938797737):
         continue
     # The parking loop in front of No.71 belongs to the later arts centre.
     # A building site was fenced off here in October 2013. No public road
@@ -427,6 +433,10 @@ for e in street_items:
     if e['id'] == 154319938:
         # Past the merge the wider road meets the ends of the parking bays.
         width = 9.4
+    if e['id'] == 364460501:
+        width = 5.84
+    if e['id'] == 201394133:
+        width = 3.13
     if e['id'] == 201972170:
         width = 4.26
     if e['id'] == 1004345748:
@@ -588,7 +598,25 @@ historical = {e['id']: e for e in read('core2018')}
 school_wing = dict(historical[406466363], id=-406466363, tags={
     'building': 'school', 'building:levels': '2', 'addr:street': 'улица Ленина',
     'addr:housenumber': '19'})
-for e in [historical[60236649], school_wing, *read('buildings')]:
+# Retain the old outline and aspect ratio of the two-storey residence.
+# The 2013 survey and the recent survey are offset by several metres.
+# Anchor the translation to the two neighbouring blocks present in both.
+buildings = read('buildings')
+neighbours = (201394092, 201394095)
+old_blocks = {e['id']: e for e in read('town2013')
+              if e['type'] == 'way' and e['id'] in (*neighbours, 201394094)}
+new_blocks = {e['id']: e for e in buildings if e['id'] in neighbours}
+
+
+def centre(o):
+    return np.array(Polygon(points(o)).centroid.coords[0])
+
+
+offset4 = np.mean([centre(new_blocks[k]) - centre(old_blocks[k]) for k in neighbours], axis=0)
+dorm = dict(old_blocks[201394094], tags={
+    'building': 'apartments', 'building:levels': '2', 'addr:street': 'Кооперативная улица',
+    'addr:housenumber': '4'})
+for e in [historical[60236649], school_wing, dorm, *buildings]:
     if e['id'] == 876583438:  # Later commercial use of the school site
         continue
     tags = e['tags']
@@ -602,6 +630,12 @@ for e in [historical[60236649], school_wing, *read('buildings')]:
             # 150 m of Berezina St. Use individual rows from satellite outlines.
             courts.append(shape)
             add_area(shape, 'parking')
+            continue
+        if e['id'] == 201394094:
+            shape = translate(shape, *offset4)
+        if e['id'] == 938797739:
+            # Exclude the replacement roof from the satellite layer as well.
+            building_shapes.append(shape)
             continue
         if e['id'] == 929165420:
             # Suppress the post-2013 roof in both building layers.
@@ -672,7 +706,9 @@ fronts = [
     (-235, -918.85, 2341.2, 1, 'shop'), (-236, -896.55, 2489.3, 1, 'shop'),
     (-237, -892.2, 2502.7, 1, 'shop'),
     (-238, -1135.15, 2967.27, 1, 'shed'), (-239, -947.63, 2778, 1, 'hall'),
-    (-240, -1160.12, 3014.13, 1, 'hall')
+    (-240, -1160.12, 3014.13, 1, 'hall'),
+    (-241, -529.8, 2675.4, 1, 'shed'), (-242, -508.6, 2647.8, 1, 'hall'),
+    (-243, -651.7, 2768.6, 1, 'shed'), (-244, -675.5, 2785.9, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:

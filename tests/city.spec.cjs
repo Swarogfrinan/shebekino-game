@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -343,6 +343,29 @@ test('Южный выезд с кольца ведёт к перекрёстку
   expect(arms({x:yard.at(-1).X,z:yard.at(-1).Z})).toContain(154319938);
   expect(w.towns.get(201394130).number).toBe('10');
   expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(301);
+});
+
+test('От Новой до Железнодорожной на месте общежитие и два разных пешеходных перехода', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const coil=road(364460501),nova=road(201394133),rail=road(248990797).at(-1),dzer=road(248990141).at(-1);
+  const head=s=>[s.x,s.z],tail=s=>[s.X,s.Z],node=p=>w.points.get(p.join(','));
+  expect(road(364460501).every((s,i)=>s.width===5.84&&(!i||s.x===coil[i-1].X&&s.z===coil[i-1].Z))).toBe(true);
+  expect(node(head(nova[0])).map(s=>s.id).sort()).toEqual([201394133,364460501,364460501]);
+  expect(node(tail(nova.at(-1)))).toHaveLength(1);
+  expect(Math.hypot(nova[0].x-dzer.X,nova[0].z-dzer.Z)).toBeCloseTo(94.87,0);
+  expect(node(tail(dzer)).map(s=>s.id).sort()).toEqual([248990141,364460501,364460501]);
+  expect(tail(rail)).toEqual(head(coil[0]));
+  expect(node(tail(rail))).toHaveLength(2);
+  const home=w.towns.get(201394094);
+  expect([home.number,home.levels]).toEqual(['4',2]);
+  expect(w.placements.some(p=>p.kind==='shopStairs'&&Math.hypot(home.x-p.x,home.z-p.z)<15)).toBe(true);
+  expect(w.towns.has(938797739)).toBe(false);
+  const crossings=[coil[6],dzer].map(s=>w.at(s.x,s.z).marks.find(o=>o.kind==='crossing'&&o.road.s.id===s.id));
+  expect(crossings.map(o=>o.road.s.id)).toEqual([364460501,248990141]);
+  expect(Math.hypot(crossings[0].x-crossings[1].x,crossings[0].z-crossings[1].z)).toBeCloseTo(9.56,0);
+  expect(w.placements.filter(o=>o.kind==='heatMain'&&o.start)).toHaveLength(2);
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(310);
 });
 
 test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {

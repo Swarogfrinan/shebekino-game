@@ -134,7 +134,7 @@ function drawLeninaSouthFace(B,F,i,L,H,bottom,q,m){
   const ochre='#b88852',cream='#ecdaa9',white='#e5ded2',rust='#c6866a',sill='#d8d1c5';
   const pink=kind==='corner96'||kind==='court111',court=kind==='court109',side=kind==='side13';
   const path=kind==='panel'&&i===1,front=path||court&&[0,2,4].includes(i)||side&&i===3;
-  const blank=kind==='corner96'&&i===2||court&&(i===1||i===3)||kind==='panel'&&(i===0||i===2);
+  const blank=kind==='corner96'&&(i===2||i===5)||court&&(i===1||i===3)||kind==='panel'&&(i===0||i===2);
   const rise=(H-.937)/5,base=.784;
   const stripe=!pink&&(path||side||court);
   const n=Math.max(2,Math.round(L/3.62)),loggia=(u,k,w,style=0)=>{
@@ -158,7 +158,7 @@ function drawLeninaSouthFace(B,F,i,L,H,bottom,q,m){
   plane(0,bottom,.068,L,base-bottom,pink?'#ad6856':'#925d47');
   if(q)for(let x=1;x<L-.5;x+=4.68)plane(x-R,.31,.095,.46,.209,'#3b3531');
   for(let k=0;k<5;k++){
-    const y=base+k*rise,col=kind==='corner96'&&i===2?white:k===0&&stripe?'#dca55e':k<3?cream:white;
+    const y=base+k*rise,col=kind==='corner96'&&(i===2||i===5)?white:k===0&&stripe?'#dca55e':k<3?cream:white;
     const count=q?n:1;
     for(let j=0;j<count;j++){
       const u=((j+.5)/count-.5)*L;
@@ -167,6 +167,12 @@ function drawLeninaSouthFace(B,F,i,L,H,bottom,q,m){
     if(q)plane(0,y-.012,.079,L,.032,'#aca494');
   }
   if(blank){
+    if(i===5&&kind==='corner96'){
+      const l=-R+.63,r=R-.64;
+      B.quad(p(l,-.37,1.3),p(r,-.37,1.3),p(r,.817,.08),p(l,.817,.08),'#b7806d','',.924);
+      for(const x of [l,r])B.tri(p(x,-.37,1.3),p(x,.817,.08),p(x,-.37,.08),'#b97b63',.833);
+      box(0,.808,.123,r-l+.08,.075,.173,'#f1e4ce');
+    }
     if(i===2&&kind==='corner96'){
       plane(R-1.397,3.54,.14,1.62,.445,'white','Ленина  96',1);
       B.tri(p(R-1.99,3.557,.141),p(R-.8,3.557,.141),p(R-1.395,3.223,.141),'#315790',1);
@@ -289,8 +295,8 @@ function drawOkolitsa(B,F,i,L,H,bottom,q){
       }
     }
     if(j===1){
-      plane(u,2.011,.273,2.03,.389,'white','ЗАКУСОЧНАЯ',1);
-      plane(u,1.415,.275,2.04,.596,'white','ОКОЛИЦА',1);
+      plane(u,3.102,.273,2.381,.29,'white','ЗАКУСОЧНАЯ',1);
+      plane(u,2.762,.275,2.381,.34,'white','ОКОЛИЦА',1);
     }
   }
   for(const x of [1.32,11.21]){
@@ -301,9 +307,9 @@ function drawOkolitsa(B,F,i,L,H,bottom,q){
       const leaf=B.frame(...p(u+.78,.293,.122),F.a-1.823);
       leaf.box(.615,0,0,1.23,2.4,.103,red,'balcony');
       leaf.box(1.122,.832,.083,.061,.282,.076,'#b3ac9d');
-      box(u,3.337,.397,4.812,.771,.118,blue);
-      plane(u,3.73,.468,4.729,.366,'white','МАГАЗИН «ОКОЛИЦА»',1);
-      plane(u,3.342,.468,4.729,.389,'white','П Р О Д У К Т Ы',1);
+      box(u,2.422,1.627,2.117,.592,.118,blue);
+      plane(u,2.713,1.691,2.072,.281,'white','МАГАЗИН «ОКОЛИЦА»',1);
+      plane(u,2.429,1.691,2.072,.286,'white','П Р О Д У К Т Ы',1);
     }else{
       plane(u,.293,.113,1.51,2.472,'#896349','door');
       plane(u+.48,1.64,.13,.433,.472,'#dcd5c6');
