@@ -327,6 +327,13 @@ function createStreetWorld(survey, detail) {
       };
       mark.left=edge(-1);mark.right=edge(1);
       mark.posts=[-1,1].map(side=>{
+        // On the approach through Titov Bor, blue signs are clamped to
+        // lighting columns. One of these is well before the gate itself.
+        if(side<0&&s.id===325356394){
+          const pole=detail.props.find(o=>o.zebra&&Math.hypot(X-o.x,Z-o.z)<22);
+          if(pole)return {x:pole.x-s.dx*.137,z:pole.z-s.dz*.137,
+            a:Math.atan2(-s.dx,-s.dz),attached:true};
+        }
         // A flared exit can be wider at the sign than at the stripes.
         // The southern crossing on Michurina is just downstream of
         // the side road. The west post is before the turn on the verge.

@@ -275,6 +275,7 @@ function shebekinoStreetDetails(){
   detailMochalina({model,site});
   detailBor({site});
   detailLitvinova({site});
+  detailMayResort({site,grades,stairs,model});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(

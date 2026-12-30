@@ -708,6 +708,22 @@ rail_reach(-147, 3, 3.21, [grove_mid, mo_plot(650.31, -95.54), mo_plot(651.49, -
 rail_reach(-148, 3, 3.23, [grove_east, mo_plot(732.07, -91.21), mo_plot(729.24, -77.4),
                             mo_plot(723.92, -65.83), mo_plot(713.52, -55.68), mo_plot(705.4, -47.41)])
 
+# Two different crossings serve the sanatorium. The first is opposite
+# the gates and touches the long footway. The signed path through the wood
+# crosses the footway separately to the west of this short connector.
+resort_entry = vertex(325356394, 9266831961)
+resort_walk = mo_link(992753205, 8, 1152.15, 18.74)
+resort_stop = mo_link(325356394, 10, 1266.4, 57.29)
+resort_path = LineString(points(by_way[519137490])[:2])
+resort_paving = LineString(points(by_way[992753205])[8:10])
+intersection = resort_path.intersection(resort_paving)
+assert intersection.geom_type == 'Point'
+resort_corner = tuple(round(d, 2) for d in intersection.coords[0])
+for way, edge, index in [(519137490, resort_path, 0), (992753205, resort_paving, 8)]:
+    rail_stubs.setdefault(way, []).append((index, edge.project(intersection), resort_corner))
+rail_reach(-149, 5, 1.24, [resort_walk, resort_entry])
+marks.append(['crossing', *resort_entry, ''])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -737,6 +753,11 @@ for e in street_items:
         if e['id'] == 9266832159:
             # At the dirt drive opposite the descent to Lesnaya the
             # paving gives way to ruts. No foot-crossing signs here.
+            continue
+        if e['id'] == 2752696821:
+            # At the tin shelter the 2013 bars lie on the approach side
+            # of the gravel bay. Do not shift the OSM road node with them.
+            marks.append([kind, *resort_stop, name])
             continue
         if e['id'] == 5062679972:
             marks.append([kind, *boulevard(1221.14, 3.78), name])
@@ -812,6 +833,14 @@ for e in street_items:
         start = guide.index(points(e)[2])
         guide[start:start+2] = [guide[start], mo_plot(1013.47, 18.21), mo_plot(1018.81, 19.65),
                                 mo_plot(1024.11, 20.34), mo_plot(1039.46, 21.08)]
+    # Retain the junction with Shishkina and the footway endpoint. Add
+    # a shallow lead-in to the bend so the outside verge is continuous.
+    if e['id'] == 325356394:
+        start = guide.index(points(e)[8])
+        guide[start:start+3] = [mo_plot(u, v) for u, v in [
+            (1212.89, 32.01), (1220.28, 32.71), (1226.49, 33.67),
+            (1232.97, 35.55)]] + [points(e)[9]] + [mo_plot(u, v) for u, v in [
+                (1244.37, 40.55), (1249.12, 43.48), (1253.71, 47.09)]]
     if e['id'] == 537907199:
         guide[-1:-1] = [mo_plot(908.08, -48.33), mo_plot(905.89, -55.47),
                         mo_plot(904.3, -60.03)]
@@ -1055,6 +1084,8 @@ for e in street_items:
         width = 3.82
     if e['id'] == 325356394:
         width = 5.61
+    if e['id'] == 519137488:
+        level, width = 3, 3.21
     if e['id'] == 1004345741:
         level, width = 3, 3.31
     if e['id'] == 519137507:
@@ -1416,6 +1447,32 @@ for key, u, v, length, depth, typ in [
 ]:
     building_shapes.append(mo_block(key, [(u, v), (u+length, v), (u+length, v+depth), (u, v+depth)], typ))
 
+# The long footprint of the 1 May sanatorium includes several different
+# roof heights. Use its main axis to set out two rectangular wings, their
+# lower link, a glazed gallery, and the hall beyond the western gable.
+def resort_plot(w, t):
+    c, s = math.cos(.148), math.sin(.148)
+    return 1177.87 + c*w - s*t, 48.26 + s*w + c*t
+
+
+def resort_block(key, left, front, right, back, floors, kind='office'):
+    local = [(left, front), (left, back), (right, back), (right, front)]
+    outline = [resort_plot(*corner) for corner in local]
+    polygon = Polygon([mo_plot(*p) for p in outline])
+    if key == -358:
+        record_block(key, 'улица Мочалина', '7', floors, kind, polygon)
+    else:
+        record_block(key, '', '', floors, kind, polygon)
+    building_shapes.append(polygon)
+
+
+resort_block(-358, 0, 0, 18.67, 27.64, 2)
+resort_block(-359, 54.74, 0, 74.48, 27.64, 2)
+resort_block(-360, 18.67, 12.21, 54.74, 24.91, 1)
+resort_block(-361, 29.05, 2.71, 43.03, 12.21, 1)
+resort_block(-362, 55.59, 27.64, 72.62, 33.83, 1)
+resort_block(-363, 53.41, 33.83, 74.47, 57.87, 1, 'hall')
+
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
 # A single source line may be split into several labelled reaches, so
@@ -1530,7 +1587,10 @@ fronts = [
     (-354, *mo_plot(982.74, 112.6), 1, 'house'),
     (-355, *mo_plot(939.12, 118.36), 2, 'house'),
     (-356, *mo_plot(1007.99, 121.9), 2, 'house'),
-    (-357, *mo_plot(997.94, 101.2), 1, 'shed')
+    (-357, *mo_plot(997.94, 101.2), 1, 'shed'),
+    (-364, *mo_plot(*resort_plot(6.11, 86.17)), 2, 'office'),
+    (-365, *mo_plot(*resort_plot(27.29, 86.17)), 2, 'office'),
+    (-366, *mo_plot(*resort_plot(-29.14, 99.3)), 1, 'office')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:

@@ -590,6 +590,21 @@ function createStreetPalette(T){
     text('3. ОСТАВЛЯТЬ В ЛЕСУ БЫТОВОЙ МУСОР',120,38,10,'#443a2b',216);
     for(const t of [50,54])rect(41,t,158,1.49,'#845515');
   },...reserve(240,64));
+  paint('mayTitle',208,64,()=>{
+    rect(0,0,208,64,'#edeadd');
+    text('САНАТОРИЙ',104,21,21,'#5a6569',188);
+    text('«ПЕРВОЕ МАЯ»',104,45,19,'#525e69',193);
+  },...reserve(208,64));
+  paint('mayPlaque',112,64,()=>{
+    rect(0,0,112,64,'#d4b69a');
+    for(let i=0;i<2;i++){
+      const d=i*4;
+      g.beginPath();g.moveTo(2+d,2+d);g.lineTo(110-d,2+d);g.lineTo(110-d,28-d);
+      g.bezierCurveTo(87,28-d,83,54-d,56,62-d);g.bezierCurveTo(29,54-d,23,28-d,2+d,28-d);
+      g.fillStyle=i?'#3c5a80':'#e9dfcd';g.fill();
+    }
+    text('МОЧАЛИНА',56,17,14,'white',93);text('7',56,37,23,'white',31);
+  },...reserve(112,64));
   for(const n of [1,2,3,4,5,6,7,13,16,22])paint('borNo'+n,48,40,()=>{
     rect(0,0,48,40,'#e1dfd3');
     text(String(n),24,21,26,'#262723',40);
@@ -887,6 +902,10 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
     const F=frame(cx,base,cz,angle),P=F.p, {plane,box,s}=F;
     const L=w.d,R=L/2,publicSide=i===model.front||i===model.bank||i===model.wrap;
     const bottom=h.passage?clearance:Math.min(-.46,world.ground(w.u,w.v)-base-.25,world.ground(w.U,w.V)-base-.25);
+    if(model.resort){
+      drawMayFace(batch,F,i,L,height,bottom,quality,model);
+      continue;
+    }
     if(model.palace){
       drawPalaceFace(batch,F,i,L,height,bottom,quality,model);
       continue;
@@ -1315,9 +1334,9 @@ function drawStreetProp(B,world,o,quality){
       box(0,1.87,0,2.6,warning?1.24:.65,.085,'#96938b');
       plane(0,1.89,.054,2.57,warning?1.2:.61,'white',o.label||'danger',1);
     }else{
-      post(0,-.02,0,.039,2.91,'#919491');
+      if(!o.attached)post(0,-.02,0,.039,2.91,'#919491');
       for(const [i,name] of (kind==='speed'?['children','forty','bump']:['cross']).entries()){
-        const h=kind==='speed'?.96+i*.76:2.22;
+        const h=kind==='speed'?.96+i*.76:o.attached?1.915:2.22;
         if(name==='cross'){
           box(0,h,.04,.73,.73,.054,'#8a8b83');
           if(o.fluorescent){
@@ -1414,6 +1433,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind.startsWith('may'))return drawMayProp(B,f,o,quality,world);
   if(kind.startsWith('bor'))return drawBorProp(B,f,o,quality,world);
   if(kind!=='car'&&drawMochalinaProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawFrunzeMillProp(B,f,o,quality))return;
