@@ -122,6 +122,10 @@ function createStreetWorld(survey, detail) {
       const x=p[i],z=p[i+1],X=p[i+2],Z=p[i+3],dx=X-x,dz=Z-z,d=Math.hypot(dx,dz);
       if(!d)continue;
       const s={id,key,name:names[key],level,width,flags,x,z,X,Z,dx:dx/d,dz:dz/d,d,atStart};
+      // Paved court lanes which have a full-height kerb along the verge.
+      // Keep level 2 for driving, directions and lane clearance calculations.
+      if(level===2&&(id===1549030973||id===201483118||id===201483110||
+          id===201483111||id===154319942||id===201483114))s.kerbed=true;
       // The crossing in the south is bordered by ballast and grass, with
       // slip lanes and embankments right up to the edge of the carriageway.
       const k=clamp((-2204-x)*s.dx+(3824-z)*s.dz,0,s.d);

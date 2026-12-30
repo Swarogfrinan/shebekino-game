@@ -11,7 +11,7 @@ function detailRailNorth({model,site,grades}){
   model(13498889,{...panel,rail:'paired',front:0,ends:[1,3],color:'#c9a589'});
   model(201394086,{...panel,rail:'paired',front:6,ends:[5,7],number:16,color:'#c8a78d',
     flatRoof:false,shape:'gabled',roof:'#83867f',pitch:2.036});
-  model(201483092,{...panel,rail:'paired',front:0,second:1,ends:[2,5],plain:true,color:'#ba9e83'});
+  model(201483092,{...panel,rail:'paired',front:0,second:1,ends:[2,5],michExit:'gasEnd',plain:true,color:'#ba9e83'});
   model(-246,{color:'#aaa399',roof:'#817b76',noChimney:true});
   model(-247,{color:'#aa7158',flatRoof:true,roof:'#898477',noChimney:true});
   model(-248,{color:'#b8a783',roof:'#90887e'});
@@ -79,9 +79,9 @@ function detailRailNorth({model,site,grades}){
   fence('siteHoard',552.37,-7.04,553.36,1.81,grey);
   fence('siteHoard',553.36,1.81,593.59,9.12,metal);
   fence('coopScreen',593.59,9.12,629.56,15.38,{...metal,tint:'#705e48'});
-  fence('siteHoard',629.56,15.38,666.95,23.91,grey);
-  fence('siteHoard',666.95,23.91,677.13,21.74,grey);
-  fence('siteHoard',677.13,21.74,681.18,7.84,grey);
+  fence('siteHoard',629.56,15.38,666.95,23.58,grey);
+  fence('siteHoard',666.95,23.58,675.88,20.83,grey);
+  fence('siteHoard',675.88,20.83,681.18,7.64,grey);
   for(const u of [554.42,558.73,562.37,568.19,571.12,597.14,605.22,623.93,645.27,660.46])
     put('tree',u,1.37+.175*(u-557),0,{height:4.13+1.42*Math.cos(u)});
   poly('gravel',[554.1,15.03],[563.1,18.58],[600.93,32.36],[617.7,44.8],[644.32,57.03],

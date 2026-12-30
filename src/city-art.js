@@ -446,6 +446,41 @@ function createStreetPalette(T){
     }
     rect(0,28,192,3.8,'#498e9f');rect(0,52,192,3.7,'#437e8e');
   },...reserve(192,64));
+  paint('stationery',192,64,()=>{
+    rect(0,0,192,64,'#795b43');
+    for(let i=0;i<6;i++)rect(0,6+i*7,192,1,'#c3aea3');
+    g.fillStyle='#fffeea';g.font='italic bold 27px Georgia';g.textAlign='center';
+    g.textBaseline='middle';g.fillText('Канцелярская',79,21,148);g.fillText('лавка',84,46,99);
+    g.beginPath();g.moveTo(143,43);g.quadraticCurveTo(144,17,185,5);
+    g.quadraticCurveTo(177,38,148,42);g.fill();
+    g.beginPath();g.moveTo(136,54);g.lineTo(180,10);g.strokeStyle='#705743';g.lineWidth=1.5;g.stroke();
+    g.beginPath();g.moveTo(135,56);g.lineTo(146,45);g.strokeStyle='#fffeea';g.lineWidth=2;g.stroke();
+  },...reserve(192,64));
+  paint('boardSkin',192,64,()=>{
+    rect(0,0,192,64,'#c6a575');
+    for(let i=0;i<1017;i++){
+      const x=192*(i*.246931%1),y=64*(i*.142119%1);
+      g.fillStyle=['#a88e62','#d9be92','#b49871','#cbae86','#e5c28a'][i%5];
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+2*Math.sin(i),y+1.6);g.lineTo(x+5.73*Math.cos(i),y+5.5*Math.sin(i));g.fill();
+    }
+  },...reserve(192,64));
+  paint('buildingWrap',128,64,()=>{
+    rect(0,0,128,64,'#b2aaa1');
+    for(let j=0;j<4;j++)for(let i=-1;i<4;i++){
+      const x=i*36+(j%2)*18,y=j*16;
+      rect(x,y+5,23,2,'#963e31');rect(x+4,y+8,21,1,'#963e31');
+      rect(x+29,y+5,1,1,'#838077');
+    }
+    rect(0,31,128,1,'#7c7771');
+  },...reserve(128,64));
+  for(const n of [3,6,13,15,'13R'])paint('blueTab'+n,96,64,()=>{
+    const blue='#284577';
+    rect(2,1,92,16,blue);
+    text(n===3?'ФРУНЗЕ':n==='13R'?'ЖЕЛЕЗНОДОРОЖНАЯ':'МИЧУРИНА',48,10,12,'white',88);
+    rect(21,17,54,30,blue);
+    g.fillStyle=blue;g.beginPath();g.moveTo(20,46);g.lineTo(76,46);g.lineTo(48,63);g.fill();
+    text(String(parseInt(n,10)),48,34,32,'#f8f6df',47);
+  },...reserve(96,64));
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -791,6 +826,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.michExit&&drawMichurinaExitFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.orchard&&drawOrchardWall(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
     if(model.michurina&&drawMichurinaWall(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.sport&&drawStadiumWall(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1253,6 +1289,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind!=='car'&&drawMichurinaExitProp(B,f,o,quality))return;
   if(kind!=='car'&&drawOrchardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMichurinaProp(B,f,o,quality))return;
   if(kind!=='car'&&drawStadiumProp(B,f,o,quality))return;

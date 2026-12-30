@@ -575,6 +575,12 @@ function drawStadiumProp(B,F,o,q){
         plane(x,H+.106,.217,.492,.424,'#f1ecdb');
         if(q)box(x,H+.583,.219,.58,.051,.23,'#646967');
       }
+    }else if(o.single){
+      post(0,.962,0,.139,H-1.071,'#978f7d',.079,8);
+      B.rod(p(0,H-.093),p(0,H+1.174),.048,steel,6);
+      B.rod(p(0,H+1.174),p(0,H+1.731,1.489),.048,steel,6);
+      box(0,H+1.638,1.691,.39,.166,.916,steel);
+      box(0,H+1.574,1.691,.331,.077,.816,white);
     }else{
       for(const d of [-1,1]){
         B.rod(p(0,H-.73),p(d*1.321,H+.293),.049,steel,4);

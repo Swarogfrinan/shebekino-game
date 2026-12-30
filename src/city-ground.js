@@ -94,7 +94,7 @@ function createStreetGround(T,world,renderer,phone) {
         s.id===147248697||s.id===147248700||s.id===1549283405||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
-        s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
+        s.id===60228853&&s.x>-982||s.id===60228869&&(s.x< -839||s.x> -691))continue;
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
       }else if(!center||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
@@ -215,7 +215,8 @@ function createStreetGround(T,world,renderer,phone) {
       if(s.id===160393867){patch(s,0,'#8e867e');continue}
       patch(s,0,'#575656');patch(s,-.46,s.level===0?'#696868':'#777473');
     }
-    paintStreetCorners(ctx,cell.corners,quality);
+    const bays=areas.filter(o=>o.kind==='parking'||o.kind==='gravel');
+    paintStreetCorners(ctx,cell.corners,quality,bays,world.inPolygon);
     // Same edge-to-edge surface at junctions. Reflect apron and wheel wear.
     for(const s of roads)if(s.level<2){
       if(s.id===160393867){
@@ -447,7 +448,7 @@ function drawStreetKerbs(batch,world,cell,quality){
   drawCurvedStreetKerbs(batch,world,cell,quality,terrains);
   drawMuseumKerbs(batch,world,cell);
   for(const s of lanes){
-    if(s.apron||s.flags&1||s.level>=2||s.interchange||s.id===160393867||s.id===201972170||s.id===201394133)continue;
+    if(s.apron||s.flags&1||s.level>=2&&!s.kerbed||s.interchange||s.id===160393867||s.id===201972170||s.id===201394133)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;

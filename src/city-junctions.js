@@ -21,10 +21,20 @@ function traceStreetCorners(points,at,lay,inPolygon){
         const d=ends(s,x,z),u=d*s.dx,v=d*s.dz;
         const far=d===1?s.X+','+s.Z:s.x+','+s.z;
         const next=points.get(far);
-        const limit=next&&next.length>2?s.d*.491:s.d;
+        // Short links (notably a court lane meeting a second parallel
+        // road) have little space between the two turn radii. Share any
+        // extra length *after* reserving each intersecting half width.
+        let limit=s.d;
+        if(next&&next.length>2){
+          const reserve=arms=>Math.max(0,...arms.map(t=>t.level<3&&
+            Math.abs(t.dx*v-t.dz*u)>.55?t.width*.5:0));
+          const court=s.kerbed||list.some(t=>t.kerbed)||next.some(t=>t.kerbed);
+          const allowance=court?(reserve(list)-reserve(next))*.5:0;
+          limit=Math.min(s.d,Math.max(0,s.d*.491+allowance));
+        }
         return {s,d,u,v,a:Math.atan2(v,u),limit};
       }).sort((l,r)=>l.a-r.a);
-    if(arms.length<3||arms.every(a=>a.s.level>1))continue;
+    if(arms.length<3||arms.every(a=>a.s.level>1&&!a.s.kerbed))continue;
     for(let i=0;i<arms.length;i++){
       const l=arms[i],r=arms[(i+1)%arms.length];
       if(l.s.flags&32&&r.s.flags&32)continue;
@@ -38,7 +48,8 @@ function traceStreetCorners(points,at,lay,inPolygon){
       const radius=Math.min((l.limit-left)/bisect,(r.limit-right)/bisect,
         level===2?1.72:Math.max(3.05,Math.min(5.62,(h+k)*.652)));
       const a=left+radius*bisect,b=right+radius*bisect;
-      if(radius<1||Math.min(a,b)<.44||Math.max(a,b)>14)continue;
+      const tight=l.s.kerbed||r.s.kerbed||list.some(s=>s.kerbed);
+      if(radius<(tight?.37:1)||Math.min(a,b)<.44||Math.max(a,b)>14)continue;
       // The centre is the intersection of both lines inset by one radius.
       const u=x+l.u*a-l.v*(h+radius),v=z+l.v*a+l.u*(h+radius);
       const start=l.a-PI*.5,sweep=gap-PI,end=start+sweep;
@@ -68,9 +79,13 @@ function traceStreetCorners(points,at,lay,inPolygon){
   return all;
 }
 
-function paintStreetCorners(ctx,corners,quality){
+function paintStreetCorners(ctx,corners,quality,bays,inPolygon){
+  // The actual kerbs are drawn as separate bevelled solids. Never leave
+  // a second painted arc in the middle of a vehicle entrance.
+  const flush=o=>bays.length&&o.arc.some(v=>bays.some(b=>inPolygon(v.x,v.z,b.p)));
   for(const o of corners){
     if(o.bend){
+      if(flush(o))continue;
       const {arc}=o;
       ctx.beginPath();
       ctx.moveTo(arc[0].x,arc[0].z);
@@ -88,6 +103,7 @@ function paintStreetCorners(ctx,corners,quality){
     ctx.lineTo(p[p.length-2],p[p.length-1]);
     ctx.closePath();
     ctx.fillStyle=o.major?'#696868':'#777473';ctx.fill();
+    if(flush(o))continue;
     ctx.beginPath();ctx.arc(u,v,radius+.106,start,end,true);
     ctx.lineWidth=.25;ctx.strokeStyle='#4b4945';ctx.stroke();
     if(o.paved&&quality){
@@ -155,7 +171,7 @@ function refineSpeedTables(T,world,geometry,cell,count){
 function traceStreetBends(points,lay,contact){
   const all=[];
   for(const [key,list] of points){
-    if(list.length!==2||list.some(s=>s.apron||s.interchange||s.level>=2||s.deck!=null||s.flags&37||
+    if(list.length!==2||list.some(s=>s.apron||s.interchange||s.level>=2&&!s.kerbed||s.deck!=null||s.flags&37||
         [160393867,201394133,201972170,201483134].includes(s.id)))continue;
     const [x,z]=key.split(',').map(Number);
     const central=Math.abs(x)<1200&&z<3000,major=list.every(s=>s.level===0);

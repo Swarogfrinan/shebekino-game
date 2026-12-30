@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -840,7 +840,8 @@ test('Петля двора на Мичурина, 7 и узкая тропа о
   for(const s of verge)for(let t=0;t<s.d;t+=.1)
     if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыта тропа вдоль Мичурина');
   const gates=w.placements.filter(o=>o.kind==='michurinaFence'&&o.mode==='gate');
-  expect(gates.filter(o=>!o.plate)).toHaveLength(8);
+  const cottages=gates.filter(o=>o.z>1580&&o.z<1740&&o.x> -635&&o.x< -590);
+  expect(cottages.filter(o=>!o.plate)).toHaveLength(8);
   for(const gate of gates)expect(w.contact(gate.x,gate.z,.16)?.kind).toBe('rail');
   expect(w.survey.houses.filter(([id])=>id<=-268&&id>=-279)).toHaveLength(12);
 });
@@ -884,4 +885,44 @@ test('Поворот на Володарского, знаки у садика �
     expect(w.numberAt(loc.x,loc.z,gate.a+Math.PI,loc.s)).toBe(gate.plate);
   }
   expect(w.placements.filter(o=>o.kind==='car'&&o.shape==='wagon'&&o.roofRails)).toHaveLength(1);
+});
+
+test('Оба выезда на Фрунзе, узкая полоса у торца и проход от лавки на Мичурина', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(60228845),tiny=road(1549030973),outer=road(60228869),cross=road(201483118);
+  const link=outer.find(s=>s.x===main.at(-1).X&&s.z===main.at(-1).Z);
+  expect(link.d).toBeCloseTo(6.44,2);
+  expect(b(link)).toEqual(a(tiny[0]));
+  expect(tiny).toHaveLength(2);
+  expect(tiny[0].d+tiny[1].d).toBeCloseTo(30.86,2);
+  expect(tiny.every(s=>s.kerbed&&s.width===3.97)).toBe(true);
+  expect(b(tiny[1])).toEqual(b(cross[0]));
+  expect(a(cross[0])).toEqual(a(main.at(-2)));
+  expect(cross[0].d).toBeCloseTo(7.66,2);
+  const bends=(id,other)=>w.corners.filter(c=>c.arms.includes(id)&&c.arms.includes(other)&&c.painted);
+  expect(bends(tiny[0].id,link.id).length).toBeGreaterThan(0);
+  expect(bends(main[0].id,link.id)).toHaveLength(2);
+  expect(bends(tiny[0].id,cross[0].id)).toHaveLength(2);
+  for(const s of [...tiny,cross[0]])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const t=Math.min(i*.1,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)
+        throw Error('Коляска не прошла мимо припаркованного седана '+s.id+' / '+dir+' / '+t);
+    }
+  }
+  const opposite=w.placements.filter(o=>o.kind==='michurinaFence'&&o.mode==='gate'&&o.z>1970&&o.z<1980&&o.x> -580&&o.x< -555);
+  expect(opposite).toHaveLength(2);
+  for(const gate of opposite)expect(w.contact(gate.x,gate.z,.16)?.kind).toBe('rail');
+  expect(b(road(1549030975).at(-1))).toEqual(a(road(-114)[0]));
+  expect(b(road(-114).at(-1))).toEqual(b(cross[1]));
+  for(const [id,from,to] of [[-115,154319942,270221545],[-116,201483110,154319942]]){
+    const path=road(id);
+    expect(road(from).map(a)).toContainEqual(a(path[0]));
+    expect(road(to).map(a)).toContainEqual(b(path.at(-1)));
+  }
+  for(const id of [-114,-115,-116])for(const s of road(id))for(let t=0;t<s.d;t+=.1){
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыта тропа у лавки '+id+' / '+t);
+  }
 });

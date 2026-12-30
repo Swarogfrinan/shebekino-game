@@ -531,6 +531,27 @@ rail_reach(-112, 4, 1.17, [garden_gate, park_field(453.00, 123.27), garden_bend,
 rail_reach(-113, 4, 1.38, [garden_bend, park_field(456.91, 73.24), park_field(460.32, 52.43),
                            park_field(503.16, 48.47), park_field(512.81, 54.83), garden_side])
 
+# The two outlets to Frunze are already visible in October 2013. The
+# short one passes the tiled end of Zheleznodorozhnaya 13. The footway
+# runs past the shop steps, across the mouth of No.6's rear yard and
+# turns up that yard. It does not go along the separating grass island.
+shop_six = field_link(201483111, -2, 560.35, 114.74)
+house_end = field_link(201483118, 1, 622.98, 76.85)
+shop_lane = points(by_way[1549030975])[-1]
+rail_reach(-114, 4, 1.57, [shop_lane, park_field(544.84, 121.04), shop_six,
+                            park_field(570.81, 110.36), park_field(574.51, 108.26),
+                            park_field(615.6, 87.18), park_field(619.87, 80.92), house_end])
+# Worn walk from the drive past the small red-roofed pavilion to the
+# Frunze sidewalk. There is no vehicular connection across the corner.
+kiosk_turn = field_link(154319942, -2, 622.51, 100.56)
+rail_reach(-115, 4, 1.57, [kiosk_turn, park_field(625.92, 96.53),
+                            park_field(636.72, 91.14), park_field(640.37, 89.91),
+                            points(by_way[270221545])[-11]])
+yard_path = field_link(201483110, 0, 587.88, 139.13)
+yard_corner = field_link(154319942, -2, 633.68, 127.51)
+rail_reach(-116, 5, 1.21, [yard_path, park_field(592.15, 137.77), park_field(604.24, 134.88),
+                           park_field(619.28, 132.25), yard_corner])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -754,6 +775,10 @@ for e in street_items:
         width = 4.49  # Narrow access to the west beside the workshops.
     if e['id'] == 201483118:
         width = 4.12
+    if e['id'] == 1549030973:
+        width = 3.97
+    if e['id'] == 201483110:
+        width = 4.24
     if e['id'] == 154319938:
         # Past the merge the wider road meets the ends of the parking bays.
         width = 9.4
@@ -1162,7 +1187,13 @@ fronts = [
     (-287, -625.16, 1815.38, 1, 'house'),
     (-288, -650.48, 1777.68, 2, 'house'),
     (-289, -591.2, 1774.9, 1, 'shed'),
-    (-290, -592.83, 1791.91, 1, 'shed')
+    (-290, -592.83, 1791.91, 1, 'shed'),
+    (-292, -608.19, 1940.60, 1, 'retail'),
+    (-293, -605.88, 1959.89, 1, 'retail'),
+    (-294, -586.41, 1985.78, 1, 'house'),
+    (-295, -576.85, 1985.05, 1, 'shed'),
+    (-296, -560.70, 1981.90, 1, 'house'),
+    (-297, -648.85, 1824.25, 1, 'house')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
