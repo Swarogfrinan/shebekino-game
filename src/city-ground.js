@@ -179,6 +179,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const o of areas)if(o.kind==='gravel'){
       drawArea(o);
       if(o.finish?.service)paintServiceYard(ctx,o.finish,quality);
+      if(o.finish?.titovka)paintTitovkaVerge(ctx,o.finish,quality);
     }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.

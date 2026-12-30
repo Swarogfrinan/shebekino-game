@@ -122,7 +122,7 @@ function detailBorService({site,grades,model,patches}){
   }
   const lines=[[3.01,-10.02],[41.81,-18.2],[68.93,-15.78],[87.94,-19.26]];
   for(const [i,[u,v]] of lines.entries())put('svcPost',u,v,0,{
-    next:i+1<lines.length&&point(...lines[i+1]),cross:i===2&&mo.point(1308.67,75.31)});
+    next:i+1<lines.length?point(...lines[i+1]):titovkaSite(site).point(18.68,16.91),cross:i===2&&mo.point(1308.67,75.31)});
 }
 
 

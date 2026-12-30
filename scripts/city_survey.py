@@ -732,9 +732,40 @@ def service_plot(w, t):
 
 
 service_walk = mo_link(1004345740, 0, 1307.12, 87.97)
+
+
+# At the first row of cottages the houses and their front gardens make
+# a smaller angle than the bend in the road. These measured extents are
+# rounded, and several joined outlines are split at the change of roof.
+def titov_plot(u, v):
+    c, s = math.cos(.221), math.sin(.221)
+    return mo_plot(1345.1 + c*u + s*v, 76.3 - s*u + c*v)
+
+
+# The concrete path continues in front of the gardens. A gravel turn
+# crosses it at grade, shared by a pair of houses in each case.
+def titov_drive(key, index, u, v, mouth, width, end):
+    edge = LineString(points(by_way[325356394])[index:index+2])
+    end_on_main = edge.project(Point(titov_plot(u, v)))
+    joint = tuple(round(d, 2) for d in edge.interpolate(end_on_main).coords[0])
+    rail_stubs.setdefault(325356394, []).append((index, end_on_main, joint))
+    step = titov_plot(*mouth)
+    rail_reach(key, 3, width, [joint, step, *[titov_plot(*p) for p in end]], 64)
+    return step
+
+
+poplars_drive = titov_drive(-151, 16, 86.47, -7.64, (86.98, -.98), 3.04,
+                            [(88.76, 8.29), (90.36, 18.37)])
+green_drive = titov_drive(-152, 17, 108.99, -9.89, (109.54, -3.32), 3.21,
+                          [(110.13, 5.29), (112.51, 18.59)])
+ornate_drive = titov_drive(-153, 17, 135.94, -12.65, (136.48, -5.75), 3.44,
+                           [(137.42, 1.07), (136.39, 5.25)])
 rail_reach(-150, 4, 1.44, [service_walk] + [mo_plot(u, v) for u, v in [
     (1313.4, 88.96), (1325.48, 88.66), (1332.38, 87.28), (1354.5, 80.4),
-    (1377.7, 73.38), (1388.8, 69.86)]])
+    (1377.7, 73.38), (1388.8, 69.86)]] + [
+    titov_plot(58.62, 1.83), titov_plot(72.97, .44), poplars_drive, green_drive,
+    titov_plot(120.29, -4.37), ornate_drive, titov_plot(148.34, -6.86),
+    titov_plot(157.49, -8.13), titov_plot(166.41, -9.93)])
 
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
@@ -1514,6 +1545,46 @@ service_block(-370, 48.91, -7.52, 56.44, 3.2, 1, 'shed')
 service_block(-371, 66.71, -4.01, 80.6, 3.41, 1)
 service_block(-372, 43.53, -74.98, 58.19, -63.85, 2)
 service_block(-373, 47.15, -63.85, 52.38, -60.31, 1)
+
+def titov_block(key, left, low, right, high, floors=1, kind='house'):
+    corners = [(left, low), (left, high), (right, high), (right, low)]
+    polygon = Polygon([titov_plot(*corner) for corner in corners])
+    record_block(key, '', '', floors, kind, polygon)
+    building_shapes.append(polygon)
+
+
+titov_block(-374, -28.42, -34.71, -14.77, -21.01)
+titov_block(-375, -6.31, -22.61, 6.37, -13.27)
+titov_block(-376, 6.37, -21.03, 9.82, -14.18)
+titov_block(-377, 10.37, -21.82, 15.03, -13.51, 1, 'shed')
+titov_block(-378, 17.87, -22.91, 24.97, -14.86)
+titov_block(-379, 22.06, -28.03, 28.09, -22.91, 1, 'shed')
+titov_block(-380, 30.65, -31.21, 40.94, -19.01)
+titov_block(-381, 27.86, -34.31, 33.48, -31.21)
+titov_block(-382, -4.69, 28.37, .98, 34.68, 1, 'shed')
+titov_block(-383, 1.99, 27.64, 9.14, 37.38)
+titov_block(-384, 10.28, 29.33, 23.83, 42.78, 2)
+titov_block(-385, 11.13, 26.95, 15.81, 29.33)
+titov_block(-386, 24.84, 25.73, 35.55, 37.34)
+titov_block(-387, 36.11, 28.05, 42.67, 35.61, 1, 'shed')
+
+titov_block(-388, 52.13, -24.66, 57.96, -17.63)
+titov_block(-389, 57.96, -24.6, 60.73, -20.12, 1, 'shed')
+titov_block(-390, 65.39, -26.71, 73.47, -17.49)
+titov_block(-391, 99.87, -28.42, 110.52, -18.82)
+titov_block(-392, 110.52, -26.45, 114.47, -18.84, 1, 'shed')
+titov_block(-393, 114.47, -31.94, 125.8, -20.11)
+titov_block(-394, 128.31, -27.54, 132.81, -20.71, 1, 'shed')
+titov_block(-395, 134.41, -32.51, 142.37, -23.19)
+titov_block(-396, 150.63, -34.04, 159.52, -24.02)
+titov_block(-397, 43.96, 25.22, 54.34, 33.26)
+titov_block(-398, 56.9, 23.89, 66.91, 34.58)
+titov_block(-399, 80.53, 23.98, 88.27, 35.14)
+titov_block(-400, 94.24, 23.04, 105.74, 32.39)
+titov_block(-401, 109.74, 22.27, 115.61, 33.58, 1, 'shed')
+titov_block(-402, 116.06, 20.79, 129.85, 34.04)
+titov_block(-403, 148.24, 13.87, 160.39, 28.77, 2)
+titov_block(-404, 168.81, 16.08, 178.71, 27.72, 2)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

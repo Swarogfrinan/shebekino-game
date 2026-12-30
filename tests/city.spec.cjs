@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn {world:createStreetWorld(townSurvey, shebekinoStreetDetails()), grill:streetGrill};')();
@@ -1316,4 +1316,45 @@ test('У Фрунзе зайти за курицей, оплатить, выйт
   await expect(page.locator('#grillBonus')).toBeHidden();
   await expect(page.locator('#grillBalance')).toHaveText('2 монеты');
   expect(errors).toEqual([]);
+});
+
+test('Титовка. Три коротких подъезда к дворам пересекают дорожку, машины оставляют проход', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Одна и та же карта в обоих браузерах');
+  const w=loadWorld(),ends=s=>[[s.x,s.z],[s.X,s.Z]],road=id=>w.segments.filter(s=>s.id===id);
+  const links=id=>road(id).flatMap(ends),walk=links(-150),line=links(325356394);
+  const drives=[-151,-152,-153].map(road);
+  for(const drive of drives){
+    const [[x,z],joint]=ends(drive[0]);
+    expect(line).toContainEqual([x,z]);
+    expect(walk).toContainEqual(joint);
+    expect(drive[0].d).toBeGreaterThan(6.1);
+    expect(drive[0].d).toBeLessThan(7.5);
+    for(const s of drive){
+      expect(s.level).toBe(3);
+      for(const dir of [-1,1]){
+        const end=dir>0?0:s.d;
+        const p={...w.lanePoint(s,end,dir),ride:true};
+        for(let k=1;k<=Math.ceil(s.d*10);k++){
+          const goal=w.lanePoint(s,end+dir*Math.min(k/10,s.d),dir);
+          w.advance(p,goal.x-p.x,goal.z-p.z,0);
+          if(Math.hypot(p.x-goal.x,p.z-goal.z)>.02)throw Error('Закрыт подъезд '+s.id);
+        }
+      }
+    }
+  }
+  const alert=w.placements.find(o=>o.bends);
+  const {s}=w.nearest(alert.x,alert.z);
+  expect(s.id).toBe(325356394);
+  expect(Math.sin(alert.a)*s.dx+Math.cos(alert.a)*s.dz).toBeGreaterThan(.97);
+  const autos=w.placements.filter(o=>o.kind==='car');
+  const near=(p,r)=>autos.filter(o=>Math.hypot(p.x-o.x,p.z-o.z)<r);
+  const parked=near(alert,37).concat(drives.flatMap(([p])=>near(p,27)));
+  const unique=[...new Set(parked)];
+  expect(unique).toHaveLength(10);
+  expect(unique.filter(o=>o.shape==='boxVan')).toHaveLength(1);
+  for(const o of unique){
+    const plane=w.carPlane(o);
+    expect(plane.warp).toBeLessThan(.027);
+    expect(Math.hypot(plane.dx,plane.dz)).toBeLessThan(.108);
+  }
 });

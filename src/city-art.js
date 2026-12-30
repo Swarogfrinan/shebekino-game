@@ -613,6 +613,15 @@ function createStreetPalette(T){
     rect(0,0,48,40,'#e1dfd3');
     text(String(n),24,21,26,'#262723',40);
   },...reserve(48,40));
+  paint('bends',64,64,()=>{
+    g.scale(.5,.5);
+    triangle(64,64,62,'#bb2420');
+    triangle(64,64,49,'#faf9ef');
+    g.beginPath();g.moveTo(58,96);g.lineTo(58,86);
+    g.bezierCurveTo(58,74,78,79,78,65);g.lineTo(78,61);
+    g.bezierCurveTo(78,52,60,55,60,44);g.lineTo(60,40);
+    g.strokeStyle='#16252c';g.lineWidth=10;g.stroke();
+  },...reserve(64,64));
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   function sign(s,bg,fg){
     if(slots.has(s))return;
@@ -908,6 +917,10 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
     const F=frame(cx,base,cz,angle),P=F.p, {plane,box,s}=F;
     const L=w.d,R=L/2,publicSide=i===model.front||i===model.bank||i===model.wrap;
     const bottom=h.passage?clearance:Math.min(-.46,world.ground(w.u,w.v)-base-.25,world.ground(w.U,w.V)-base-.25);
+    if(model.tit){
+      drawTitovkaFace(batch,F,i,L,height,bottom,quality,model);
+      continue;
+    }
     if(model.service){
       drawServiceFace(batch,F,i,L,height,bottom,quality,model);
       continue;
@@ -1345,7 +1358,7 @@ function drawStreetProp(B,world,o,quality){
       plane(0,1.89,.054,2.57,warning?1.2:.61,'white',o.label||'danger',1);
     }else{
       if(!o.attached)post(0,-.02,0,.039,2.91,'#919491');
-      for(const [i,name] of (kind==='speed'?['children','forty','bump']:['cross']).entries()){
+      for(const [i,name] of (o.bends?['bends','thirty','children']:kind==='speed'?['children','forty','bump']:['cross']).entries()){
         const h=kind==='speed'?.96+i*.76:o.attached?1.915:2.22;
         if(name==='cross'){
           box(0,h,.04,.73,.73,.054,'#8a8b83');
@@ -1354,7 +1367,7 @@ function drawStreetProp(B,world,o,quality){
             B.frame(x,y,z,a+Math.PI).plane(0,h,.067,.715,.715,'white','cross',1);
           }
         }
-        else if(name==='forty')f.disk(0,h+.357,.062,.354,'#8a8b83',.87,22);
+        else if(name==='forty'||name==='thirty')f.disk(0,h+.357,.062,.354,'#8a8b83',.87,22);
         else B.tri(p(-.358,h+.035,.062),p(.358,h+.035,.062),p(0,h+.715,.062),'#8a8b83',.87);
         plane(0,h,.075,.715,.715,'white',name,1);
       }
@@ -1443,6 +1456,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind.startsWith('tit'))return drawTitovkaProp(B,f,o,quality,world);
   if(kind.startsWith('svc'))return drawServiceProp(B,f,o,quality,world);
   if(kind.startsWith('may'))return drawMayProp(B,f,o,quality,world);
   if(kind.startsWith('bor'))return drawBorProp(B,f,o,quality,world);
