@@ -477,10 +477,10 @@ function createStreetPalette(T){
     }
     rect(0,31,128,1,'#7c7771');
   },...reserve(128,64));
-  for(const n of [3,4,6,8,13,15,'13R'])paint('blueTab'+n,96,64,()=>{
+  for(const n of [3,4,6,8,13,15,'13R',52,54,56,60])paint('blueTab'+n,96,64,()=>{
     const blue='#284577';
     rect(2,1,92,16,blue);
-    text([3,4,8].includes(n)?'ФРУНЗЕ':n==='13R'?'ЖЕЛЕЗНОДОРОЖНАЯ':'МИЧУРИНА',48,10,12,'white',88);
+    text([3,4,8,52,54,56,60].includes(n)?'ФРУНЗЕ':n==='13R'?'ЖЕЛЕЗНОДОРОЖНАЯ':'МИЧУРИНА',48,10,12,'white',88);
     rect(21,17,54,30,blue);
     g.fillStyle=blue;g.beginPath();g.moveTo(20,46);g.lineTo(76,46);g.lineTo(48,63);g.fill();
     text(String(parseInt(n,10)),48,34,32,'#f8f6df',47);
@@ -552,6 +552,31 @@ function createStreetPalette(T){
       g.lineTo(i+16,6);g.lineTo(i+31,32);g.lineTo(i+16,59);g.closePath();g.stroke();
     }
   },...reserve(96,64));
+  // A 12-course silicate brick strip, painted timber siding and galvanized
+  // fence metal. Varying the proportions is useful for short walls and gates.
+  paint('whitewash',192,64,()=>{
+    rect(0,0,192,64,'#ddd8cf');
+    for(let j=0;j<12;j++)for(let i=0;i<13;i++){
+      const n=243+(i*19+j*59+i*j*17)%13;
+      rect((i-(j%2)*.5)*16,j*64/12,15.46,4.76,'rgb('+n+','+n+','+(n-2)+')');
+    }
+  },...reserve(192,64));
+  paint('sidings',192,64,()=>{
+    rect(0,0,192,64,'#f3f0e9');
+    for(let j=0;j<7;j++){
+      rect(0,j*64/7,192,1.24,'#d0cdc7');
+      rect(0,j*64/7+1.24,192,1.24,'#ffffff');
+    }
+  },...reserve(192,64));
+  paint('fluted',128,64,()=>{
+    rect(0,0,128,64,'#f6f5f2');
+    for(let i=0;i<16;i++){
+      rect(i*8,0,1.91,64,'#d0cfcc');
+      rect(i*8+1.91,0,1.35,64,'#dbd8d1');
+      rect(i*8+3.26,0,1.58,64,'#ffffff');
+      for(const j of [7,56])rect(i*8+1,j,1.2,1.1,'#858382');
+    }
+  },...reserve(128,64));
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -874,7 +899,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       };
       const a0=gable?end(-R):0,a1=gable?end(R):0;
       const seam=a0*a1<0?-R+L*a0/(a0-a1):null;
-      gablePeak=seam??0;
+      gablePeak=model.moch?seam:seam??0;
       const bar=quality&&seam!=null&&model.michurina==='garden'&&i===model.front;
       for(let j=0;j<(seam==null?n:2);j++){
         const ua=seam==null?-R+L*j/n:j?seam:-R,ub=seam==null?-R+L*(j+1)/n:j?R:seam;
@@ -897,6 +922,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.moch&&drawMochalinaFace(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
     if(model.frMill&&drawFrunzeMillFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.frEast&&drawFrunzeEastFace(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
     if(model.michExit&&drawMichurinaExitFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1362,6 +1388,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind!=='car'&&drawMochalinaProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawFrunzeMillProp(B,f,o,quality))return;
   if(kind!=='car'&&drawFrunzeEastProp(B,f,o,quality))return;
   if(kind!=='car'&&drawMichurinaExitProp(B,f,o,quality))return;
@@ -1391,6 +1418,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
+  if(o.shape==='tipper')return drawMochalinaTruck(B,f,o,quality);
   if(o.shape==='semi'||o.shape==='bus41')return drawNorthTruck(B,f,o,quality);
   if(o.shape==='spare')return drawRailJeep(B,f,o,quality);
   if(o.shape==='yardTruck'||o.shape==='trailer')return drawYardVehicle(B,f,o,quality);

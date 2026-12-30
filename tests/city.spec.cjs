@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -884,7 +884,8 @@ test('Поворот на Володарского, знаки у садика �
     const loc=w.nearest(gate.x,gate.z,undefined,s=>s.id===60228845);
     expect(w.numberAt(loc.x,loc.z,gate.a+Math.PI,loc.s)).toBe(gate.plate);
   }
-  expect(w.placements.filter(o=>o.kind==='car'&&o.shape==='wagon'&&o.roofRails)).toHaveLength(1);
+  const parked=w.placements.filter(o=>o.kind==='car'&&o.shape==='wagon'&&o.roofRails);
+  expect(parked.filter(o=>w.nearest(o.x,o.z,undefined,s=>s.level<=3).s.id===60228845)).toHaveLength(1);
 });
 
 test('Оба выезда на Фрунзе, узкая полоса у торца и проход от лавки на Мичурина', ({}, testInfo) => {
@@ -1009,4 +1010,46 @@ test('У проходной два въезда на одну стоянку, з
         throw Error('Нет проезда между машинами у ЗАГСа или завода '+s.id+' / '+dir+' / '+t);
     }
   }
+});
+
+test('Оба смещения на Фрунзе, съезды в сторону леса и проход вдоль гаражей', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=nodes(road(201483133)),east=a(road(60228869)[0]),west=road(60228853);
+  expect(main).toContainEqual(east);
+  expect(main).toContainEqual(a(west[0]));
+  expect(Math.hypot(west[0].x-east[0],west[0].z-east[1])).toBeCloseTo(17.33,1);
+  const bend=road(867289121)[0],down=road(457326478),track=road(519137507);
+  expect(a(bend)).toEqual(b(west.at(-1)));
+  expect(a(bend)).toEqual(b(down.at(-1)));
+  expect(b(bend)).toEqual(b(track.at(-1)));
+  expect(bend.d).toBeCloseTo(19.04,1);
+  expect(w.ground(...a(bend))-w.ground(...a(down[0]))).toBeGreaterThan(4);
+  expect(down.every(s=>s.level===1)).toBe(true);
+  expect(track.every(s=>s.level===3)).toBe(true);
+  expect(nodes(road(992753203))).toContainEqual(a(road(-131)[0]));
+  for(const id of [-131,992753204,992753203,849929907])for(const s of road(id)){
+    for(let t=0;t<s.d;t+=.1)if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))
+      throw Error('Перекрыта дорожка на Фрунзе '+id+' / '+t);
+  }
+  for(let id=-132;id>=-142;id--){
+    const entry=road(id),walk=nodes(road(id>=-136?-131:992753204));
+    expect(nodes(west)).toContainEqual(a(entry[0]));
+    expect(walk).toContainEqual(b(entry[0]));
+    expect(entry.every(s=>s.level===3&&(s.flags&64))).toBe(true);
+    for(const s of entry)for(const dir of [-1,1]){
+      const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+      for(let j=1;j<=Math.ceil(10*s.d);j++){
+        const t=Math.min(j*.1,s.d),v=w.lanePoint(s,dir>0?t:s.d-t,dir);
+        if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.02)
+          throw Error('Нет проезда перед воротами на Фрунзе '+id+' / '+dir+' / '+t);
+      }
+    }
+  }
+  const parked=w.placements.filter(o=>o.kind==='car'&&o.shape==='wagon'&&o.roofRails);
+  expect(parked.filter(o=>w.nearest(o.x,o.z,undefined,s=>s.level<=3).s.id===60228853)).toHaveLength(1);
+  const car=w.placements.find(o=>o.shape==='tipper');
+  expect(car.l).toBeGreaterThan(8);
+  expect(w.contact(car.x,car.z,.31)).toBeTruthy();
 });

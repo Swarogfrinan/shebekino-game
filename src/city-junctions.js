@@ -70,7 +70,7 @@ function traceStreetCorners(points,at,lay,inPolygon){
       const central=Math.abs(x)<1200&&z<3000;
       const major=Math.min(l.s.level,r.s.level)===0;
       const o={x,z,u,v,radius,start,end,arc,p,major,
-        paved:(major||central)&&l.s.id!==201776849&&r.s.id!==201776849,
+        paved:(major||central)&&!l.s.openVerge&&!r.s.openVerge&&l.s.id!==201776849&&r.s.id!==201776849,
         painted:central&&z>-850&&!(x< -824&&x> -940&&(l.s.id===60228869||r.s.id===60228869)),
         arms:[l.s.id,r.s.id]};
       lay(x,z,x,z,'corners',o,21);
@@ -172,7 +172,7 @@ function refineSpeedTables(T,world,geometry,cell,count){
 function traceStreetBends(points,lay,contact){
   const all=[];
   for(const [key,list] of points){
-    if(list.length!==2||list.some(s=>s.apron||s.interchange||s.level>=2&&!s.kerbed||s.deck!=null||s.flags&37||
+    if(list.length!==2||list.some(s=>s.apron||s.openVerge||s.interchange||s.level>=2&&!s.kerbed||s.deck!=null||s.flags&37||
         [160393867,201394133,201972170,201483134].includes(s.id)))continue;
     const [x,z]=key.split(',').map(Number);
     const central=Math.abs(x)<1200&&z<3000,major=list.every(s=>s.level===0);

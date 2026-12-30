@@ -122,6 +122,9 @@ function createStreetWorld(survey, detail) {
       const x=p[i],z=p[i+1],X=p[i+2],Z=p[i+3],dx=X-x,dz=Z-z,d=Math.hypot(dx,dz);
       if(!d)continue;
       const s={id,key,name:names[key],level,width,flags,x,z,X,Z,dx:dx/d,dz:dz/d,d,atStart};
+      // The kerb turns off Lenina and stops at the mouth, well before
+      // the first gate. The descent and forest bend have grass shoulders.
+      if(id===60228853&&atStart>14||id===457326478||id===867289121)s.openVerge=true;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.
       if(level===2&&(id===1549030973||id===201483118||id===201483110||

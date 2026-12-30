@@ -635,6 +635,50 @@ cut = bath_link(929170941, 0, 333.15, -33.34)
 rail_reach(-130, 5, 1.03, [cut, bath_plot(336.32, -31.19), bath_plot(352.99, -25.87),
                            points(by_way[270221545])[43]])
 
+# West arm of Frunze, measured from Lenina, before the first bend.
+def mo_plot(u, v):
+    c, s = math.cos(-2.972894656329236), math.sin(-2.972894656329236)
+    return (round(-952.63 + c*u + s*v, 2), round(2043.49 - s*u + c*v, 2))
+
+
+def mo_link(key, index, u, v):
+    x, z = mo_plot(u, v)
+    c, s = math.cos(1.005), math.sin(1.005)
+    return rail_joint(key, index, (x+421.53)*c - (z-1867.77)*s, (x+421.53)*s + (z-1867.77)*c)
+
+
+# The slab walkway starts at the signed crossing and clock kiosk. It ends
+# on the unpaved shoulder just short of the turn towards Lesnaya. Leave
+# the private parking pads separate from through roads and the map graph.
+north_walk = [mo_link(992753203, 1, 26.66, 6.36)]
+for u, v in [(32.12, 6.28), (48.5, 6.22), (57.9, 6.28), (73.05, 6.17),
+             (78.01, 5.85), (86.74, 6.44), (93.64, 6.49), (113.29, 6.49),
+             (126.6, 6.85), (135.74, 6.99), (146.12, 7.39), (154.33, 7.33),
+             (174.24, 7.16), (189.94, 5.91), (195.17, 5.97), (202.45, 6.94), (215.13, 6.62),
+             (218.43, 6.35), (231.72, 6.43), (254.56, 6.55), (278.26, 6.31),
+             (291.39, 6.15), (302.13, 5.19)]:
+    north_walk.append(mo_plot(u, v))
+rail_reach(-131, 4, 1.31, north_walk)
+# A few short gravel drives, clearly visible between adjacent properties.
+# The lateral pavement crosses them continuously. Preserve their shared
+# vertices, leave the verge intact elsewhere and stop before each gate.
+for k, ix, u, width, end in [(-132, 4, 73.05, 2.92, 8.31),
+                              (-133, 8, 113.29, 3.12, 8.44),
+                              (-134, 12, 154.33, 2.86, 8.22),
+                              (-135, 18, 218.43, 3.15, 7.19),
+                              (-136, 20, 254.56, 3.29, 8.43)]:
+    start = mo_link(60228853, 1, u, 0)
+    rail_reach(k, 3, width, [start, north_walk[ix], mo_plot(u+.05, end)], 64)
+for k, u, v, section, offset in [(-137, 95.43, -6.78, 0, -.44),
+                                  (-138, 139.28, -6.94, 0, .18),
+                                  (-139, 177.58, -7.46, 1, -.29),
+                                  (-140, 197.52, -8.01, 1, -.29),
+                                  (-141, 218.77, -8.55, 1, -.65),
+                                  (-142, 261.38, -6.58, 3, -.29)]:
+    road = mo_link(60228853, 1, u-offset, 0)
+    walk = mo_link(992753204, section, u, v)
+    rail_reach(k, 3, 2.67, [road, walk, mo_plot(u+offset, -9.23 if k in (-137, -142) else -9.7)], 64)
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -660,6 +704,10 @@ for e in street_items:
         # At the dairy the 2013 shelter was by the clock pavilion beyond
         # Lesnaya. The two signal heads at Frunze are later additions.
         if e['id'] in (746628120, 748234996):
+            continue
+        if e['id'] == 9266832159:
+            # At the dirt drive opposite the descent to Lesnaya the
+            # paving gives way to ruts. No foot-crossing signs here.
             continue
         if e['id'] == 5062679972:
             marks.append([kind, *boulevard(1221.14, 3.78), name])
@@ -923,6 +971,12 @@ for e in street_items:
         width = 5.41
     if e['id'] == 201972137:
         width = 5.81
+    if e['id'] == 992753204:
+        width = 1.24
+    if e['id'] == 457326478:
+        width = 4.31
+    if e['id'] == 519137507:
+        level, width = 3, 3.17
     if e['id'] == 938767957:
         width = 5.19
     if e['id'] == 1004345794:
@@ -1184,6 +1238,9 @@ for e in [historical[60236649], school_wing, dorm, spa, *buildings]:
         if e['id'] == 60236648:
             # Community centre on the corner, postal address per Bel.CultReg.
             street = 'Московская улица'
+        if e['id'] == 1178097842:
+            street, n = 'улица Фрунзе', '56'
+            tags = {**tags, 'building:levels': '1'}
         if e['id'] == 201972167:
             street, n = 'улица Фрунзе', '4А'
         if e['id'] == 154319941:
@@ -1245,6 +1302,29 @@ for key, typ, outline in [
     footprint = Polygon([bath_plot(u, v) for u, v in outline])
     record_block(key, '', '', 1, typ, footprint)
     building_shapes.append(footprint)
+
+# Missing 2013 wings and outbuildings. Each is an estimated footprint
+# anchored to the adjoining parcel. Negative keys are local to the game.
+def mo_block(key, outline, typ='house', floors=1):
+    g = Polygon([mo_plot(u, v) for u, v in outline])
+    assert g.is_valid
+    record_block(key, '', '', floors, typ, g)
+    return g
+
+
+for key, u, v, length, depth, typ in [
+    (-333, 49.31, -12.06, 10.77, -8.67, 'house'),
+    (-334, 257.18, -13.27, 16.97, -9.32, 'house'),
+    (-335, 274.24, -14.06, 5.84, -7.11, 'shed'),
+    (-336, 252.13, 11.46, 5.69, 6.46, 'shed'),
+    (-337, 109.41, 12.21, 6.84, 6.07, 'shed'),
+    (-338, 193.91, -13.46, 7.19, -6.45, 'shed'),
+    (-339, 91.25, 12.32, 5.29, 6.28, 'shed'),
+    (-340, 149.73, 22.09, 6.53, 4.23, 'shed'),
+    (-341, 170.92, 12.31, 5.01, 7.09, 'shed'),
+    (-342, 349.74, 34.99, 5.57, 6.48, 'shed')
+]:
+    building_shapes.append(mo_block(key, [(u, v), (u+length, v), (u+length, v+depth), (u, v+depth)], typ))
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
@@ -1322,7 +1402,39 @@ fronts = [
     (-294, -586.41, 1985.78, 1, 'house'),
     (-295, -576.85, 1985.05, 1, 'shed'),
     (-296, -560.70, 1981.90, 1, 'house'),
-    (-297, -648.85, 1824.25, 1, 'house')
+    (-297, -648.85, 1824.25, 1, 'house'),
+    # Street-facing and secondary roofs on Frunze west of the dairy.
+    (-302, *mo_plot(31.8, -15.4), 1, 'house'),
+    (-303, *mo_plot(42, -17.2), 1, 'house'),
+    (-304, *mo_plot(67.4, -16.6), 1, 'house'),
+    (-305, *mo_plot(88.2, -16.2), 1, 'house'),
+    (-306, *mo_plot(107, -17), 1, 'house'),
+    (-307, *mo_plot(119.3, -17), 1, 'shed'),
+    (-308, *mo_plot(129.3, -17.4), 1, 'house'),
+    (-309, *mo_plot(166.6, -16.2), 1, 'house'),
+    (-310, *mo_plot(186.6, -20), 1, 'house'),
+    (-311, *mo_plot(208.7, -17.6), 1, 'house'),
+    (-312, *mo_plot(230.7, -18.5), 1, 'house'),
+    (-313, *mo_plot(240.7, -17.7), 1, 'shed'),
+    (-314, *mo_plot(250.6, -17.6), 1, 'house'),
+    (-315, *mo_plot(304.4, -18.7), 1, 'house'),
+    (-316, *mo_plot(41.8, 15.5), 1, 'house'),
+    (-317, *mo_plot(65.9, 16), 1, 'house'),
+    (-318, *mo_plot(83.1, 18.5), 1, 'house'),
+    (-319, *mo_plot(102.1, 16.2), 1, 'house'),
+    (-320, *mo_plot(124.9, 15.9), 1, 'house'),
+    (-321, *mo_plot(143.6, 18.7), 1, 'house'),
+    (-322, *mo_plot(164.4, 17.3), 1, 'house'),
+    (-323, *mo_plot(182.4, 16.9), 1, 'house'),
+    (-324, *mo_plot(207.9, 20.2), 1, 'house'),
+    (-325, *mo_plot(225.3, 15.1), 1, 'house'),
+    (-326, *mo_plot(244.4, 16.5), 1, 'house'),
+    (-327, *mo_plot(263.6, 15.3), 1, 'house'),
+    (-328, *mo_plot(284, 15.2), 1, 'house'),
+    (-329, *mo_plot(305, 14.9), 1, 'house'),
+    (-330, *mo_plot(317, 20.7), 1, 'shed'),
+    (-331, *mo_plot(390.1, -30.5), 1, 'house'),
+    (-332, *mo_plot(390.5, 14), 2, 'house')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -1445,7 +1557,59 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                             outbuilding = Polygon([p[0]+.59*(p[7]-p[0]), end+.59*(wall-end), wall, p[7]])
                             record_block(-291, '', '', 1, 'shed', Polygon([wall, back, *p[2:7]]))
                         record_block(key-1, '', '', 1, 'shed', outbuilding)
-                    if key in (-281, -283):
+                    if key == -306:
+                        # Two storeys at the back, two separate roofs up
+                        # front. The opening between them is an open yard.
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 16
+                        g = Polygon([p[15], p[0], p[1], p[2], p[14]])
+                        record_block(-343, '', '', 2, 'house', Polygon([p[9], p[8], p[7], p[14]]))
+                        record_block(-344, '', '', 1, 'shed', Polygon([p[3]+(p[2]-p[14])*.15, p[4], p[5], p[6]+(p[2]-p[14])*.15]))
+                    if key == -315:
+                        # The pale house, the brown double doors and the
+                        # small turquoise cottage at its far end share one
+                        # outline in the satellite layer.
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 12
+                        a = p[8] + .42*(p[9]-p[8])
+                        b = p[8] + .66*(p[9]-p[8])
+                        c = p[7] + (a-p[8])
+                        d = p[7] + (b-p[8])
+                        g = Polygon([p[8], a, c, p[7]])
+                        record_block(-345, '', '', 1, 'shed', Polygon([a, b, d, c]))
+                        record_block(-346, '', '', 1, 'house', Polygon([b, p[9], p[10], p[11], p[0], d]))
+                    if key == -317:
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 6
+                        # The garage sits beyond a short flat-roof extension
+                        # of the three-window green house.
+                        end = p[4]+.62*(p[3]-p[4])
+                        back = p[5]+.9*(p[0]-p[5])
+                        g = Polygon([p[4], end, back, p[5]])
+                        record_block(-347, '', '', 1, 'shed', Polygon([p[1], p[2], p[3], p[3]+(p[1]-p[2])]))
+                    if key == -318:
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 12
+                        g = Polygon([p[0], p[1], p[5], p[11]])
+                        record_block(-348, '', '', 1, 'shed', Polygon([p[2], p[3], p[4], p[5]]))
+                        back = p[10] + .076*(p[9]-p[10])
+                        record_block(-349, '', '', 1, 'shed', Polygon([p[5], *p[6:10], back]))
+                    if key == -324:
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 14
+                        g = Polygon([p[5], p[6], p[7], p[5]+p[7]-p[6]])
+                        record_block(-350, '', '', 1, 'shed', Polygon([p[11], p[12], p[13], p[10]]))
+                    if key == -325:
+                        # The dark ornamental palisade and hedge are
+                        # outside the stone house, at the edge of the garden.
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 10
+                        g = Polygon([p[1], p[5], p[6], p[7]])
+                        record_block(-351, '', '', 1, 'shed', Polygon([p[0], p[1], p[8], p[9]]))
+                    west_plates = {-306: '52', -308: '54', -310: '60'}
+                    if key in west_plates:
+                        record_block(key, 'улица Фрунзе', west_plates[key], count, typ, g)
+                    elif key in (-281, -283):
                         record_block(key, 'улица Мичурина', str(39 if key == -281 else 41), count, typ, g)
                     elif key == -245:
                         record_block(key, 'Железнодорожная улица', '18', count, typ, g)

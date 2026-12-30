@@ -94,7 +94,7 @@ function createStreetGround(T,world,renderer,phone) {
         s.id===147248697||s.id===147248700||s.id===1549283405||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
-        s.id===60228853&&s.x>-982||s.id===60228869||s.id===160393868||s.id===154319945&&s.z>1940)continue;
+        s.id===60228853||s.openVerge||s.id===60228869||s.id===160393868||s.id===154319945&&s.z>1940)continue;
       if(s.name==='улица Богдана Хмельницкого'){
         if(s.x>-60)edgeLines(s,6.65,2.4,'#aea69b');
       }else if(!center||s.x>35)edgeLines(s,gap,s.level===0?2.45:1.75,'#aea89e');
@@ -114,7 +114,10 @@ function createStreetGround(T,world,renderer,phone) {
     }
     paintStadium(ctx,cell,quality);
     for(const s of roads)if(s.level===4||s.level===5){
-      if(s.id===849922004)patch(s,-.86,'#989562');
+      if(s.id===-131||s.id===992753204){
+        patch(s,.021,s.id===-131?'#afa896':'#bcb09d');
+        if(quality)paintMochalinaPath(ctx,s,line);
+      }else if(s.id===849922004)patch(s,-.86,'#989562');
       else patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
     }
     paintLeninaSquare(ctx,quality,areas,poly);
@@ -139,6 +142,9 @@ function createStreetGround(T,world,renderer,phone) {
           edgeLines(s,.81,.55,'#c0af95');
         }
         continue;
+      }
+      if(s.openVerge||s.id===60228853){
+        patch(s,.79,'#857866');patch(s,.35,'#766d60');continue;
       }
       if(s.id===160393867){patch(s,.29,'#948671');continue}
       // Open verge to the houses, flush pavers on the parking side.
@@ -360,7 +366,7 @@ function createStreetGround(T,world,renderer,phone) {
       const {x,z,s}=road;
       // Only the north approach on Pugacheva and the fluorescent signs on
       // Frunze were marked by posts alone. No zebra on the side street.
-      if(s.id===60228869&&x>-540||s.id===147248697&&x< -330||s.id===44948985&&x>-421&&x< -230)continue;
+      if(s.id===60228853||s.id===60228869&&x>-540||s.id===147248697&&x< -330||s.id===44948985&&x>-421&&x< -230)continue;
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
       if(s.id===201483133){
         ctx.fillStyle='#dedbcd';
@@ -451,7 +457,7 @@ function drawStreetKerbs(batch,world,cell,quality){
   drawCurvedStreetKerbs(batch,world,cell,quality,terrains);
   drawMuseumKerbs(batch,world,cell);
   for(const s of lanes){
-    if(s.apron||s.flags&1||s.level>=2&&!s.kerbed||s.interchange||s.id===160393867||s.id===201972170||s.id===201394133)continue;
+    if(s.apron||s.openVerge||s.flags&1||s.level>=2&&!s.kerbed||s.interchange||s.id===160393867||s.id===201972170||s.id===201394133)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;
@@ -460,7 +466,7 @@ function drawStreetKerbs(batch,world,cell,quality){
       world.tileSize*(Math.max(0,-s.dx)+Math.max(0,-s.dz))-10)/unit));
     for(let k=begin;k<n;k++){
       const m=(k+.5)*unit,cx=s.x+s.dx*m,cz=s.z+s.dz*m;
-      if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12)continue;
+      if(cx<x0-12||cx>x1+12||cz<z0-12||cz>z1+12||s.id===60228853&&m>14.27)continue;
       for(const side of [-1,1]){
         if(s.id===60228845&&side<0&&s.atStart+m>335&&s.atStart+m<607.7)continue;
         if(s.id===201483134&&(s.atStart+m>286||side>0&&s.atStart+m>55))continue;
