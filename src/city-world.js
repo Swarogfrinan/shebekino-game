@@ -125,7 +125,9 @@ function createStreetWorld(survey, detail) {
       // The kerb turns off Lenina and stops at the mouth, well before
       // the first gate. The descent and forest bend have grass shoulders.
       if(id===60228853&&atStart>14||id===457326478||id===867289121||id===867289120||
-        id===992753206||id===270221503||id===537907199||id===537907200||id===325356394)s.openVerge=true;
+        id===992753206||id===270221503||id===537907199||id===537907200||
+        id===325356394||id===1004345731||id===146623628||id===1004345734||
+        id===1004345735||id===1004345736)s.openVerge=true;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.
       if(level===2&&(id===1549030973||id===201483118||id===201483110||
@@ -348,7 +350,9 @@ function createStreetWorld(survey, detail) {
         if(apron&&Math.hypot(X-apron.island[0],Z-apron.island[1])<80){
           while(d<kerb+6&&inPolygon(...position(d),apron.outline))d+=.05;
         }
-        const [x,z]=position(d+(nursery&&side>0?1.87:.86));
+        // The rough shoulder runs behind the marking at the forest stop.
+        const shoulder=s.id===1004345736?(side<0?6.916:3.34):.86;
+        const [x,z]=position(d+(nursery&&side>0?1.87:shoulder));
         return {x,z,a:Math.atan2(s.dx*side,s.dz*side)};
       });
       put(X,Z,X,Z,'paint',mark,16);

@@ -163,6 +163,10 @@ for e in land + parks:
     elif e['type'] == 'relation' and e['id'] == 11933717:
         # Ekaterinovka, the mixed pine wood on either side of Mochalina.
         kind = 'bor'
+    elif e['type'] == 'way' and e['id'] == 446901339:
+        # Tall mixed skyline above the houses on Shishkina. Keep both
+        # walking tracks in their own layer through the pine stand.
+        kind = 'bor'
     elif natural in ('wood', 'scrub') or use == 'forest':
         kind = 'pine' if tags.get('leaf_type') == 'needleleaved' else 'wood'
     elif e['id'] == 929165427:
@@ -904,6 +908,10 @@ for e in street_items:
         # At the dairy the 2013 shelter was by the clock pavilion beyond
         # Lesnaya. The two signal heads at Frunze are later additions.
         # The 2013 stop faced the broad side of the supermarket.
+        if e['id'] == 9266831940:
+            # The open waiting bay on the forest side in 2013.
+            marks.append([kind, *meadow_plot(929.86, -81.55), name])
+            continue
         if e['id'] == 8617264538:
             marks.append([kind, *meadow_plot(893.68, 26.87), name])
             continue
@@ -1928,6 +1936,39 @@ meadow_block(-541, 867.049, 58.084, 7.648, 10.476, -.157, floors=2)
 meadow_block(-542, 872.740, 58.985, 3.829, 10.476, -.157)
 meadow_block(-543, 876.549, 59.588, 3.814, 10.476, -.157)
 
+# First properties beyond the wide west mouth of the bypass.
+meadow_block(-544, 948.583, -6.267, 11.343, 10.014, .166)
+meadow_block(-545, 941.174, -3.195, 3.98, 5.697, .166, kind='shed')
+meadow_block(-546, 963.097, -8.340, 10.096, 10.121, .158)
+meadow_block(-547, 969.994, -9.054, 3.506, 8.489, .158, kind='shed')
+meadow_block(-548, 977.501, -3.247, 9.361, 9.095, .099)
+meadow_block(-549, 961.027, 41.089, 9.357, 10.497, -.154)
+meadow_block(-550, 959.760, 62.930, 12.142, 5.742, -.164, kind='shed')
+meadow_block(-551, 981.280, 42.010, 10.39, 9.488, -.242)
+meadow_block(-552, 992.855, -4.036, 8.24, 9.331, .157)
+meadow_block(-553, 999.165, -4.732, 4.118, 8.482, .157, kind='shed')
+meadow_block(-554, 1009.697, -6.424, 10.567, 8.737, .113)
+meadow_block(-555, 1010.359, -13.749, 5.095, 5.429, .113)
+meadow_block(-556, 1025.909, -6.956, 8.036, 9.082, .031)
+meadow_block(-557, 1027.160, -14.062, 4.738, 4.834, .031)
+meadow_block(-558, 1042.268, -7.958, 8.405, 8.921, .025)
+meadow_block(-559, 1034.607, -6.800, 5.764, 6.189, -.049, kind='shed')
+meadow_block(-560, 989.391, 41.594, 4.687, 7.44, -.164, kind='shed')
+meadow_block(-561, 1000.964, 43.715, 10.522, 9.12, -.221)
+meadow_block(-562, 1024.159, 47.693, 9.876, 13.964, -.207)
+meadow_block(-563, 1030.608, 48.351, 2.822, 12.77, -.207)
+meadow_block(-564, 1035.126, 46.505, 4.587, 9.396, -.168, kind='shed')
+meadow_block(-565, 1013.870, 45.662, 4.69, 12.095, -.121, kind='shed')
+meadow_block(-566, 1046.072, 45.140, 10.42, 11.551, -.085, floors=2)
+meadow_block(-567, 1020.117, 56.258, 6.225, 3.98, -.207)
+meadow_block(-568, 935.506, -9.332, 7.994, 4.437, -1.512, kind='shed')
+# Steep rooflines behind the 14K-3 shelter.
+meadow_block(-569, 961.031, -71.135, 6.678, 12.213, -1.682, kind='shed')
+meadow_block(-570, 962.101, -86.338, 11.46, 13.551, -1.574)
+meadow_block(-571, 962.341, -98.527, 10.829, 13.276, -1.643)
+meadow_block(-572, 985.556, -84.951, 11.285, 14.735, -1.597)
+meadow_block(-573, 982.701, -70.065, 6.311, 8.666, -1.567, kind='shed')
+
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
 # A single source line may be split into several labelled reaches, so
@@ -2096,6 +2137,10 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 shape = shape.difference(streets_index.geometries[j].buffer(1.6))
         for g in split(shape):
             if g.geom_type == 'Polygon' and g.area >= 16:
+                # Checkerboard Titovka shelter. Only the two returns, bench
+                # and rear panels obstruct walking under this roof.
+                if g.contains(Point(*meadow_plot(930.45, -81.4))):
+                    continue
                 # The rectangular roof in the square is the stage, not a house.
                 role = 'stage' if g.contains(Point(-736, 976)) else 'shed' if garage else 'auto'
                 # In October 2013 this lot was still open behind lengths of

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -1606,7 +1606,8 @@ test('Мочалина, 144. Общий перекрёсток 2013 года, о
   }
   expect(blocked).toBe(0);
   const near=o=>Math.hypot(o.x-market.sill[0],o.z-market.sill[1])<36;
-  const cars=w.placements.filter(o=>o.kind==='car'&&near(o));
+  const side=(x,z)=>c.dx*(z-c.Z)-c.dz*(x-c.X);
+  const cars=w.placements.filter(o=>o.kind==='car'&&near(o)&&side(o.x,o.z)*side(...market.sill)>0);
   expect(cars.map(o=>o.shape).sort()).toEqual(['jeep','saloon','semi']);
   expect(cars.find(o=>o.coldStore)).toMatchObject({shape:'semi',l:16.43});
   for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.011);
@@ -1624,4 +1625,40 @@ test('Мочалина, 144. Общий перекрёсток 2013 года, о
     expect(w.travelHeight(p)-base).toBeCloseTo(.615*Math.min(1,i/1.381,(10.52-i)/1.381),2);
   }
   expect(free(local(stair,-1.29,5.26))).toBe(false);
+});
+
+test('За объездной. Мочалина без бордюра, стоянка и доступный павильон «Титовка»', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const way=w.segments.filter(s=>s.id===1004345731);
+  expect(way.reduce((n,s)=>n+s.d,0)).toBeCloseTo(783.834,2);
+  expect(way.every(s=>s.openVerge&&s.width===5.8)).toBe(true);
+  for(const [house,front,tit] of [[-544,1,'wineVerge'],[-548,1,'blueLedges'],[-556,1,'chocolateBand'],
+    [-566,3,'looseBlock'],[-568,1,'noticeWall'],[-570,1,'forestLoft']])
+    expect(detail.buildings.get(house)).toMatchObject({front,tit});
+  expect(detail.buildings.get(-566).floors).toBe(2);
+  for(const s of way.slice(0,6)){
+    for(let i=0;i<s.d;i+=.337)for(const d of [-1,1]){
+      expect(w.hit(s.x+s.dx*i-s.dz*d*1.21,s.z+s.dz*i+s.dx*d*1.21,
+        Math.atan2(s.dx,s.dz)+(d===1?0:Math.PI),true,.138)).toBeFalsy();
+    }
+  }
+  const car=w.placements.find(o=>o.byBanner);
+  expect(car.shape).toBe('saloon');
+  expect(w.carPlane(car).warp).toBeLessThan(.011);
+  expect(w.hit(car.x,car.z,0,false)).toBeTruthy();
+  const stop=w.placements.find(o=>o.kind==='titWestSquares');
+  const node=w.survey.marks.find(([kind,x,z])=>kind==='bus_stop'&&Math.hypot(x-stop.x,z-stop.z)<.03);
+  expect(node[3]).toBe('Титовка');
+  expect(w.areaName(stop.x,stop.z)).toBe('Остановка «Титовка»');
+  const local=(u,v)=>[stop.x+Math.cos(stop.a)*u+Math.sin(stop.a)*v,
+    stop.z-Math.sin(stop.a)*u+Math.cos(stop.a)*v];
+  const base=w.ground(stop.x,stop.z);
+  for(let i=-.81;i<3.96;i+=.121)for(const x of [-1.5,0,1.51]){
+    const p=local(x,i);
+    expect(w.hit(...p,0,false,.042)).toBeFalsy();
+    expect(w.ground(...p)).toBeCloseTo(base,3);
+  }
+  for(const [x,z] of [[-2.576,1.33],[-2.228,0],[.27,-1.516],[2.414,.2],[2.671,1.25]])
+    expect(w.hit(...local(x,z),0,false)).toBeTruthy();
 });

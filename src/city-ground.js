@@ -88,7 +88,10 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const o of areas)if(o.kind==='wornGrass'){
-      poly(o.p);paintMeadowWear(ctx,o.finish,quality);
+      poly(o.p);
+      if(o.finish.ruts)paintWestRuts(ctx,o.finish,quality);
+      else if(o.finish.forest)paintForestVerge(ctx,o.finish,quality);
+      else paintMeadowWear(ctx,o.finish,quality);
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
@@ -149,7 +152,8 @@ function createStreetGround(T,world,renderer,phone) {
       }
       if(s.openVerge||s.id===60228853){
         patch(s,.79,'#857866');patch(s,.35,'#766d60');
-        if(s.id===325356394&&s.atStart>1091.9)paintTitovkaSand(ctx,s,quality);
+        if((s.id===325356394&&s.atStart>1091.9)||(s.id===1004345731&&s.atStart<130))
+          paintTitovkaSand(ctx,s,quality);
         continue;
       }
       if(s.id===160393867){patch(s,.29,'#948671');continue}
@@ -188,6 +192,7 @@ function createStreetGround(T,world,renderer,phone) {
       if(o.finish?.meadow)paintMeadowSurface(ctx,o.finish,quality);
       if(o.finish?.turnout)paintTitovkaTurnout(ctx,o.finish,quality);
       if(o.finish?.drive)paintMochalinaDrive(ctx,o.finish,quality);
+      if(o.finish?.forest)paintForestVerge(ctx,o.finish,quality);
     }
     // The narrow concrete footway crosses the gravel drives in Titovka.
     for(const s of roads)if(s.id===-160||s.id===-161||s.id===-162||s.id===-164||s.id===-165){
@@ -353,7 +358,11 @@ function createStreetGround(T,world,renderer,phone) {
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
-      if(s.id===154319938){
+      if(s.id===1004345736&&s.atStart<77){
+        ctx.setLineDash([]);
+        line(s.x,s.z,s.X,s.Z,.104,'#e1ddc99c');
+        edgeLines(s,s.width*.5-.163,.113,'#dfdac8a0');
+      }else if(s.id===154319938){
         const d=Math.min(s.d,Math.max(0,182-s.atStart));
         line(s.x,s.z,s.x+s.dx*d,s.z+s.dz*d,.122,'#dcd7ca99');
         if(d<s.d){
@@ -425,7 +434,7 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.fillStyle='#dedbcd';
         for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*(s.apron?6.6:12.1),.144);
       }
-      const width=left+right,whiteOnly=s.id===201483134&&s.atStart>80||s.id===364460501||
+      const width=left+right,whiteOnly=s.id===1004345736||s.id===201483134&&s.atStart>80||s.id===364460501||
         s.id===248990797||s.id===60228869;
       ctx.fillStyle='#77726b';ctx.fillRect(-2,-right,4,width);
       const n=Math.ceil((width-.3)/.48),step=(width-.3)/n;
@@ -617,6 +626,75 @@ function paintVergePool(g,points,q){
       const u=l+(.511+.501*Math.cos(i*2.444+z))*(r-l),v=b+(.563+.414*Math.sin(i*3.017+x))*(f-b);
       g.fillStyle=i%4?'#ccd2ce3b':'#352c23a2';
       g.fillRect(u,v,.052+.116*(i%3),.028+(i%2)*.037);
+    }
+  }
+  g.restore();
+}
+
+// Gate to shoulder. Keep an unbroken grass strip between the paired ruts.
+// The noise is local to each plot so the tread continues across tile seams.
+function paintWestRuts(g,{start,end,seed},q){
+  const [x,z]=start,[u,v]=end,w=Math.hypot(u-x,v-z);
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  g.save();g.clip();g.translate(x,z);g.rotate(-Math.atan2(u-x,v-z));
+  g.fillStyle='#50402424';g.fillRect(-3,0,6,w);
+  const d=(rand()-.5)*.49,a=rand()*6.28;
+  const cross=(s,t)=>s*(.798+.09*t)+Math.sin(a+t*7)*.07+d*Math.sin(4*t);
+  for(const s of [-1,1]){
+    g.beginPath();
+    for(let i=0;i<34;i++){
+      const t=i/33,b=cross(s,t);
+      if(!i)g.moveTo(b,0);else g.lineTo(b,t*w);
+    }
+    for(const [r,color] of [[.79,'#7c6a426c'],[.56,'#775f42aa'],[.416,'#523c2aaf'],[.311,'#bd986998']]){
+      g.lineWidth=r;g.strokeStyle=color;g.stroke();
+    }
+    if(q>1){
+      g.setLineDash([.061,.132]);g.strokeStyle='#48371f6c';g.lineWidth=.21;g.stroke();g.setLineDash([]);
+    }
+    if(q)for(let j=0;j<w*16;j++){
+      const t=rand(),mud=(rand()-.5)*.73,r=rand()*.106+.041;
+      g.beginPath();g.ellipse(cross(s,t)+mud,t*w,r,.093+rand()*.24,rand()*.45-.23,0,Math.PI*2);
+      g.fillStyle=j%3?'#3f2a233e':'#cfa77068';g.fill();
+      if(j%21===5&&Math.abs(mud)<.196){
+        g.fillStyle='#3c3430c7';g.fill();
+        g.fillStyle='#8c8a83c9';g.fillRect(cross(s,t)+mud-.04,t*w-.058,.074,.157);
+      }
+    }
+  }
+  g.restore();
+}
+
+// Bare strip and remnants of the old field on the west side of 14К-3.
+// Clip twice to keep all marks inside their source polygons at tile edges.
+function paintForestVerge(g,{base,a,field},quality){
+  g.save();g.clip();g.translate(...base);g.rotate(-a);
+  let seed=field?1671:179;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  g.fillStyle=field?'#8f714357':'#563c3470';g.fillRect(914,-110,79,126);
+  if(quality)for(let i=0;i<(field?892:1151);i++){
+    const u=field?927+56*rand():919.67+11*rand(),v=field?-82+49*rand():-105+117*rand();
+    g.fillStyle=field?(i%4?'#55432048':'#aba88163'):(i%4?'#49352940':'#b49a7e5d');
+    g.beginPath();g.ellipse(u,v,.045+rand()*(field?.68:.33),.087+rand()*(field?1.771:.568),
+      (rand()-.5)*.51,0,Math.PI*2);g.fill();
+  }
+  g.lineCap='round';
+  if(!field){
+    for(const [x,z,b,d,u,v] of [[926.49,13.418,925.991,-21.077,923.26,-57.021],
+      [925.11,-8.25,925.502,-23.743,922.748,-31.199],[923.2,-61.448,923.96,-74.087,921.417,-95.51]]){
+      for(const off of [-.815,.815]){
+        g.beginPath();g.moveTo(x+off,z);
+        g.quadraticCurveTo(b+off,d,u+off,v);
+        for(const [w,c] of [[.783,'#3b2d2463'],[.427,'#8e775d85'],[.246,'#3823187c']]){
+          g.strokeStyle=c;g.lineWidth=w;g.stroke();
+        }
+      }
+    }
+  }else if(quality){
+    for(let i=0;i<31;i++){
+      const u=938.7+i*1.14;
+      g.beginPath();g.moveTo(u,-55.04);g.lineTo(u+3.13,-38.286);
+      g.lineWidth=.68;g.strokeStyle=i%3?'#765a364a':'#40321929';g.stroke();
     }
   }
   g.restore();

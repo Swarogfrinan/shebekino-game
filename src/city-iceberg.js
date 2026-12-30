@@ -97,6 +97,7 @@ function detailIceberg(context){
     poly('puddle',p(.339,1.02),p(.36,.916),p(.458,1.017),p(.461,1.113),p(.416,1.169),p(.359,1.088));
   }
   detailIcebergMarket(context);
+  detailWestCrossing(context);
 }
 
 
@@ -163,6 +164,7 @@ function detailIcebergMarket({site,grades,stairs,model,lot,panel,bush,tree,patch
 
 
 function drawBypassHouse(B,F,L,H,q,m,{window,rod,chimney,door,relief,hipVent}){
+  if(drawWestCrossingHouse(B,F,L,H,q,m,{window,rod,chimney,door,relief,hipVent}))return true;
   const {p,box,plane,post}=F,r=L/2,white='#eeeee5',pine='#27523e',blue='#3976ae',grey='#999d99';
   const pvc=(x,y,n=2,w=1.38)=>{
     window(x,y,w,1.321,white);

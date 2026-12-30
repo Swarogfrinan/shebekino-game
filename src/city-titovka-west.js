@@ -266,11 +266,11 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
       rod(0,y,.09,d*(r+.146),H-.033,.09,.079,k==='diamond'?white:fascia);
       if(q)rod(0,y-.152,.051,d*(r-.205),H-.016,.051,.035,k==='bands'?wood:zinc);
     }
-    if(q&&!['loft','workshop','newBrow'].includes(k))for(let j=.183;j<m.pitch-.178;j+=.152){
+    if(q&&!m.closedGable&&!['loft','workshop','newBrow'].includes(k))for(let j=.183;j<m.pitch-.178;j+=.152){
       const w=(r-.083)*(1-(j-.056)/m.pitch);
       if(w>0)box(0,H+j,.021,2*w,.024,.021,fill);
     }
-    if(front&&!garage&&k!=='newBrow'&&k!=='blueLintels'){
+    if(front&&!garage&&!m.closedGable&&k!=='newBrow'&&k!=='blueLintels'){
       if(k==='diamond'){
         const y0=H+.892;
         for(const e of [-1,1])for(const d of [-1,1])rod(0,y0+d*.526,.062,e*.579,y0,.062,.047,white);
@@ -301,6 +301,12 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
     }
   }
   if(!front){
+    if(k==='looseBlock'){drawBlockFace(B,F,L,H,q,m,window,rod,i);return}
+    if(k==='whiteEnd'&&i===2){
+      window(-1.806,.957,2.313,1.735,white,false,6);
+      if(q)for(const d of [-1,1])box(-1.806+.381*d,.951,.095,.073,1.719,.071,white);
+      return;
+    }
     if(drawArchedRowReturn(B,F,L,H,q,i,m,{window,rod,door,arc}))return;
     if(garage||k==='workshop'||!q)return;
     const n=k==='corner'&&i===0?1:Math.max(1,Math.floor(L/3.16));
@@ -445,6 +451,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
 function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
   const {p,box,plane,post}=F,{paint,step:L}=o,k=o.kind.slice(7),r=L*.5;
   const iron='#373c37',chalk='#e6e2d7';
+  if(drawWestCrossingProp(B,F,o,q,rod,relief,k,world))return;
   if(k==='Solid'||drawArchedRowProp(B,F,o,q,rod,relief,k)||drawOrchardSite(B,F,o,q,rod,relief,k)||drawNezhuryProp(B,F,o,q,rod,relief,k))return;
   if(k==='Line'){
     B.rod(p(0,-.17),p(.041,1.115),.131,chalk,7,.119);
