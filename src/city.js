@@ -1,5 +1,12 @@
 'use strict';
 
+// Equal substeps avoid a tiny floating point remainder being mistaken
+// for a blocked step at the end of a long frame.
+function advanceShopWalk(shop,world,elapsed){
+  const duration=Math.min(.5,elapsed),n=Math.ceil(duration*10);
+  for(let i=0;i<n&&shop.assisted;i++)shop.step(world,duration/n);
+}
+
 function createStreetMode(hooks){
   const {view,dialog,keys,held,clearInput,phone,runTouch}=hooks;
   const get=id=>document.getElementById(id);
@@ -98,11 +105,16 @@ function createStreetMode(hooks){
     const {x,z,a,pitch}=streetGrill.arrival;
     player.ride=false;player.first=true;updateButtons();go(x,z,a,false,pitch);
   }
-  function move(dt){
+  function move(dt,elapsed){
     const p=player,f=hooks.forwardInput(),a=hooks.strafeInput(),turn=Number(held('KeyQ'))-Number(held('KeyX'));
     if(shop.assisted){
       if(a||f||turn||drag)shop.cancel();
-      else if(shop.step(world,dt)){changed=true;return}
+      else{
+        // A slow frame should not turn a short walk to the till into a
+        // crawl. Keep collision sweeps small and stop at the last waypoint.
+        advanceShopWalk(shop,world,elapsed);
+        changed=true;return;
+      }
     }
     const prev=p.walking;
     p.look+=turn*dt*1.76;
@@ -156,8 +168,8 @@ function createStreetMode(hooks){
   }
   function frame(now){
     if(!active||leaving||atlas.active||shop.busy)return;
-    const dt=last?clamp((now-last)/1000,0,.1):0;last=now;
-    move(dt);if(changed)shop.update();scene.render(player,dt,changed);
+    const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(.1,elapsed);last=now;
+    move(dt,elapsed);if(changed)shop.update();scene.render(player,dt,changed);
     if(changed||noticeUntil&&now>noticeUntil){
       describe(now);if(now>noticeUntil)noticeUntil=0;
     }

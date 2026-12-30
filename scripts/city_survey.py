@@ -1251,6 +1251,9 @@ for e in street_items:
         width = 3.2
     if e['id'] == 1548268756:
         level, width = 3, 3.44
+    if e['id'] == 231218933:
+        # Second access lane, between the kitchen garden and the brick arch.
+        level, width = 3, 3.42
     if e['id'] == 231218932:
         # Single gravel track to Nezhury, narrower than a two-lane road.
         level, width = 3, 3.14
@@ -2106,6 +2109,37 @@ meadow_block(-698, 1403.900, 34.188, 2.747, 9.91, -.128, kind='shed')
 meadow_block(-699, 1409.528, 34.602, 4.249, 7.642, -.111, kind='shed')
 meadow_block(-700, 1389.168, 22.706, 11.687, 9.42, -.224, kind='shed')
 meadow_block(-701, 1402.409, 23.867, 8.309, 8.31, -.217, kind='shed')
+
+# White brick gables, side garages and orchard beyond the second arcade.
+meadow_block(-702, 1426.555, 76.685, 16.913, 12.819, -.145, floors=2)
+meadow_block(-703, 1449.894, 79.316, 9.313, 13.589, -.097)
+meadow_block(-704, 1466.385, 87.258, 10.074, 11.816, -.134)
+meadow_block(-705, 1489.135, 87.482, 11.79, 11.419, -.144, floors=2)
+meadow_block(-706, 1443.302, 75.771, 4.157, 7.867, -.097, kind='shed')
+meadow_block(-707, 1473.401, 87.736, 3.719, 9.845, -.134, kind='shed')
+meadow_block(-708, 1442.713, 82.677, 3.095, 4.519, -.115, kind='shed')
+meadow_block(-709, 1444.435, 91.642, 4.768, 10.224, -.24, kind='shed')
+meadow_block(-710, 1496.846, 102.874, 15.683, 10.291, -.149, kind='shed')
+meadow_block(-711, 1420.703, 33.712, 8.848, 10.147, -.088)
+meadow_block(-712, 1422.599, 20.584, 8.018, 12.788, -.172, kind='shed')
+meadow_block(-713, 1434.664, 35.347, 6.531, 9.301, -.18)
+meadow_block(-714, 1444.784, 38.170, 5.291, 6.971, -.384)
+meadow_block(-715, 1455.244, 38.873, 5.81, 6.835, -.184)
+meadow_block(-716, 1463.624, 38.464, 3.69, 6.703, -.088, kind='shed')
+meadow_block(-717, 1469.667, 39.501, 8.269, 8.353, -.087)
+meadow_block(-718, 1486.309, 41.125, 9.897, 11.432, -.076)
+meadow_block(-719, 1430.491, 18.082, 3.969, 4.482, -.05, kind='shed')
+meadow_block(-720, 1430.725, 11.068, 4.305, 4.162, -.14, kind='shed')
+meadow_block(-721, 1454.830, 22.129, 4.823, 7.594, -.12, kind='shed')
+meadow_block(-722, 1465.012, 24.614, 3.858, 11.443, -.097, kind='shed')
+meadow_block(-723, 1465.681, 13.305, 3.949, 6.957, .021, kind='shed')
+meadow_block(-724, 1474.295, 18.213, 10.813, 5.263, -.082, kind='shed')
+meadow_block(-725, 1490.421, 15.455, 11.21, 6.298, -.194, kind='shed')
+
+# Brick-and-white corner and covered veranda on the second lane to Nezhury.
+meadow_block(-726, 1570.589, 90.162, 19.914, 14.921, -.152, floors=2, number='127')
+meadow_block(-727, 1576.009, 114.294, 7.143, 3.015, -.283, kind='shed')
+meadow_block(-728, 1559.429, 103.300, 5.128, 8.35, -.207, kind='shed')
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -643,6 +643,7 @@ test('Номера домов, окна и вывески занимают не�
 });
 
 test('Открыть город из «Мест», найти улицу, сменить транспорт и вернуться', async ({page, isMobile}, testInfo) => {
+  if(process.platform==='linux'&&testInfo.project.name==='chrome')test.slow(); // SwiftShader
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const click = async id => isMobile ? page.locator(id).tap() : page.locator(id).click();
@@ -1275,6 +1276,7 @@ test('«Куры гриль» продают девять сочетаний п�
 });
 
 test('У Фрунзе зайти за курицей, оплатить, выйти и открыть покупку в квестах', async ({page,isMobile},testInfo)=>{
+  if(process.platform==='linux'&&testInfo.project.name==='chrome')test.slow(); // SwiftShader
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const click=async selector=>isMobile?page.locator(selector).tap():page.locator(selector).click();
@@ -1879,5 +1881,93 @@ test('Мочалина, 109 и 202. Арки, грузовик и подъезд
     [1418.056,58.541,1418.223,43.583,0.295],
     [1384.716,55.25,1385.693,47.062,0.236],
     [1401.374,56.891,1407.979,40.654,0.159]
+  ]);
+});
+
+test('Мочалина, белые фронтоны. Крыльцо, три машины и узкий проезд у сетки', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  expect(detail.buildings.get(-702)).toMatchObject({front:3,tit:'fanDoor',floors:2});
+  expect(detail.buildings.get(-704)).toMatchObject({front:3,tit:'fanBalcony'});
+  expect(detail.buildings.get(-717)).toMatchObject({front:1,tit:'slateHip'});
+  const cars=w.placements.filter(o=>o.fanParking);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['hatch','jeep','saloon']);
+  expect(cars.find(o=>o.highLamps)).toMatchObject({longRoof:true,smallHatch:true});
+  for(const o of cars){
+    expect(w.carPlane(o).warp).toBeLessThan(.008);
+    expect(w.hit(o.x,o.z,0,false)).toBeTruthy();
+  }
+  for(const [x,z] of [[1446.561,51.103],[1472.821,76.776],[1462.513,68.228],[1459.482,43.285],
+    [1481.059,75.511],[1455.882,68.103],[1497.463,77.78]]){
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  }
+  const stairs=w.placements.find(o=>o.kind==='shopStairs'&&Math.hypot(o.x-point(1429.5,66.7)[0],o.z-point(1429.5,66.7)[1])<.2);
+  expect(stairs.counts).toEqual([8,1]);
+  const walker={x:stairs.x,z:stairs.z,a:stairs.a,ride:false},base=w.travelHeight(walker);
+  for(let i=1;i<=16;i++){
+    const dx=Math.sin(walker.a)*.201,dz=Math.cos(walker.a)*.201;
+    expect(w.advance(walker,dx,dz)).toBe(true);
+    expect(w.travelHeight(walker)-base).toBeCloseTo(1.282*Math.min(1,.201*i/2.678),2);
+  }
+  // The fourth track fits between a steel post and the rear of the hatchback.
+  checkGardenDrives(w,point,[
+    [1421.557,58.89,1420.868,67.53,0.261],
+    [1439.812,60.431,1439.041,69.671,0.37],
+    [1445.125,61.203,1443.693,69.997,0.289],
+    [1457.997,62.119,1457.29,71.349,0.075],
+    [1498.681,66.773,1497.421,75.842,0.323],
+    [1427.687,59.359,1427.638,40.751,0.191],
+    [1451.427,61.62,1448.888,44.893,0.295],
+    [1463.361,62.797,1461.951,45.627,0.213],
+    [1484.878,65.041,1483.098,49.594,0.298]
+  ]);
+});
+
+test('Шаг до прилавка не теряется на медленных кадрах и останавливается у кассы', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Общий расчёт времени');
+  const js=readFileSync(join(__dirname,'../src/city.js'),'utf8');
+  const walk=vm.compileFunction(js+'\nreturn advanceShopWalk')();
+  for(const time of [0,.013,.087,.1,.2,.3,.4,.5,.518,1.08]){
+    const steps=[];
+    walk({assisted:true,step(_,dt){steps.push(dt)}},null,time);
+    expect(steps.reduce((a,b)=>a+b,0)).toBeCloseTo(Math.min(time,.5),8);
+    expect(steps.every(dt=>dt>.001&&dt<=.1)).toBe(true);
+  }
+  let n=0;
+  walk({get assisted(){return n<2},step(){n++}},null,1);
+  expect(n).toBe(2);
+});
+
+test('Мочалина, 127. Арка, галерея и второй проезд к Нежурам', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  const p=point(1571,70);
+  expect(w.numberAt(...p,a,w.nearest(...p).s)).toBe('127');
+  expect(detail.buildings.get(-726)).toMatchObject({front:3,tit:'arch127',floors:2,continuousFront:true});
+  const track=w.segments.filter(s=>s.id===231218933);
+  expect(track.length).toBeGreaterThan(0);
+  expect(track.every(s=>s.level===3&&s.width===3.42)).toBe(true);
+  for(const id of [1004345731,231218928]){
+    const touching=w.segments.filter(s=>s.id===id).some(s=>track.some(t=>
+      [[s.x,s.z],[s.X,s.Z]].some(([x,z])=>(x===t.x&&z===t.z)||(x===t.X&&z===t.Z))));
+    expect(touching).toBe(true);
+  }
+  for(const [x,z] of [[1560.936,75.561],[1556.408,94.991],[1566.148,74.327],
+    [1559.791,87.702],[1573.567,77.647],[1558.919,81.041]])
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  for(const [x,z] of [[1578.99,80.198],[1552.7,99.9],[1560.834,74.828],[1564.134,70.282]])
+    expect(w.hit(...point(x,z),0,false)).toBeFalsy();
+  // Include the complete lane, both flares, the garage and the side gate.
+  checkGardenDrives(w,point,[
+    [1559.465,69.454,1536.114,185.946,0.259],
+    [1581.652,71.021,1579.793,81.934,0.371],
+    [1561.846,69.648,1561.49,73.523,0.246],
+    [1554.23,86.511,1552.896,96.861,0.249],
+    [1551.352,68.621,1557.591,74.452,0.19],
+    [1568.33,71.53,1558.633,73.742,0.236]
   ]);
 });

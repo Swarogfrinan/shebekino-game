@@ -573,6 +573,14 @@ function drawMochalinaHatch(B,F,o,q){
     const light='#d0d5d3',red='#bc2826';
     B.quad(lamp(.432,.564,L+.026),lamp(.685,.561,L+.029),lamp(.684,.727,L-.075),lamp(.471,.702,L-.058),light,'',1.138);
     B.quad(lamp(.685,.561,L+.029),lamp(.824,.589,L-.114),lamp(.81,.714,L-.184),lamp(.684,.727,L-.075),light,'',.936);
+    if(o.highLamps){
+      const base=lamp(W-.15,.673,-L-.017),mid=lamp(W-.113,1.016,-L+.094);
+      const top=lamp(W-.197,h-.076,-L+.291);
+      rod(base,mid,.071,'#a32f2f');
+      rod(mid,top,.061,red);
+      rod(lamp(W-.15,.729,-L-.063),lamp(W-.129,.812,-L-.035),.044,'#ebdbb3');
+      if(q)rod(lamp(W-.111,1.016,-L+.05),lamp(W-.177,h-.137,-L+.222),.019,'#eb5044');
+    }
     B.quad(lamp(.478,.579,-L-.022),lamp(.688,.582,-L-.021),lamp(.684,.797,-L+.056),lamp(.469,.764,-L+.034),red,'',1.115);
     B.quad(lamp(.688,.582,-L-.021),lamp(.855,.584,-L+.145),lamp(.83,.798,-L+.191),lamp(.684,.797,-L+.056),red,'',.933);
     B.quad(lamp(.855,.584,-L+.145),lamp(.856,.609,-L+.388),lamp(.828,.781,-L+.457),lamp(.83,.798,-L+.191),red,'',.872);

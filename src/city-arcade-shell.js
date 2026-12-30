@@ -256,7 +256,7 @@ function detailBlueTruck({lot,apron,patches,tree,bush,sheet,garden,gate,panel,pa
   const c='#7e827e',iron='#565d62';
   put('borPole',1357.17,44.795,-.079,{index:120,num:13,next:point(1386.918,48.362)});
   put('borPole',1386.918,48.362,-.128,{index:121,num:14,next:point(1416.831,51.358)});
-  put('borPole',1416.831,51.358,-.137,{index:122,num:15,next:point(1447.084,54.127)});
+  put('borPole',1416.831,51.358,-.137,{index:122,num:15,next:point(1448.531,53.337)});
   panel('ArchNet',1346.093,36.836,1355.299,38.126,'#467657',{count:4,fancy:true});
   gate(1355.299,38.126,1359.612,38.795,'#3f9178',{rim:'#cfd6c8',inset:true,silverRoof:true});
   panel('BlockPier',1359.612,38.795,1365.881,39.161,'#984733',{fenceWidth:.169,low:true});

@@ -166,7 +166,7 @@ function makeStreetScene(world,detail,hooks){
     scene.remove(group);group.traverse(m=>m.geometry?.dispose());
     land.material.map.dispose();land.material.dispose();cache.delete(cell.id);
   }
-  function stream(x,z){
+  function stream(x,z,dt){
     const chk=Math.floor(x/12)+','+Math.floor(z/12);
     if(chk!==previous){
       previous=chk;
@@ -186,7 +186,10 @@ function makeStreetScene(world,detail,hooks){
       }
     }
     const start=performance.now();
-    while(queue.length&&(queue[0].d<20||performance.now()-start<5)){
+    // With software WebGL a full redraw can cost more than building a
+    // dozen distant tiles. Batch more of those tiles on a slow frame.
+    const budget=dt>.05?Math.min(22,dt*225):5;
+    while(queue.length&&(queue[0].d<20||performance.now()-start<budget)){
       const {cell,quality}=queue.shift();load(cell,quality);pending=true;
     }
   }
@@ -253,7 +256,7 @@ function makeStreetScene(world,detail,hooks){
     camera.rotation.set(-p.pitch,Math.PI+p.look,0,'YXZ');
   }
   function render(p,dt,changed=false){
-    stream(p.x,p.z);
+    stream(p.x,p.z,dt);
     const uniform=clouds.material.uniforms.reliefReady;
     if(uniform.value!==sky.material.uniforms.reliefReady.value){uniform.value=sky.material.uniforms.reliefReady.value;pending=true}
     if(!oven.tick(p,dt)&&!changed&&!pending)return;
