@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -622,7 +622,7 @@ test('Скругления у общих узлов, подъезд к рынк�
 
 test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
-  const source=['city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
+  const source=['city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
   // Glyph metrics and GPU state must not affect texture coordinates.
   const pen=new Proxy({},{get:()=>()=>pen});
   const canvas={getContext:()=>pen};
@@ -1661,4 +1661,41 @@ test('За объездной. Мочалина без бордюра, стоя�
   }
   for(const [x,z] of [[-2.576,1.33],[-2.228,0],[.27,-1.516],[2.414,.2],[2.671,1.25]])
     expect(w.hit(...local(x,z),0,false)).toBeTruthy();
+});
+
+test('Мочалина, 81. Стоянки, ограда и боковая коляска в воротах и под переходом', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  expect(detail.buildings.get(-586)).toMatchObject({front:3,tit:'tripleVent'});
+  const p=point(1065.78,13.186),way=w.nearest(...p).s;
+  expect(w.numberAt(...p,a,way)).toBe('81');
+  expect(w.numberAt(...p,a+Math.PI,way)).not.toBe('81');
+  for(const [x,z,flag] of [[1086.529,19.015,'plumbingVan'],[1111.998,2.077,'spareCover'],[1123.227,4.744,'smallHatch']]){
+    const [u,v]=point(x,z);
+    const car=w.placements.find(o=>o[flag]&&Math.hypot(u-o.x,v-o.z)<.02);
+    expect(car).toBeTruthy();
+    expect(w.carPlane(car).warp).toBeLessThan(.011);
+    expect(w.hit(u,v,0,false)).toBeTruthy();
+  }
+  for(const [x,z] of [[1091.4,22.341],[1095.35,22.43],[1076.405,21.5],[1083,21.88]]){
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  }
+  // The path describes the bike, not the combined envelope. When returning,
+  // keep the sidecar over the same ground on the other side of the rider.
+  const drives=[[1097.248,17.74,1102.716,43.27,.51],[1090.012,42.128,1088.86,53.151,.181],
+    [1071.465,37.971,1073.439,16.56,.51],[1055.872,36.033,1058.037,15.48,.51]];
+  for(const [x,z,u,v,margin] of drives)for(const reverse of [false,true])for(const offset of [-margin,0,margin]){
+    const dx=offset+(reverse?Math.sign(z-v)*.667:0);
+    const [start,end]=[point(x+dx,z),point(u+dx,v)];
+    const [[sx,sz],[tx,tz]]=reverse?[end,start]:[start,end];
+    const rider={x:sx,z:sz,a:Math.atan2(tx-sx,tz-sz),ride:true};
+    for(let i=0;i<=140;i++){
+      const t=i/140;
+      expect(w.hit(sx+(tx-sx)*t,sz+(tz-sz)*t,rider.a,true,.12)).toBeFalsy();
+    }
+    w.advance(rider,tx-sx,tz-sz);
+    expect(Math.hypot(tx-rider.x,tz-rider.z)).toBeLessThan(.003);
+  }
 });

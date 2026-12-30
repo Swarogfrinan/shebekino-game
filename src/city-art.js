@@ -658,6 +658,7 @@ function createStreetPalette(T){
     text('Шебекино',40,10,12,'#fcf6e3',70);
     for(let i=0;i<6;i++)for(let j=0;j<4;j++)rect(5+j*18,21+i*6,10+(i*j)%7,2,'#645f58');
   },...reserve(80,64));
+  paintStoneYards(g,{rect,text,circle,paint,reserve,vertical});
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -1559,6 +1560,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
+  if(o.plumbingVan)return drawPlumbingVan(B,f,o,quality);
   if(o.coldStore)return drawIcebergTruck(B,f,o,quality);
   if(o.smallHatch)return drawMochalinaHatch(B,f,o,quality);
   if(o.villageVan)return drawNezhuryVan(B,f,o,quality);

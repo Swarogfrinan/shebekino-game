@@ -1969,6 +1969,32 @@ meadow_block(-571, 962.341, -98.527, 10.829, 13.276, -1.643)
 meadow_block(-572, 985.556, -84.951, 11.285, 14.735, -1.597)
 meadow_block(-573, 982.701, -70.065, 6.311, 8.666, -1.567, kind='shed')
 
+# Three frontages with different setbacks. Keep the two open front yards
+# separate from the garages and the main houses behind them.
+meadow_block(-574, 1056.688, -11.045, 8.955, 9.277, .037)
+meadow_block(-575, 1062.682, -8.099, 2.669, 5.057, .037, kind='shed')
+meadow_block(-576, 1071.860, -10.239, 8.308, 8.776, .039)
+meadow_block(-577, 1078.609, -10.900, 4.929, 11.38, .039, kind='shed')
+meadow_block(-578, 1086.547, -7.732, 8.054, 10.44, .064)
+meadow_block(-579, 1091.073, -15.493, 6.671, 4.035, .064)
+meadow_block(-580, 1105.082, -6.350, 7.834, 9.068, -.074)
+meadow_block(-581, 1112.104, -6.233, 4.793, 8.018, -.074, kind='shed')
+meadow_block(-582, 1119.385, -6.083, 8.741, 9.539, .012)
+meadow_block(-583, 1130.517, -3.538, 8.268, 9.711, -.053)
+meadow_block(-584, 1132.354, -15.839, 5.438, 8.07, .028, kind='shed')
+meadow_block(-585, 1055.187, 45.305, 4.302, 11.01, -.124, kind='shed')
+meadow_block(-586, 1062.799, 47.116, 10.843, 12.76, -.124, number='81')
+meadow_block(-587, 1071.853, 48.633, 6.852, 11.749, -.124, kind='shed')
+meadow_block(-588, 1082.270, 48.382, 9.863, 12.904, -.094, floors=2)
+meadow_block(-589, 1093.466, 49.008, 5.684, 13.725, -.094, floors=2, kind='shed')
+meadow_block(-590, 1105.967, 51.597, 12.22, 13.424, -.05)
+meadow_block(-591, 1098.064, 51.936, 3.112, 10.781, -.05, kind='shed')
+meadow_block(-592, 1114.370, 52.947, 3.875, 10.692, -.05, kind='shed')
+meadow_block(-593, 1124.460, 58.170, 12.673, 11.141, -.126)
+meadow_block(-594, 1063.607, 67.349, 7.885, 7.358, -.15, kind='shed')
+meadow_block(-595, 1082.103, 65.748, 8.812, 12.449, -.222)
+meadow_block(-596, 1097.522, 69.099, 17.872, 8.657, -.24, kind='shed')
+
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
 # A single source line may be split into several labelled reaches, so

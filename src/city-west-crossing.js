@@ -69,6 +69,7 @@ function detailWestCrossing(context){
     [934.651,31.773,1.047],[942.242,25.572,1.383],[957.054,26.801,1.103],[954.756,24.664,1.019]])
     bush(x,z,h);
   detailWestBend(context);
+  detailStoneYards(context);
   detailWestVerge(context);
   detailForestStop(context);
 }
@@ -165,10 +166,10 @@ function detailWestBend({lot,patches,cottage,apron,tree,bush,sheet,garden,gate,p
   for(const [x,z,h] of [[1009.201,5.959,8.172],[1023.441,.667,2.316],[1025.683,.965,2.886],
      [1028.927,.186,2.42],[1040.106,-.67,1.49],[1044.203,.422,2.308],[1046.143,4.081,3.796]])
     tree(x,z,h);
-  const lamps=[[977.221,6.607],[1014.451,5.556],[1049.608,5.351]];
+  const lamps=[[977.221,6.607],[1014.451,5.556],[1040.224,5.412]];
   for(const [j,[x,z]] of lamps.entries()){
     if(j===1)put('titWestLine',x,z,.087,{step:.214,fenceWidth:.19,next:point(...lamps[2])});
-    else put('borPole',x,z,.107,{index:100+j,next:!j?point(...lamps[1]):null});
+    else put('borPole',x,z,.107,{index:100+j,next:!j?point(...lamps[1]):point(1073.439,6.163)});
   }
   // Opposite: painted balusters, low blue pickets, then a short group
   // of young fruit trees. Leave both sets of tyre marks on the grass.
@@ -299,6 +300,7 @@ function detailForestStop({site,grades,cottage,lot,tree,bush,panel,patches}){
 }
 
 function drawWestCrossingHouse(B,F,L,H,q,m,{window,rod,chimney,door,relief,hipVent}){
+  if(drawStoneYardFace(B,F,L,H,q,m,{window,rod,chimney,door,hipVent}))return true;
   const {p,box,plane,post}=F,r=L/2,white='#eeeae1',blue='#224f90',green='#327768';
   const hood=(x,y,w,h,trim,sill,panes=2)=>{
     window(x,y,w,h,white,false,3+panes%4);
@@ -583,6 +585,7 @@ function drawTitovkaSquares(B,F,q,rod){
 
 
 function drawWestCrossingProp(B,F,o,q,rod,relief,k,world){
+  if(drawStoneYardProp(B,F,o,q,rod,relief,k,world))return true;
   const {p,box,post,plane}=F,{paint,step:L}=o,r=L/2;
   const grey='#9f9788',zinc='#b5b7ad',white='#e1e3d6',iron='#363f3d',teal='#326d79';
   switch(k){
