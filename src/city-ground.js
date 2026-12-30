@@ -186,10 +186,13 @@ function createStreetGround(T,world,renderer,phone) {
       if(o.finish?.service)paintServiceYard(ctx,o.finish,quality);
       if(o.finish?.titovka)paintTitovkaVerge(ctx,o.finish,quality);
       if(o.finish?.meadow)paintMeadowSurface(ctx,o.finish,quality);
+      if(o.finish?.turnout)paintTitovkaTurnout(ctx,o.finish,quality);
+      if(o.finish?.drive)paintMochalinaDrive(ctx,o.finish,quality);
     }
     // The narrow concrete footway crosses the gravel drives in Titovka.
-    for(const s of roads)if(s.id===-160||s.id===-161){
+    for(const s of roads)if(s.id===-160||s.id===-161||s.id===-162){
       patch(s,.044,'#91887a');patch(s,-.056,'#bbb2a1');
+      if(s.id===-162&&quality)paintMochalinaPath(ctx,s,line);
     }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.
@@ -285,6 +288,7 @@ function createStreetGround(T,world,renderer,phone) {
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.
     for(const o of areas)if(o.kind==='puddle'){
+      if(o.p.length>8){paintVergePool(ctx,o.p,quality);continue}
       const [x,z,u,v,,,a,b]=o.p;
       ctx.save();ctx.transform(u-x,v-z,a-x,b-z,x,z);
       const wet=ctx.createLinearGradient(0,.1,.24,1);
@@ -545,4 +549,70 @@ function drawStreetKerbs(batch,world,cell,quality){
       }
     }
   }
+}
+
+// Bind the small tyre grooves to the same entry points as their driveway.
+// Work in metres and clip to the gravel, never paint over either road.
+function paintMochalinaDrive(g,{start,end,seed},q){
+  const [x,z]=start,[u,v]=end,w=Math.hypot(u-x,v-z);
+  g.save();g.clip();g.translate(x,z);g.rotate(-Math.atan2(u-x,v-z));
+  g.fillStyle='#50422c1b';g.fillRect(-4,0,8,w);
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  if(q)for(let j=0;j<w*23;j++){
+    const s=rand()*6.222-3.111,d=rand()*w;
+    g.beginPath();g.ellipse(s,d,.036+rand()*.29,.037+rand()*.136,rand()*3,0,Math.PI*2);
+    g.fillStyle=j%3?'#3f2f2732':'#c6af8a67';g.fill();
+  }
+  const drift=.673*rand()-.34;
+  for(const d of [-.743,.743]){
+    g.beginPath();g.moveTo(d,0);
+    g.bezierCurveTo(d+.18*drift,w*.429,d+drift,w*.798,d+drift*2,w);
+    for(const [t,color] of [[.71,'#8864465e'],[.439,'#d7c6a674'],[.226,'#66504084']]){
+      g.lineWidth=t;g.strokeStyle=color;g.stroke();
+    }
+    if(q>1){
+      g.setLineDash([.071,.153]);g.strokeStyle='#4b372a3e';g.lineWidth=.178;g.stroke();g.setLineDash([]);
+    }
+  }
+  g.restore();
+}
+
+// Long shallow pools have a measured perimeter. A four-corner bounding
+// box still denotes an irregular oval, as on the older service roads.
+function paintVergePool(g,points,q){
+  let a=0,d=0;
+  for(let i=0;i<points.length;i+=2){
+    const j=(i+2)%points.length,u=points[j]-points[i],v=points[j+1]-points[i+1];
+    if(u*u+v*v>d){d=u*u+v*v;a=Math.atan2(v,u)}
+  }
+  const c=Math.cos(a),s=Math.sin(a),[x,z]=points;
+  const local=[];
+  for(let i=0;i<points.length;i+=2){
+    const u=points[i]-x,v=points[i+1]-z;
+    local.push([u*c+v*s,v*c-u*s]);
+  }
+  const l=Math.min(...local.map(p=>p[0])),r=Math.max(...local.map(p=>p[0]));
+  const b=Math.min(...local.map(p=>p[1])),f=Math.max(...local.map(p=>p[1]));
+  g.save();g.translate(x,z);g.rotate(a);
+  const wet=g.createLinearGradient(0,b,0,f);
+  for(const [t,color] of [[0,'#38322a'],[.25,'#4e4b46'],[.59,'#6d7170'],[.8,'#898c87'],[1,'#423b2f']])
+    wet.addColorStop(t,color);
+  g.beginPath();
+  const end=local.at(-1);
+  g.moveTo((end[0]+local[0][0])*.5,(end[1]+local[0][1])*.5);
+  for(let i=0;i<local.length;i++){
+    const [u,v]=local[i],[w,h]=local[(i+1)%local.length];
+    g.quadraticCurveTo(u,v,(u+w)*.5,(v+h)*.5);
+  }
+  g.closePath();
+  g.lineWidth=.211;g.strokeStyle='#4f3e3090';g.stroke();g.fillStyle=wet;g.fill();
+  if(q){
+    g.clip();
+    for(let i=0;i<(r-l)*11;i++){
+      const u=l+(.511+.501*Math.cos(i*2.444+z))*(r-l),v=b+(.563+.414*Math.sin(i*3.017+x))*(f-b);
+      g.fillStyle=i%4?'#ccd2ce3b':'#352c23a2';
+      g.fillRect(u,v,.052+.116*(i%3),.028+(i%2)*.037);
+    }
+  }
+  g.restore();
 }

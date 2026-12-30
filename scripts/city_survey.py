@@ -846,6 +846,21 @@ rail_reach(-161, 4, 1.18, [meadow_plot(598.59, -3.72), meadow_plot(604.74, -2.69
                             meadow_plot(612.93, -1.11), meadow_plot(618.11, -.22),
                             meadow_plot(627.49, 1.09), meadow_plot(634.58, 2.2),
                             meadow_plot(639.24, 3.04), meadow_plot(644.81, 3.84)])
+rail_reach(-162, 4, 1.24, [meadow_plot(691.18, .64), meadow_plot(695.61, 1.37),
+                            meadow_plot(701.02, 2.19), meadow_plot(705.42, 2.91),
+                            meadow_plot(709.81, 3.49), meadow_plot(720.98, 5.34),
+                            meadow_plot(724.98, 5.96), meadow_plot(733.1, 7.32),
+                            meadow_plot(741.21, 8.53), meadow_plot(744.62, 9.02),
+                            meadow_plot(750.4, 9.97), meadow_plot(760.02, 11.38),
+                            meadow_plot(763.71, 11.94), meadow_plot(766.42, 11.81),
+                            meadow_plot(770.96, 12.63), meadow_plot(780.12, 14.31),
+                            meadow_plot(785.8, 15.18), meadow_plot(790.1, 15.79)])
+rail_reach(-163, 5, .84, [meadow_plot(714.09, 21.83), meadow_plot(718.19, 22.33),
+                          meadow_plot(724.61, 23.41), meadow_plot(730.13, 24.16),
+                          meadow_plot(734.09, 24.41), meadow_plot(739.58, 25.49),
+                          meadow_plot(743.64, 26.38), meadow_plot(747.02, 26.98),
+                          meadow_plot(754.39, 28.19), meadow_plot(760.86, 29.11),
+                          meadow_plot(762.98, 29.25)])
 marks.append(['crossing', *meadow_plot(673.43, 3.23), ''])
 
 # The two zebras are perpendicular, one on each leg by the kindergarten.
@@ -1821,6 +1836,31 @@ meadow_block(-491, 650.128, -14.879, 9.31, 9.86, -.165)
 meadow_block(-492, 657.51, 20.72, 13.42, 11.344, -.147)
 meadow_block(-493, 668.35, 22.56, 6.05, 8.19, -.147)
 meadow_block(-494, 658.691, -14.644, 6.33, 6.84, -.157, kind='shed')
+
+# Three wings at the unroofed corner, followed by separate yards and garages.
+meadow_block(-495, 674.010, 23.531, 4.07, 6.543, -.15, kind='shed')
+meadow_block(-496, 696.817, 35.322, 9.524, 8.18, .712, floors=2)
+meadow_block(-497, 701.023, 29.260, 4.523, 4.5, .712)
+meadow_block(-498, 704.626, 36.831, 5.381, 4.102, .712, kind='shed')
+meadow_block(-499, 699.921, -6.882, 7.754, 8.705, -.146)
+meadow_block(-500, 703.420, -14.005, 8.057, 6.102, -.146)
+meadow_block(-501, 711.190, -4.095, 4.057, 6.531, -.14, kind='shed')
+meadow_block(-502, 717.782, -5.710, 7.101, 11.301, -.14)
+meadow_block(-503, 737.342, -2.613, 8.302, 8.511, -.149)
+meadow_block(-504, 742.691, -12.290, 6.293, 6.071, -.149)
+meadow_block(-505, 724.057, -4.331, 3.54, 8.211, -.151)
+meadow_block(-506, 756.564, 0.275, 7.927, 9.107, -.148)
+meadow_block(-507, 775.185, 2.417, 7.944, 10.629, -.154)
+meadow_block(-508, 728.745, 35.516, 7.813, 11.277, -.124, number='59')
+meadow_block(-509, 733.881, 34.836, 2.067, 8.633, -.124)
+meadow_block(-510, 736.098, 34.361, 1.937, 6.828, -.124, kind='shed')
+meadow_block(-511, 723.254, 32.573, 3.474, 6.651, -.124, kind='shed')
+meadow_block(-512, 752.351, 38.957, 9.736, 11.002, -.176, number='61')
+meadow_block(-513, 759.027, 37.999, 2.773, 6.803, -.176)
+meadow_block(-514, 764.230, 43.208, 4.945, 6.362, -.176, kind='shed')
+meadow_block(-515, 772.681, 42.432, 8.998, 11.27, -.183, number='63')
+meadow_block(-516, 784.184, 43.537, 4.023, 8.904, -.185, kind='shed')
+meadow_block(-517, 766.054, 36.821, 3.394, 2.147, -.163, kind='shed')
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

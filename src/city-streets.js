@@ -282,7 +282,7 @@ function shebekinoStreetDetails(){
   detailMeadow({site,grades,model,patches});
   detailCarportRow({site,grades,model,patches});
   detailTikhvin({site,grades,model,stairs});
-  detailTitovkaWest({site,grades,model});
+  detailTitovkaWest({site,grades,model,patches});
   detailPrichal({site,grades,stairs,model});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.

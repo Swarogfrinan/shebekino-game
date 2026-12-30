@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -1545,4 +1545,38 @@ test('Мочалина, 49 и два поворота у «Пивного при
   const cars=w.placements.filter(o=>o.prichal||o.orchardRack||o.villageVan||o.orchardRed);
   expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','saloon','saloon','van','van','wagon']);
   for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.003);
+});
+
+test('Арки, дома Мочалина 59–63 и две независимые дорожки у палисадников', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel(),way=id=>w.segments.filter(s=>s.id===id);
+  const corners=[-496,-497,-498].map(id=>detail.buildings.get(id));
+  expect(corners.map(m=>m.archWing)).toEqual(['core','porch','annex']);
+  for(const m of corners)expect(m.sill).toEqual(corners[0].sill);
+  const street=w.addresses.find(o=>o.id===-481).key;
+  for(const [id,n] of [[-508,'59'],[-512,'61'],[-515,'63']]){
+    expect(w.addresses.find(o=>o.id===id)).toMatchObject({key:street,number:n});
+    expect(detail.buildings.get(id).front).toBe(3);
+  }
+  expect(w.placements.find(o=>o.enamel==='63').kind).toBe('titWestGate');
+  for(const [id,level,width,len] of [[-162,4,1.24,100.139],[-163,5,.84,49.491]]){
+    const path=way(id);
+    expect(path.every(s=>s.level===level&&s.width===width)).toBe(true);
+    expect(path.reduce((d,s)=>d+s.d,0)).toBeCloseTo(len,1);
+    let blocked=0,maxChange=0;
+    for(const s of path)for(let t=0;t<s.d;t+=.25)for(const off of [-.224,0,.224]){
+      const x=s.x+s.dx*t-s.dz*off,z=s.z+s.dz*t+s.dx*off;
+      if(w.hit(x,z,0,false,.04))blocked++;
+      maxChange=Math.max(maxChange,Math.abs(w.surface(x,z)-w.surface(x+s.dx*.15,z+s.dz*.15)));
+    }
+    expect(blocked).toBe(0);
+    expect(maxChange).toBeLessThan(.015);
+  }
+  const walk=way(-162);
+  const cars=w.placements.filter(o=>o.kind==='car'&&walk.some(s=>Math.hypot(s.x-o.x,s.z-o.z)<10));
+  expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','wagon']);
+  for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.003);
+  const pallets=w.placements.filter(o=>o.kind==='titWestPallet');
+  expect(pallets).toHaveLength(2);
+  for(const o of pallets)expect(w.hit(o.x,o.z,0,false).kind).toBe('rail');
 });

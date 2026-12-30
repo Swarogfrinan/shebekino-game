@@ -3,7 +3,7 @@
 // West of the church, the orchard lots turn more sharply than the road.
 // Keep their walls, the track on the dry side and the walk on the river
 // side independent. Use the same axis as the low crossing by the shop.
-function detailTitovkaWest({site,grades,model}){
+function detailTitovkaWest({site,grades,model,patches}){
   const lot=meadowSite(site),{put,poly,car,point,row,fence}=lot;
   const brick='#a5573c',fire='#ad6146',white='#dbd6c6';
   const blue='#375e96',pine='#235947',teal='#37827d',wine='#79373c';
@@ -232,7 +232,9 @@ function detailTitovkaWest({site,grades,model}){
   const wire=[[451.296,-36.128],[469.622,-32.427],[489.546,-30.592],[525.996,-25.695],[560.112,-20.264],[595.757,-15.149]];
   const lamps=[[450.75,-22.521,15],[483.518,-22.746,14],[517.17,-17.847,13],
     [548.083,-10.071,12],[582.22,-4.263,11]];
-  detailNezhury({lot,cottage,apron,path,tree,bush,garden,sheet,gate,panel,lamps,wire});
+  const yards={lot,cottage,apron,path,tree,bush,garden,sheet,gate,panel,lamps,wire,site,grades,model,patches};
+  detailNezhury(yards);
+  detailArchedCorner(yards);
   for(const [i,[u,v]] of wire.entries())put('titWestLine',u,v,-.159,{step:.195,fenceWidth:.222,
     next:wire[i+1]&&point(...wire[i+1])});
   for(const [i,[u,v,num]] of lamps.entries())put('borPole',u,v,Math.PI-.144,
@@ -245,8 +247,8 @@ function detailTitovkaWest({site,grades,model}){
 function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,plank}){
   const {p,box,plane,post}=F,front=i===m.front,r=L/2,k=m.tit,ends=i%2===1;
   const white='#e6e2d7',oyster='#d7cfbb',wood='#815139',charcoal='#34372f',zinc='#b2b5b1';
-  const garage=k==='azure'||k==='barn'||k==='cobalt'||k==='brownPair'||k==='redGable',gable=m.shape==='gabled';
-  const timber=k==='diamond'||k==='barn'||k==='clad'||k==='plum'||front&&k==='skyHouse',smooth=k==='plaster'||k==='dish';
+  const garage=m.garage||k==='azure'||k==='barn'||k==='cobalt'||k==='brownPair'||k==='redGable',gable=m.shape==='gabled';
+  const timber=k==='diamond'||k==='barn'||k==='clad'||k==='plum'||front&&k==='skyHouse',smooth=k==='plaster'||k==='dish'||k==='mint'||k==='paleHouse';
   const wall=front?m.color:m.returns||m.color,plinth=garage?.167:smooth?.661:.458;
   plane(0,bottom,0,L,H+.08-bottom,wall);
   const tiles=Math.ceil(L/3.388);
@@ -257,9 +259,9 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
   const fascia=k==='bands'?wood:m.roof;
   box(0,H-.111,.074,L+.188,.186,.196,fascia);
   if(q)box(0,H-.136,.101,L+.069,.041,.201,garage?fascia:wood);
-  if(gable&&(k==='workshop'?!ends:ends)){
+  if(gable&&(m.ridge%2?!ends:ends)){
     const y=H+m.pitch+.073,fill=k==='blueLintels'?'#dcded9':k==='redGable'?'#ac4e2e':k==='workshop'?'#503833':k==='newBrow'?'#c6c5b4':k==='diamond'?'#477c6b':k==='leaf'?'#685e49':k==='loft'?m.color:'#856049';
-    B.tri(p(-r,H+.033,.018),p(r,H+.033,.018),p(0,y,.018),fill,F.s);
+    B.tri(p(-r,H+.033,.018),p(r,H+.033,.018),p(0,y,.018),m.gableColor||fill,F.s);
     for(const d of [-1,1]){
       rod(0,y,.09,d*(r+.146),H-.033,.09,.079,k==='diamond'?white:fascia);
       if(q)rod(0,y-.152,.051,d*(r-.205),H-.016,.051,.035,k==='bands'?wood:zinc);
@@ -288,7 +290,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
   }
   if(!gable&&q&&ends&&!m.flatRoof){
     const high=H+m.pitch+.088,t=Math.min(r,m.depth/2),hip=r-t;
-    const seam=k==='corner'||k==='pair'?zinc:m.roof;
+    const seam=k==='corner'||k==='pair'||m.brightSeams?zinc:m.roof;
     for(const d of [-1,1])rod(d*(r+.05),H+.074,.096,d*hip,high,-t,.042,seam);
     if(k!=='wing'&&k!=='dish'&&k!=='azure'){
       const profile=k==='plaster'?.183:.225;
@@ -299,6 +301,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
     }
   }
   if(!front){
+    if(drawArchedRowReturn(B,F,L,H,q,i,m,{window,rod,door,arc}))return;
     if(garage||k==='workshop'||!q)return;
     const n=k==='corner'&&i===0?1:Math.max(1,Math.floor(L/3.16));
     for(let j=0;j<n;j++){
@@ -307,6 +310,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
     }
     return;
   }
+  if(drawArchedRowFace(B,F,L,H,q,m,{window,chimney,rod,door,arc,plank}))return;
   if(drawNezhuryFace(B,F,L,H,q,m,{window,chimney,rod,door,arc,plank}))return;
   drawOrchardRoof(B,F,L,H,m,q,rod);
   if(k==='workshop')return;
@@ -441,7 +445,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
 function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
   const {p,box,plane,post}=F,{paint,step:L}=o,k=o.kind.slice(7),r=L*.5;
   const iron='#373c37',chalk='#e6e2d7';
-  if(k==='Solid'||drawOrchardSite(B,F,o,q,rod,relief,k)||drawNezhuryProp(B,F,o,q,rod,relief,k))return;
+  if(k==='Solid'||drawArchedRowProp(B,F,o,q,rod,relief,k)||drawOrchardSite(B,F,o,q,rod,relief,k)||drawNezhuryProp(B,F,o,q,rod,relief,k))return;
   if(k==='Line'){
     B.rod(p(0,-.17),p(.041,1.115),.131,chalk,7,.119);
     B.rod(p(.041,1.115),p(.198,7.138),.119,'#8e8879',7,.083);
@@ -497,6 +501,10 @@ function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
       box(x,1.564,.097,.402,.052,.17,iron);
       box(x,1.469,.153,.278,.033,.016,iron);
       box(x+.084,1.194,.153,.054,.047,.049,'#938a7a');
+    }
+    if(q&&o.enamel){
+      box(r-.43,1.518,.056,.326,.219,.044,'#e1e2d4');
+      plane(r-.43,1.523,.083,.301,.205,'white',o.enamel,1.016);
     }
     if(q&&o.label){
       // The short enamel plate is visible, the lettering is unresolved.
