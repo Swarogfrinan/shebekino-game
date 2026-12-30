@@ -32,11 +32,11 @@ function detailNezhuryArch(ctx){
     [1555.482,108.1,2.27],[1555.205,111.396,1.864]])bush(...p);
   for(const p of [[1564.497,100.878,5.427],[1569.244,104.124,5.246],[1571.001,111.241,7.127],
     [1559.875,111.476,4.812],[1563.157,113.157,6.183],[1577.953,103.412,4.55]])tree(...p);
-  put('titWestLine',1566.148,74.327,Math.PI-.104,{step:.215,fenceWidth:.204,bends:true,next:point(1603.162,78.423)});
-  put('titWestLine',1603.162,78.423,Math.PI-.104,{step:.215,fenceWidth:.204});
+  put('titWestLine',1566.148,74.327,Math.PI-.104,{step:.215,fenceWidth:.204,bends:true,next:point(1609.781,78.731)});
+  put('titWestLine',1609.781,78.731,Math.PI-.054,{step:.215,fenceWidth:.204,next:point(1641.185,73.299)});
 }
 
-function drawNezhuryArchFront(B,F,L,H,q,m,{window,rod,chimney,door}){
+function drawNezhuryArchFront(B,F,L,H,q,m,{window,rod,door}){
   if(m.tit!=='arch127')return false;
   const {p,box,post,plane}=F,r=L/2;
   const red=m.color,sand='#c9c6b7',milk='#e2e1d7',ocean='#446b88',tin='#999b93',dark='#5a483b';
@@ -93,7 +93,19 @@ function drawNezhuryArchFront(B,F,L,H,q,m,{window,rod,chimney,door}){
     B.rod(mount.p(0,-.331,.012),mount.p(0,-.034,.353),.023,'#717164',5);
     mount.box(0,-.064,.356,.108,.089,.092,milk);
     rod(-5.32,4,.02,-5.32,4.214,.473,.044,dark);
-    chimney(-1.743,-4.119,1.132,red);
+    // From further west, both the small dormer and the six separate
+    // flues above the long eave are visible in silhouette.
+    const inset=3.276,wing=B.frame(...p(-r+inset,0,-4.132),F.a-Math.PI/2);
+    const y=H+inset*m.pitch/r-.281,steel='#838480';
+    wing.box(0,y,-.929,1.423,1.385,1.86,'#aaa9a1','sidings');
+    B.tri(wing.p(-.713,y+1.366,0),wing.p(.713,y+1.366,0),
+      wing.p(0,y+1.936,0),'#cccfc9',wing.s);
+    wing.plane(0,y+.142,.021,1.079,1.106,'white','window5');
+    for(const x of [-.538,0,.538])wing.box(x,y+.122,.063,.071,1.133,.06,milk);
+    for(const d of [-1,1])splitSlope(B,wing,0,y+1.973,d*.863,y+1.379,.218,-2.613,steel,milk,q);
+    box(-4.158,H+3.582,-8.179,.953,2.066,1.964,red,'brick');
+    box(-4.158,H+5.623,-8.179,1.036,.123,2.081,'#884e36');
+    for(let i=0;i<6;i++)F.post(-4.159,H+5.704,-8.988+i*.311,.057,.917,steel);
   }
   // Along the lane a continuous lean-to covers a dark boarded gallery.
   const v=B.frame(...p(r,0,-6.69),F.a+Math.PI/2),wide=12.496;

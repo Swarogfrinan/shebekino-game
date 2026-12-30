@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -1969,5 +1969,89 @@ test('Мочалина, 127. Арка, галерея и второй проез
     [1554.23,86.511,1552.896,96.861,0.249],
     [1551.352,68.621,1557.591,74.452,0.19],
     [1568.33,71.53,1558.633,73.742,0.236]
+  ]);
+});
+
+test('Мочалина, 218 и 222. Пять окон, качели и арки над лозой', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  for(const [x,z,n] of [[1538,70,'218'],[1561,69,'222']]){
+    const p=point(x,z);
+    expect(w.numberAt(...p,a+Math.PI,w.nearest(...p).s)).toBe(n);
+  }
+  expect(detail.buildings.get(-729)).toMatchObject({front:3,tit:'mosaicWall',floors:2});
+  expect(detail.buildings.get(-730)).toMatchObject({front:3,tit:'horseVane'});
+  expect(detail.buildings.get(-737)).toMatchObject({front:1,tit:'fiveBrows'});
+  expect(detail.buildings.get(-742)).toMatchObject({front:1,tit:'highBlocks',floors:2});
+  const cars=w.placements.filter(o=>o.roofBasket);
+  expect(cars).toHaveLength(1);
+  const [hatch]=cars;
+  expect(hatch).toMatchObject({shape:'hatch',smallHatch:true,l:4.026,w:1.659});
+  expect(w.carPlane(hatch).warp).toBeLessThan(.011);
+  expect(w.hit(hatch.x,hatch.z,0,false)?.kind).toBe('car');
+  for(const [x,z] of [[1525.611,49.172],[1547.859,48.754],[1556.348,62.374],[1511.782,70.68],
+    [1547.204,81.774],[1549.733,82.202],[1545.179,74.332]])
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  for(const [x,z] of [[1545.385,71.98],[1544.344,71.84],[1553.434,82.453],[1548.273,83.142]])
+    expect(w.hit(...point(x,z),0,false)).toBeFalsy();
+  // Include the gaps right beside the parked car and below the pergola.
+  checkGardenDrives(w,point,[
+    [1506.55,64.717,1505.973,68.971,0.282],
+    [1527.072,66.94,1525.262,77.781,0.272],
+    [1545.49,67.52,1545.197,72.36,0.259],
+    [1510.44,62.242,1510.984,47.43,0.31],
+    [1530,63.231,1528.553,48.22,0.169],
+    [1529.991,63.231,1531.375,48.677,0.211],
+    [1546.127,64.711,1547.515,51.118,0.209],
+    [1563.483,66.042,1564.079,51.228,0.255],
+    [1574.333,66.431,1574.675,55.933,0.247],
+    [1520.982,65.891,1520.885,70.374,0.312],
+    [1548.21,67.007,1548.024,56.276,0.247],
+    [1554.208,67.751,1553.221,71.331,0.149],
+    [1549.157,80.531,1548.193,86.258,0.139]
+  ]);
+});
+
+test('Мочалина, 131. Въезд между клумбами и сад со скамейкой', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  const address=point(1610.33,74);
+  expect(w.numberAt(...address,a,w.nearest(...address).s)).toBe('131');
+  expect(detail.buildings.get(-755)).toMatchObject({front:3,tit:'silverDishes'});
+  expect(detail.buildings.get(-757)).toMatchObject({front:3,tit:'pairWedges'});
+  expect(detail.buildings.get(-763)).toMatchObject({front:1,tit:'blueTriangle'});
+  // At both ends of the street concrete aprons must survive the wrapper
+  // which adds tyre marks to gravel drives.
+  for(const [x,z] of [[1198.245,42.676],[1239.391,49.772],[1505.96,68.762],[1545.069,72.538],
+    [1548.21,83.142],[1580.119,79.136],[1585.211,77.211],[1597.38,78.996],
+    [1611.22,81.224],[1623.641,59.132]]){
+    const p=point(x,z);
+    const cover=w.at(...p).areas.filter(o=>w.inPolygon(...p,o.p)).map(o=>o.kind);
+    expect(cover).toContain('pavers');
+    expect(cover).not.toContain('gravel');
+  }
+  for(const [x,z] of [[1585.067,79.371],[1590.118,79.065],[1591.987,77.508],
+    [1596.55,80.861],[1598.968,83.727],[1609.781,78.731],[1611.857,82.853],
+    [1614.861,82.548],[1617.811,78.621],[1622.234,58.396],[1628.311,59.238]])
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  for(const [x,z] of [[1591.841,78.221],[1618.271,60.441],[1599.863,74.028],[1610.521,80.537]])
+    expect(w.hit(...point(x,z),0,false)).toBeFalsy();
+  checkGardenDrives(w,point,[
+    [1585.992,71.62,1585.509,77.162,0.317],
+    [1598.24,73.773,1598.144,78.729,0.238],
+    [1611.783,73.951,1611.742,80.389,0.316],
+    [1616.199,72.811,1617.375,76.282,0.277],
+    [1582.428,70.78,1583.873,57.561,0.181],
+    [1592.737,71.289,1595.823,57.438,0.277],
+    [1607.822,72.374,1608.926,58.913,0.239],
+    [1619.786,72.614,1622.567,60.706,0.284],
+    [1584.885,81.709,1584.972,89.41,0.331],
+    [1597.318,82.924,1597.394,88.462,0.151],
+    [1610.769,84.943,1611.381,93.052,0.287],
+    [1614.795,73.561,1614.892,77.478,0.194]
   ]);
 });

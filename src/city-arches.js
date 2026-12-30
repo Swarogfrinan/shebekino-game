@@ -226,6 +226,8 @@ function drawTitovkaArches(B,world,h,m,q){
 
 
 function drawArchedRowReturn(B,F,L,H,q,i,m,{window,rod,door,arc}){
+  if(drawGardensReturn(B,F,L,H,q,i,m,window,rod))return true;
+  if(drawSplitReturn(B,F,L,H,q,i,m,window,rod))return true;
   if(m.noReturns||m.tit==='peachEnd'&&i===2)return true;
   const {p,box,plane}=F,k=m.tit,r=L/2;
   if(k==='ashlar'&&i===2){
@@ -486,6 +488,7 @@ function drawMochalinaHatch(B,F,o,q){
       B.quad(A[i],A[n],C[n],C[i],c,'',shade*[.79,1.05,.866,.823,.72,.68,.767,.718][i%8]);
     }
   }
+  if(o.roofBasket)drawHatchBasket(B,F,h,q);
   const estate=o.longRoof,back=o.roundBack?.158:estate?-.143:0;
   const sill=ring(.177,W-.068,L-.152,-L+.162,.199);
   const lower=ring(.309,W-.025,L-.019,-L+.017,.167);
@@ -508,7 +511,7 @@ function drawMochalinaHatch(B,F,o,q){
     const edge=(u,Y,v)=>p(d*u,Y,v);
     const dPillar=estate?[-2.028,-1.92,-1.856,.08,color]:
       [-1.733-back*.506,-1.508-back*.2,-1.421,.089,color];
-    for(const [v,a,b,r,t] of [[.804,.301,.029,.045,color],[-.194,-.249,-.264,.044,iron],
+    for(const [v,a,b,r,t] of [[.804,.301,.029,.045,color],o.roofBasket?[-.694,-.747,-.81,.056,iron]:[-.194,-.249,-.264,.044,iron],
       [-1.12,-1.087,-1.052,estate?.053:.014,iron],dPillar]){
       const mid=edge(W-.127,h-.246,a);
       rod(edge(W-.057,.922,v),mid,r*.82,t);
@@ -519,7 +522,7 @@ function drawMochalinaHatch(B,F,o,q){
       // A-pillar mirror, both handles and the lower crease.
       box(d*(W+.037),.954,.62,.183,.092,.146,color);
       box(d*(W+.049),.969,.55,.124,.063,.029,'#79848d');
-      for(const v of [-.034,-1.021]){
+      for(const v of (o.roofBasket?[-.56]:[-.034,-1.021])){
         box(d*(W-.001),.787,v,.037,.036,.172,'#555b62');
         box(d*W,.801,v,.048,.021,.131,trim);
       }
@@ -541,7 +544,7 @@ function drawMochalinaHatch(B,F,o,q){
         }
         rod(edge(W-.198,.869,-L+.104),edge(W-.168,.536,-L-.009),.061,'#892325');
       }
-      for(const v of [.763,-.232,-1.132]){
+      for(const v of (o.roofBasket?[.763,-.717]:[.763,-.232,-1.132])){
         const A=edge(W-.046,.907,v),M=edge(W+.002,.581,v-.035),C=edge(W-.023,.29,v+.019);
         rod(A,M,.007,iron);rod(M,C,.007,iron);
       }
@@ -557,7 +560,7 @@ function drawMochalinaHatch(B,F,o,q){
         if(q&&Math.cos(a)>.014)rod(pt(a,W+.011),pt(t,W+.011),.033,'#17191b');
       }
       side.disk(c,.312,W+.02,r,black,.826,n);
-      side.disk(c,.312,W+.024,.209,'#bbbcb6',.912,n);
+      side.disk(c,.312,W+.024,.209,o.roofBasket?'#8f8271':'#bbbcb6',.912,n);
       side.disk(c,.312,W+.026,.184,'#777978',.885,n);
       side.disk(c,.312,W+.028,.123,'#a7aaa9',1,n);
       if(q){

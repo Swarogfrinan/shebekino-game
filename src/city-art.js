@@ -354,6 +354,8 @@ function createStreetPalette(T){
     ['С У П Е Р М А Р К Е Т','#838889','#f9f8f2'],
     ['РАКИ','#e2dfd3','#912c2c'],['ПРОДАМ','#ae302e','white'],['Титовка','#efede3','#263032'],
     ['109','#27599b','#ecebdc'],['202','#ebe8db','#333734'],
+    ['131','#2d756e','#e6d9bb'],['ПРОДАЕТСЯ','#9a3634','#faf3dc'],
+    ['218','#266297','#e3e1cf'],['222','#6d372c','#ebe2cf'],
     ['65','#345799','#eeeae0'],['134','#e5e3d8','#28262a'],['138','#dedbd1','#302722'],
     ['59','#ede9de','#293148'],['61','#ddd8c9','#27262a'],['63','#e8e2d1','#322723'],
     ['49','#314663','#f4e3a9'],['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
@@ -607,6 +609,28 @@ function createStreetPalette(T){
     text('САНАТОРИЙ',104,21,21,'#5a6569',188);
     text('«ПЕРВОЕ МАЯ»',104,45,19,'#525e69',193);
   },...reserve(208,64));
+  // Random-faced flagstone with recessed mortar. Shared by the pitched
+  // house and the short return adjoining its three-light window.
+  paint('ochreStone',216,64,()=>{
+    rect(0,0,216,64,'#a0947a');
+    const jitter=(i,j)=>Math.sin(i*37.2+j*21.84)*2.46;
+    const corner=(i,j)=>[i*13+(j%2?7:1)+jitter(i,j),j*7.7+jitter(i+3,j+11)*.819];
+    const colors=['#73614a','#826d56','#846748','#64533d','#95765a','#756146','#a08462'];
+    for(let i=-1;i<=17;i++)for(let j=-1;j<=9;j++){
+      const pts=[corner(i,j),corner(i+1,j),corner(i+1,j+1),corner(i,j+1)];
+      const line=(a,b,t)=>g.lineTo(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+      g.beginPath();
+      for(let k=0;k<4;k++){
+        line(pts[k],pts[(k+1)%4],.14);
+        line(pts[k],pts[(k+1)%4],.88);
+      }
+      g.closePath();
+      g.fillStyle=colors[Math.abs(i*47+j*83+i*j*21)%colors.length];g.fill();
+      g.strokeStyle='#b9a489';g.lineWidth=.597;g.stroke();
+      g.beginPath();line(pts[0],pts[1],.223);line(pts[0],pts[1],.739);
+      g.strokeStyle='#c9b396';g.lineWidth=.462;g.stroke();
+    }
+  },...reserve(216,64));
   paint('127',112,64,()=>{
     rect(0,0,112,64,'#23519b');
     text('ул. МОЧАЛИНА',56,12,14,'#f4f3df',103);
