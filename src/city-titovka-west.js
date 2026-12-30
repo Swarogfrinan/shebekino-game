@@ -165,7 +165,7 @@ function detailTitovkaWest({site,grades,model}){
   car(527.805,-10.9,.129,'#54312f','classic');
   // A barrel canopy joins the red house and the white brick loft.
   gate(543.215,-2.742,539.476,-3.499,'#3a857a',{rim:'#30756b'});
-  panel('Barrel',543.247,-2.729,539.567,-3.495,'#227574',{fenceWidth:0});
+  panel('Barrel',543.173,-2.369,539.493,-3.135,'#227574',{fenceWidth:0});
   apron(543.463,-2.598,544.945,-15.566,8.376);
   car(541.282,-7.696,-.038,'#993e33','hatch',{l:4.031,h:1.405});
   car(545.534,-6.702,-.106,'#883037','saloon',{l:4.183,h:1.518});
