@@ -176,7 +176,10 @@ function createStreetGround(T,world,renderer,phone) {
     }
     // Gravel has no painted outline. Draw planting beds after the paved
     // apron they interrupt and before laying down carriageways.
-    for(const o of areas)if(o.kind==='gravel')drawArea(o);
+    for(const o of areas)if(o.kind==='gravel'){
+      drawArea(o);
+      if(o.finish?.service)paintServiceYard(ctx,o.finish,quality);
+    }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.
     for(const s of roads)if(s.level===3&&(s.id===806174172||s.id===1004345741)){

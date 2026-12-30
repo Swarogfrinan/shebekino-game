@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -1164,4 +1164,38 @@ test('У «1 Мая» тропа пересекает тротуар, ворот
   expect(rise(0)-w.ground(slope.x,slope.z)).toBeCloseTo(1.654,2);
   expect(rise(slope.run-.01)-w.ground(...slope.lo)).toBeLessThan(.06);
   for(let i=1;i<=29;i++)expect(rise(i*.5)).toBeLessThan(rise((i-1)*.5));
+});
+
+test('У мастерской на Мочалина два въезда, объезд прицепа и отдельный тротуар', async ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(325356394),walk=road(-150),entry=road(1004345739),lane=road(1004345740);
+  const station=s=>main.find(t=>t.x===s.x&&t.z===s.z).atStart;
+  expect(station(lane[0])-station(entry[0])).toBeCloseTo(38.5,0);
+  expect(entry[0].d).toBeCloseTo(26.4,0);
+  expect(b(entry.at(-1))).toEqual(a(lane[2]));
+  expect(a(walk[0])).toEqual(b(lane[0]));
+  const parked=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-lane[2].x,o.z-lane[2].z)<44);
+  expect(parked).toHaveLength(9);
+  expect(parked.filter(o=>o.raisedHood)).toHaveLength(1);
+  expect(parked.find(o=>o.shape==='sleeper').l).toBeGreaterThan(18);
+  for(const car of parked){
+    const floor=w.carPlane(car);
+    expect(floor.warp).toBeLessThan(.026);
+    expect(Math.hypot(floor.dx,floor.dz)).toBeLessThan(.08);
+  }
+  for(const s of walk){
+    expect(s.level).toBe(4);
+    for(let i=0;i<s.d;i+=.14)if(w.contact(s.x+s.dx*i,s.z+s.dz*i,.32))
+      throw Error('Закрыт тротуар за мастерской');
+  }
+  for(const s of entry.concat(lane))for(const dir of [-1,1]){
+    expect(s.level).toBe(3);
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let k=1;k<=Math.ceil(s.d*10);k++){
+      const u=Math.min(s.d,k*.1),target=w.lanePoint(s,dir>0?u:s.d-u,dir);
+      if(!w.advance(p,target.x-p.x,target.z-p.z,0)||Math.hypot(p.x-target.x,p.z-target.z)>.02)
+        throw Error('Нет проезда от ворот '+s.id+' / '+u);
+    }
+  }
 });

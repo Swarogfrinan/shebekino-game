@@ -577,6 +577,10 @@ function createStreetPalette(T){
       for(const j of [7,56])rect(i*8+1,j,1.2,1.1,'#858382');
     }
   },...reserve(128,64));
+  for(const label of ['АВТОСЕРВИС','ШИНОМОНТАЖ'])paint('service'+label,208,64,()=>{
+    rect(0,0,208,64,'#2c3037');
+    text(label,104,34,52,'#edece8',198);
+  },...reserve(208,64));
   paint('borWarning',240,64,()=>{
     rect(0,0,240,64,'#efcb39');
     text('ВНИМАНИЕ!',120,17,26,'#ae3020',204);
@@ -902,6 +906,10 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
     const F=frame(cx,base,cz,angle),P=F.p, {plane,box,s}=F;
     const L=w.d,R=L/2,publicSide=i===model.front||i===model.bank||i===model.wrap;
     const bottom=h.passage?clearance:Math.min(-.46,world.ground(w.u,w.v)-base-.25,world.ground(w.U,w.V)-base-.25);
+    if(model.service){
+      drawServiceFace(batch,F,i,L,height,bottom,quality,model);
+      continue;
+    }
     if(model.resort){
       drawMayFace(batch,F,i,L,height,bottom,quality,model);
       continue;
@@ -1433,6 +1441,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind.startsWith('svc'))return drawServiceProp(B,f,o,quality,world);
   if(kind.startsWith('may'))return drawMayProp(B,f,o,quality,world);
   if(kind.startsWith('bor'))return drawBorProp(B,f,o,quality,world);
   if(kind!=='car'&&drawMochalinaProp(B,f,o,quality,world))return;
@@ -1466,6 +1475,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
   if(o.shape==='tipper')return drawMochalinaTruck(B,f,o,quality);
+  if(o.shape==='sleeper')return drawServiceHauler(B,f,o,quality);
   if(o.shape==='semi'||o.shape==='bus41')return drawNorthTruck(B,f,o,quality);
   if(o.shape==='spare')return drawRailJeep(B,f,o,quality);
   if(o.shape==='yardTruck'||o.shape==='trailer')return drawYardVehicle(B,f,o,quality);
@@ -1482,6 +1492,7 @@ function drawStreetProp(B,world,o,quality){
   const waist=ring(W-.046,H,L-.19,-L+.12);
   wrap(sill,belt,color,[.58,.51,.46,.56]);wrap(belt,waist,color,[.84,.77,.71,.67]);
   B.quad(...waist,color,'',1.14);
+  if(o.raisedHood)drawOpenBonnet(B,f,front,W,H,color,quality);
   if(o.taxi){
     f.box(0,h-.065,-.14,.47,.136,.146,'#e69a36');
     if(quality)for(let k=0;k<8;k++)f.box((k-3.5)*.053,h-.05+(k%2)*.048,-.14,.053,.048,.155,'#272726');

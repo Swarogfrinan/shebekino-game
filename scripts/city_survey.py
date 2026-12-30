@@ -724,6 +724,18 @@ for way, edge, index in [(519137490, resort_path, 0), (992753205, resort_paving,
 rail_reach(-149, 5, 1.24, [resort_walk, resort_entry])
 marks.append(['crossing', *resort_entry, ''])
 
+# The entrance shared by the workshops is a fork, not three separate
+# streets. Preserve its three mapped junctions and the end by the gate.
+def service_plot(w, t):
+    c, s = math.cos(.221), math.sin(.221)
+    return mo_plot(1259 + c*w + s*t, 129.1 - s*w + c*t)
+
+
+service_walk = mo_link(1004345740, 0, 1307.12, 87.97)
+rail_reach(-150, 4, 1.44, [service_walk] + [mo_plot(u, v) for u, v in [
+    (1313.4, 88.96), (1325.48, 88.66), (1332.38, 87.28), (1354.5, 80.4),
+    (1377.7, 73.38), (1388.8, 69.86)]])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -841,6 +853,18 @@ for e in street_items:
             (1212.89, 32.01), (1220.28, 32.71), (1226.49, 33.67),
             (1232.97, 35.55)]] + [points(e)[9]] + [mo_plot(u, v) for u, v in [
                 (1244.37, 40.55), (1249.12, 43.48), (1253.71, 47.09)]]
+        start = guide.index(points(e)[13])
+        guide[start+1:start+2] = [mo_plot(u, v) for u, v in [
+            (1291.58, 75.58), (1298.5, 78.67), (1305.48, 80.81), (1312.41, 81.89)]]
+        start = guide.index(points(e)[15])
+        guide[start+1:start+1] = [mo_plot(u, v) for u, v in [
+            (1325.93, 81.63), (1331.1, 80.55), (1345.1, 76.34), (1363.9, 70.53)]]
+    if e['id'] == 1004345740:
+        # Keep the circulating path on the gravel behind the articulated
+        # lorry. The last approach is within the yard, clear of the bays.
+        guide[-1:-1] = [service_plot(u, v) for u, v in [
+            (28.54, -27.13), (22.89, -29.95), (17.06, -32.31), (11.62, -32.56),
+            (8.95, -31.19), (7.17, -28.42), (7.13, -25.21)]]
     if e['id'] == 537907199:
         guide[-1:-1] = [mo_plot(908.08, -48.33), mo_plot(905.89, -55.47),
                         mo_plot(904.3, -60.03)]
@@ -1084,6 +1108,8 @@ for e in street_items:
         width = 3.82
     if e['id'] == 325356394:
         width = 5.61
+    if e['id'] in (1004345740, 1004345739):
+        level, width = 3, 3.8
     if e['id'] == 519137488:
         level, width = 3, 3.21
     if e['id'] == 1004345741:
@@ -1473,6 +1499,22 @@ resort_block(-361, 29.05, 2.71, 43.03, 12.21, 1)
 resort_block(-362, 55.59, 27.64, 72.62, 33.83, 1)
 resort_block(-363, 53.41, 33.83, 74.47, 57.87, 1, 'hall')
 
+# Two contiguous wings at different heights share the long stepped roof
+# outline. Local axes parallel the brickwork, independent of the road bend.
+def service_block(key, left, front, right, back, floors, kind='house'):
+    corners = [(left, front), (left, back), (right, back), (right, front)]
+    polygon = Polygon([service_plot(*corner) for corner in corners])
+    record_block(key, '', '', floors, kind, polygon)
+    building_shapes.append(polygon)
+
+
+service_block(-367, 0, 0, 13.24, 12.73, 2, 'office')
+service_block(-368, 13.24, .78, 21.91, 12.81, 2, 'office')
+service_block(-370, 48.91, -7.52, 56.44, 3.2, 1, 'shed')
+service_block(-371, 66.71, -4.01, 80.6, 3.41, 1)
+service_block(-372, 43.53, -74.98, 58.19, -63.85, 2)
+service_block(-373, 47.15, -63.85, 52.38, -60.31, 1)
+
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
 # A single source line may be split into several labelled reaches, so
@@ -1590,7 +1632,8 @@ fronts = [
     (-357, *mo_plot(997.94, 101.2), 1, 'shed'),
     (-364, *mo_plot(*resort_plot(6.11, 86.17)), 2, 'office'),
     (-365, *mo_plot(*resort_plot(27.29, 86.17)), 2, 'office'),
-    (-366, *mo_plot(*resort_plot(-29.14, 99.3)), 1, 'office')
+    (-366, *mo_plot(*resort_plot(-29.14, 99.3)), 1, 'office'),
+    (-369, *service_plot(42.15, -2.13), 1, 'house')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -1612,6 +1655,9 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
         # A tree and the open forecourt at the corner by the last turn
         # on Zheleznodorozhnaya were detected as another tiny roof.
         if any(stand.covers(shape.centroid) for stand in stand_zones):
+            continue
+        # The later roof over the workshop gates is absent in October 2013.
+        if shape.contains(Point(*service_plot(23.95, -5.23))):
             continue
         if shape.contains(Point(-121.86, 1395.88)):
             continue

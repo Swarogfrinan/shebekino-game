@@ -109,9 +109,9 @@ function createStreetWorld(survey, detail) {
     put(x0,z0,x1,z1,'solids',obj,3);
     return obj;
   }
-  function addArea([kind,p]){
+  function addArea([kind,p,finish]){
     const b=bounds(p);
-    put(...b,'areas',{kind,p},6);
+    put(...b,'areas',{kind,p,finish},6);
     if(kind==='water')solid(p,kind);
   }
   areas.forEach(addArea);
@@ -125,7 +125,7 @@ function createStreetWorld(survey, detail) {
       // The kerb turns off Lenina and stops at the mouth, well before
       // the first gate. The descent and forest bend have grass shoulders.
       if(id===60228853&&atStart>14||id===457326478||id===867289121||id===867289120||
-        id===992753206||id===270221503||id===537907199||id===537907200||id===325356394&&atStart<475)s.openVerge=true;
+        id===992753206||id===270221503||id===537907199||id===537907200||id===325356394&&atStart<557)s.openVerge=true;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.
       if(level===2&&(id===1549030973||id===201483118||id===201483110||
@@ -538,11 +538,11 @@ function createStreetWorld(survey, detail) {
   function carPlane({x,z,a,w,l,shape}){
     const c=Math.cos(a),s=Math.sin(a),truck=shape==='flatbed';
     const van=shape==='van'||shape==='minibus'||shape==='boxVan';
-    const semi=shape==='semi',bus=shape==='bus41';
+    const semi=shape==='semi',sleeper=shape==='sleeper',bus=shape==='bus41';
     const trailer=shape==='trailer',light=shape==='yardTruck';
-    const width=(shape==='boxVan'?.94:w*.5)-(semi||bus?.18:truck||trailer?.15:light?.103:van?.118:.094);
-    const rear=trailer?-3.41:light?-1.511:semi?-6.71:bus?-1.963:truck?-2.84:-l*.5+(van?1.13:.77);
-    const front=trailer?3.08:light?1.727:semi?6.86:bus?1.657:truck?2.55:l*.5-(van?.931:.77);
+    const width=(shape==='boxVan'?.94:w*.5)-(semi||sleeper||bus?.18:truck||trailer?.15:light?.103:van?.118:.094);
+    const rear=trailer?-3.41:light?-1.511:semi?-6.71:sleeper?-7.97:bus?-1.963:truck?-2.84:-l*.5+(van?1.13:.77);
+    const front=trailer?3.08:light?1.727:semi?6.86:sleeper?8.07:bus?1.657:truck?2.55:l*.5-(van?.931:.77);
     const support=(u,v)=>surface(x+c*u+s*v,z-s*u+c*v);
     const rl=support(-width,rear),rr=support(width,rear);
     const fl=support(-width,front),fr=support(width,front);
