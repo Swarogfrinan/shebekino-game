@@ -122,6 +122,7 @@ function detailBeyondArches(context){
   }
   wire.push([729.28,8.739],[764.992,13.417]);
   lamps.push([702.58,13.86,7],[734.99,19.83,6],[767.122,25.737,5]);
+  detailBlueGates({...context,apron});
   // Low spots follow the outside of the bend and break at garden drives.
   const wet=(u,v)=>[u,5.74+.15945*(u-685.54)+v];
   for(const [u,len,w,d] of [[712.66,6.91,.612,1],[720.16,1.266,.405,1],[737.18,4.93,.498,1],
@@ -172,6 +173,7 @@ function drawBranchFace(B,F,L,H,q,m,{window,rod,chimney,door,arc}){
     plane(0,a+.052,z+.038,w*.314,h*.494,'#352f27');
     if(q)for(let j=0;j<7;j++)box(0,a+.051+j*h*.065,z+.065,w*.327,.029,.045,board);
   };
+  if(drawBlueGateFace(B,F,L,H,q,m,{window,rod,chimney,door,arc,plate,relief,hipVent}))return true;
   const ridgeStrip=(d,c,start,end,w)=>{
     const t=Math.min(r,m.depth/2);
     const pt=(i,f)=>p(d*(r-t*f-i),H+.135+m.pitch*f,-t*f+.077);
@@ -324,6 +326,7 @@ function drawBranchFace(B,F,L,H,q,m,{window,rod,chimney,door,arc}){
 }
 
 function drawBranchProp(B,F,o,q,rod,relief,k){
+  if(drawBlueGateProp(B,F,o,q,rod,relief,k))return true;
   const {p,box,plane,post}=F,{paint,step:L}=o,r=L/2;
   switch(k){
     case 'PostBox':
@@ -356,18 +359,19 @@ function drawBranchProp(B,F,o,q,rod,relief,k){
       break;
     }
     case 'Chain':{
-      const n=Math.ceil(L/2.158),c='#3f6350';
+      const n=Math.ceil(L/2.158),c=o.mesh||'#3f6350',high=o.high||1.043;
       for(let i=0;i<=n;i++){
         const x=-r+L*i/n;
-        post(x,relief(x)-.098,0,.039,1.262,paint);
+        post(x,relief(x)-.098,0,.039,high+.219,paint);
       }
-      for(const h of [.054,1.086])rod(-r,relief(-r)+h,0,r,relief(r)+h,0,.026,c);
+      for(const h of o.mesh?[.054,high-.024,high+.082]:[.054,1.086])
+        rod(-r,relief(-r)+h,0,r,relief(r)+h,0,.026,c);
       const gap=q>1?.182:.293;
       for(let x=-r-.765;x<r;x+=gap){
         const a=Math.max(x,-r),b=Math.min(x+.755,r);
         if(a+.018>b)continue;
         for(const dir of [-1,1]){
-          const y=t=>relief(t)+.571+dir*((t-x)/.755-.5)*1.043;
+          const y=t=>relief(t)+.05+high*.5+dir*((t-x)/.755-.5)*high;
           rod(a,y(a),0,b,y(b),0,q>.5?.009:.013,c);
         }
       }

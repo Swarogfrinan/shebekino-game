@@ -861,6 +861,22 @@ rail_reach(-163, 5, .84, [meadow_plot(714.09, 21.83), meadow_plot(718.19, 22.33)
                           meadow_plot(743.64, 26.38), meadow_plot(747.02, 26.98),
                           meadow_plot(754.39, 28.19), meadow_plot(760.86, 29.11),
                           meadow_plot(762.98, 29.25)])
+rail_reach(-164, 4, 1.24, [meadow_plot(790.1, 15.79), meadow_plot(795.55, 16.65),
+                            meadow_plot(798.97, 17.21), meadow_plot(801.21, 17.03),
+                            meadow_plot(805.81, 17.74), meadow_plot(810.56, 18.59),
+                            meadow_plot(816.49, 19.51), meadow_plot(820.49, 20.14),
+                            meadow_plot(822.33, 21.05), meadow_plot(827.74, 21.94),
+                            meadow_plot(833.08, 22.97), meadow_plot(839.95, 23.88),
+                            meadow_plot(846.2, 24.9)])
+rail_reach(-165, 4, 1.22, [meadow_plot(846.2, 24.9), meadow_plot(849.161, 25.184),
+                            meadow_plot(854.19, 25.639), meadow_plot(859.584, 26.22),
+                            meadow_plot(860.941, 26.456), meadow_plot(868.316, 27.221),
+                            meadow_plot(873.49, 27.785), meadow_plot(877.211, 28.76)])
+
+# In November 2013 all four arms met at the same OSM node. The
+# offset was within one open flare; the signal and the two separate
+# joints from the later alignment would give two consecutive turns.
+bypass_2013 = points(autumn[60228853])[autumn[60228853]['nodes'].index(748235750)]
 marks.append(['crossing', *meadow_plot(673.43, 3.23), ''])
 
 # The two zebras are perpendicular, one on each leg by the kindergarten.
@@ -887,7 +903,11 @@ for e in street_items:
             continue
         # At the dairy the 2013 shelter was by the clock pavilion beyond
         # Lesnaya. The two signal heads at Frunze are later additions.
-        if e['id'] in (746628120, 748234996):
+        # The 2013 stop faced the broad side of the supermarket.
+        if e['id'] == 8617264538:
+            marks.append([kind, *meadow_plot(893.68, 26.87), name])
+            continue
+        if e['id'] in (746628120, 748234996, 9266831937, 9266831936):
             continue
         if e['id'] == 9266832159:
             # At the dirt drive opposite the descent to Lesnaya the
@@ -993,6 +1013,21 @@ for e in street_items:
         start = guide.index(points(e)[15])
         guide[start+1:start+1] = [mo_plot(u, v) for u, v in [
             (1325.93, 81.63), (1331.1, 80.55), (1345.1, 76.34), (1363.9, 70.53)]]
+        guide[-1:] = [meadow_plot(u, v) for u, v in [
+            (877.32, 35.5), (887.61, 35.82), (896.6, 34.87),
+            (904.91, 32.544), (912.66, 29.3)]] + [bypass_2013]
+    if e['id'] == 146623628:
+        guide[-3:] = [bypass_2013]
+    if e['id'] == 1004345735:
+        guide[0] = bypass_2013
+    if e['id'] == 1004345731:
+        guide[:1] = [bypass_2013, meadow_plot(929.48, 21.58), meadow_plot(939.616, 18.16)]
+    if e['id'] == 1004345733:
+        # Circulate on the outer side of the unloading bays, preserving
+        # both driveways on the bypass.
+        guide[1:-1] = [meadow_plot(u, v) for u, v in [
+            (915.35, -26.18), (913.07, -25.11), (912.281, -23.17), (912.618, -2.332),
+            (913.281, -.25), (915.302, 1.011)]]
     if e['id'] == 1004345740:
         # Keep the circulating path on the gravel behind the articulated
         # lorry. The last approach is within the yard, clear of the bays.
@@ -1350,7 +1385,10 @@ for e in traffic:
         members = {m['role']: m for m in e['members']}
         via = members.get('via', {})
         if via.get('type') == 'node':
-            turns.append([members['from']['ref'], *xy(via['lon'], via['lat']),
+            # Restrictions must join the same network vertex as their
+            # incident roads after restoring the old four-arm junction.
+            joint = bypass_2013 if via['ref'] == 8074923189 else xy(via['lon'], via['lat'])
+            turns.append([members['from']['ref'], *joint,
                           members['to']['ref'], tags['restriction']])
     if e['type'] == 'way':
         kind = tags.get('barrier', tags.get('natural'))
@@ -1861,6 +1899,34 @@ meadow_block(-514, 764.230, 43.208, 4.945, 6.362, -.176, kind='shed')
 meadow_block(-515, 772.681, 42.432, 8.998, 11.27, -.183, number='63')
 meadow_block(-516, 784.184, 43.537, 4.023, 8.904, -.185, kind='shed')
 meadow_block(-517, 766.054, 36.821, 3.394, 2.147, -.163, kind='shed')
+
+# Split the large outline into its separate wings, garages and dwellings.
+meadow_block(-518, 794.215, 8.000, 6.389, 9.127, -.144, number='134')
+meadow_block(-519, 804.337, 10.580, 3.98, 6.875, -.154, kind='shed')
+meadow_block(-520, 811.584, 9.405, 7.17, 10.156, -.149)
+meadow_block(-521, 816.369, 11.081, 2.526, 8.118, -.149)
+meadow_block(-522, 822.074, 12.625, 4.137, 6.917, -.158, kind='shed')
+meadow_block(-523, 828.119, 12.754, 6.35, 8.848, -.16, number='138')
+meadow_block(-524, 832.505, 13.925, 2.55, 7.789, -.16)
+meadow_block(-525, 799.039, 7.496, 2.869, 5.812, -.144)
+meadow_block(-526, 837.134, 9.287, 4.267, 5.612, -.211, kind='shed')
+meadow_block(-527, 792.261, 44.595, 9.014, 9.884, -.177, number='65')
+meadow_block(-528, 798.331, 45.075, 2.958, 8.563, -.177)
+meadow_block(-529, 813.121, 47.426, 8.082, 9.262, -.143)
+meadow_block(-530, 818.688, 47.997, 2.967, 8.622, -.143)
+meadow_block(-531, 826.566, 47.990, 3.693, 6.559, -.151, kind='shed')
+meadow_block(-532, 834.155, 51.179, 10.117, 12.16, -.164)
+meadow_block(-533, 846.738, 13.266, 9.066, 11.027, -.144, number='140')
+meadow_block(-534, 857.912, 13.152, 9.22, 13.97, -.158)
+meadow_block(-535, 866.460, 19.507, 7.54, 9.35, -.145)
+meadow_block(-536, 871.610, 19.094, 2.38, 7.274, -.145)
+meadow_block(-537, 845.652, 51.887, 4.383, 9.176, -.165, kind='shed')
+meadow_block(-538, 844.720, 62.150, 4.438, 4.27, -.147, kind='shed')
+meadow_block(-539, 857.549, 56.580, 3.814, 10.476, -.157)
+meadow_block(-540, 861.358, 57.183, 3.829, 10.476, -.157)
+meadow_block(-541, 867.049, 58.084, 7.648, 10.476, -.157, floors=2)
+meadow_block(-542, 872.740, 58.985, 3.829, 10.476, -.157)
+meadow_block(-543, 876.549, 59.588, 3.814, 10.476, -.157)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

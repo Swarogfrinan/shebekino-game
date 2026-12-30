@@ -350,6 +350,9 @@ function createStreetPalette(T){
     ['медицинский центр',null,'#343842'],['ЗДОРОВЬЕ',null,'#303a3e'],
     ['ГИНЕКОЛОГ','#f1eee0','#a32f3f'],['УРОЛОГ  •  УЗИ','#f1eee0','#a32f3f'],
     ['ПРОДАЮ','#ae3933','#fff7dc'],['64','#145593','#fbf7da'],
+    ['140','#272d28','#e7e5d7'],['2а','#eae7dc','#283129'],['МОЧАЛИНА  144','#2c5391','#ffffff'],
+    ['С У П Е Р М А Р К Е Т','#838889','#f9f8f2'],
+    ['65','#345799','#eeeae0'],['134','#e5e3d8','#28262a'],['138','#dedbd1','#302722'],
     ['59','#ede9de','#293148'],['61','#ddd8c9','#27262a'],['63','#e8e2d1','#322723'],
     ['49','#314663','#f4e3a9'],['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
@@ -959,6 +962,10 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       drawPrichalFace(batch,F,i,L,height,bottom,quality);
       continue;
     }
+    if(model.iceberg){
+      drawIcebergFace(batch,F,i,L,height,bottom,quality);
+      continue;
+    }
     if(model.tit){
       drawTitovkaFace(batch,F,i,L,height,bottom,quality,model);
       continue;
@@ -1225,6 +1232,25 @@ function drawStreetProp(B,world,o,quality){
   const seed=Math.abs(Math.round(x*703+z*359)),height=o.height||7.2+seed%42*.1;
   if(o.willow)return drawBankWillow(B,f,o,height,seed,quality);
   if(kind==='tree'||kind==='fir'){
+    if(o.orchard){
+      // A whitewashed sapling carries a narrow fork and a loose canopy.
+      // Keep gaps between the branches so the houses show through.
+      const bend=(seed%13-6)*height*.0072,h=height,r=.0131*h;
+      const colour=['#f1ddac','#ddc488','#c3cb8b','#c1cc77','#b3bc79'][seed%5],bark='#685845';
+      const trunk=t=>p(bend*t,h*t,t*bend*.31);
+      B.rod(trunk(-.04),trunk(.239),r*1.16,'#e1ddc8',6,r*.913);
+      B.rod(trunk(.239),trunk(.74),r*.923,bark,5,r*.31);
+      const n=quality?8:4;
+      for(let j=0;j<n;j++){
+        const a=seed*.18+j*2.39,t=j/n,s=.159*h*(1-t*t),b=.426+.367*t;
+        const u=Math.cos(a)*s+bend*b,v=Math.sin(a)*s+bend*b*.31;
+        const branch=p(u,h*(b+.138),v),size=(.295+.084*Math.sin(a))*(quality?1:1.393)*h;
+        if(quality)B.rod(trunk(.294+t*.311),branch,r*.437,bark,4,r*.119);
+        for(let i=0;i<(quality>1?2:1);i++)
+          B.tree((j+seed)%5,branch[0],branch[1]-.46*size,branch[2],size,a+i*1.571,colour,1.176);
+      }
+      return;
+    }
     if(o.pine||o.birch){
       const pine=o.pine,r=height*(pine?o.bor?.0084+.00039*(seed%9):.015:.011);
       const bend=o.lean??((seed%19)-9)*height*(pine?.0032:.0056);
@@ -1532,6 +1558,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
+  if(o.coldStore)return drawIcebergTruck(B,f,o,quality);
   if(o.smallHatch)return drawMochalinaHatch(B,f,o,quality);
   if(o.villageVan)return drawNezhuryVan(B,f,o,quality);
   if(o.compact4x4)return drawOrchardCar(B,f,o,quality);

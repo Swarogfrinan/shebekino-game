@@ -3,7 +3,7 @@
 // West of the church, the orchard lots turn more sharply than the road.
 // Keep their walls, the track on the dry side and the walk on the river
 // side independent. Use the same axis as the low crossing by the shop.
-function detailTitovkaWest({site,grades,model,patches}){
+function detailTitovkaWest({site,grades,model,patches,stairs}){
   const lot=meadowSite(site),{put,poly,car,point,row,fence}=lot;
   const brick='#a5573c',fire='#ad6146',white='#dbd6c6';
   const blue='#375e96',pine='#235947',teal='#37827d',wine='#79373c';
@@ -51,7 +51,7 @@ function detailTitovkaWest({site,grades,model,patches}){
     {paint,step:Math.hypot(r-l,f-b),fenceWidth:.097,...extra});
   // Start at the left post as seen from the road, also on the far side.
   const gate=(l,b,r,f,c,extra)=>panel('Gate',l,b,r,f,c,extra);
-  const tree=(u,v,height)=>put('tree',u,v,0,{height});
+  const tree=(u,v,height)=>put('tree',u,v,0,{height,orchard:height<5.55});
   const bush=(u,v,height)=>put('bush',u,v,0,{height,wild:true});
   const apron=(x,y,u,v,w=3.12,surface='gravel')=>{
     const a=Math.atan2(u-x,v-y),dx=w*.5*Math.cos(a),dz=-w*.5*Math.sin(a);
@@ -232,11 +232,11 @@ function detailTitovkaWest({site,grades,model,patches}){
   const wire=[[451.296,-36.128],[469.622,-32.427],[489.546,-30.592],[525.996,-25.695],[560.112,-20.264],[595.757,-15.149]];
   const lamps=[[450.75,-22.521,15],[483.518,-22.746,14],[517.17,-17.847,13],
     [548.083,-10.071,12],[582.22,-4.263,11]];
-  const yards={lot,cottage,apron,path,tree,bush,garden,sheet,gate,panel,lamps,wire,site,grades,model,patches};
+  const yards={lot,cottage,apron,path,tree,bush,garden,sheet,gate,panel,lamps,wire,site,grades,model,patches,stairs};
   detailNezhury(yards);
   detailArchedCorner(yards);
   for(const [i,[u,v]] of wire.entries())put('titWestLine',u,v,-.159,{step:.195,fenceWidth:.222,
-    next:wire[i+1]&&point(...wire[i+1])});
+    tag:u===804.256,next:wire[i+1]&&point(...wire[i+1])});
   for(const [i,[u,v,num]] of lamps.entries())put('borPole',u,v,Math.PI-.144,
     {index:100+i,num,next:lamps[i+1]&&point(...lamps[i+1])});
 }
@@ -248,7 +248,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
   const {p,box,plane,post}=F,front=i===m.front,r=L/2,k=m.tit,ends=i%2===1;
   const white='#e6e2d7',oyster='#d7cfbb',wood='#815139',charcoal='#34372f',zinc='#b2b5b1';
   const garage=m.garage||k==='azure'||k==='barn'||k==='cobalt'||k==='brownPair'||k==='redGable',gable=m.shape==='gabled';
-  const timber=k==='diamond'||k==='barn'||k==='clad'||k==='plum'||front&&k==='skyHouse',smooth=k==='plaster'||k==='dish'||k==='mint'||k==='paleHouse';
+  const timber=k==='diamond'||k==='barn'||k==='clad'||k==='plum'||front&&k==='skyHouse',smooth=m.plastered||k==='plaster'||k==='dish'||k==='mint'||k==='paleHouse';
   const wall=front?m.color:m.returns||m.color,plinth=garage?.167:smooth?.661:.458;
   plane(0,bottom,0,L,H+.08-bottom,wall);
   const tiles=Math.ceil(L/3.388);
@@ -293,7 +293,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
     const seam=k==='corner'||k==='pair'||m.brightSeams?zinc:m.roof;
     for(const d of [-1,1])rod(d*(r+.05),H+.074,.096,d*hip,high,-t,.042,seam);
     if(k!=='wing'&&k!=='dish'&&k!=='azure'){
-      const profile=k==='plaster'?.183:.225;
+      const profile=m.metalStep||(k==='plaster'?.183:.225);
       for(let x=-r+.162;x<r-.15;x+=profile){
         const f=Math.min(1,(r-Math.abs(x))/t);
         rod(x,H+.079,.12,x,H+.1+m.pitch*f,-t*f,.014,m.roof);
@@ -453,6 +453,11 @@ function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
       box(.199,y,0,.197,.052,.343,iron);
       if(q)for(const d of [-1,1])post(.199,y+.009,.148*d,.038,.134,'#5e5346');
     }
+    if(q&&o.tag){
+      box(.054,1.378,.112,.166,.294,.028,chalk);
+      box(.054,1.506,.133,.137,.018,.016,iron);
+      for(const x of [.013,.092])box(x,1.423,.134,.023,.072,.018,iron);
+    }
     if(q&&o.next){
       const [x,z]=o.next;
       const D=B.frame(x,world.ground(x,z),z,o.a);
@@ -501,6 +506,14 @@ function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
       box(x,1.564,.097,.402,.052,.17,iron);
       box(x,1.469,.153,.278,.033,.016,iron);
       box(x+.084,1.194,.153,.054,.047,.049,'#938a7a');
+    }
+    if(q&&o.oval){
+      const x=-r+.602;
+      for(let j=0;j<20;j++){
+        const edge=i=>p(x+.246*Math.cos(Math.PI*i/10),1.582+.122*Math.sin(Math.PI*i/10),.063);
+        B.tri(p(x,1.582,.063),edge(j),edge(j+1),'#a99461',.927);
+      }
+      box(x,1.564,.078,.304,.019,.021,'#6c4a31');
     }
     if(q&&o.enamel){
       box(r-.43,1.518,.056,.326,.219,.044,'#e1e2d4');

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -1579,4 +1579,49 @@ test('Арки, дома Мочалина 59–63 и две независимы
   const pallets=w.placements.filter(o=>o.kind==='titWestPallet');
   expect(pallets).toHaveLength(2);
   for(const o of pallets)expect(w.hit(o.x,o.z,0,false).kind).toBe('rail');
+});
+
+test('Мочалина, 144. Общий перекрёсток 2013 года, остановка и две лестницы «Айсберга»', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel(),way=id=>w.segments.filter(s=>s.id===id);
+  const a=way(325356394).at(-1),b=way(1004345731)[0],c=way(146623628).at(-1),d=way(1004345735)[0];
+  expect([a.X,a.Z]).toEqual([b.x,b.z]);
+  expect([c.X,c.Z]).toEqual([d.x,d.z]);
+  expect([b.x,b.z]).toEqual([d.x,d.z]);
+  expect(w.points.get(b.x+','+b.z)).toHaveLength(4);
+  const id=929165429,market=detail.buildings.get(id);
+  expect(market).toMatchObject({front:0,wrap:3,iceberg:true,ridge:0});
+  for(const [house,n] of [[-518,'134'],[-523,'138'],[-527,'65'],[-533,'140'],[id,'144']])
+    expect(w.addresses.find(o=>o.id===house)).toMatchObject({key:a.key,number:n});
+  expect(detail.buildings.get(-541).floors).toBe(2);
+  for(const wing of [-539,-540,-542,-543])expect(detail.buildings.get(wing).floors).toBe(1);
+  const path=way(-164).concat(way(-165));
+  expect(path.reduce((d,s)=>d+s.d,0)).toBeCloseTo(88.292,2);
+  let blocked=0;
+  for(const [j,s] of path.entries()){
+    if(j)expect([s.x,s.z]).toEqual([path[j-1].X,path[j-1].Z]);
+    for(let i=0;i<s.d;i+=.149)for(const off of [-.311,0,.311]){
+      if(w.hit(s.x+s.dx*i-s.dz*off,s.z+s.dz*i+s.dx*off,0,false,.048))blocked++;
+    }
+  }
+  expect(blocked).toBe(0);
+  const near=o=>Math.hypot(o.x-market.sill[0],o.z-market.sill[1])<36;
+  const cars=w.placements.filter(o=>o.kind==='car'&&near(o));
+  expect(cars.map(o=>o.shape).sort()).toEqual(['jeep','saloon','semi']);
+  expect(cars.find(o=>o.coldStore)).toMatchObject({shape:'semi',l:16.43});
+  for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.011);
+  const stop=w.placements.find(o=>o.kind==='titWestBusArc'&&near(o));
+  const local=(o,u,v)=>({x:o.x+Math.cos(o.a)*u+Math.sin(o.a)*v,z:o.z-Math.sin(o.a)*u+Math.cos(o.a)*v});
+  const free=p=>!w.hit(p.x,p.z,0,false);
+  expect(free(local(stop,0,-.52))).toBe(false);
+  for(let i=.033;i<2.6;i+=.102)expect(free(local(stop,0,i))).toBe(true);
+  const stair=detail.stairs.find(near);
+  expect(stair.profile.map(t=>t[1])).toEqual([0,.615,.615,0]);
+  const base=w.ground(...stair.anchor);
+  for(let i=0;i<=10.52;i+=.084){
+    const p=local(stair,-.61,i);
+    expect(free(p)).toBe(true);
+    expect(w.travelHeight(p)-base).toBeCloseTo(.615*Math.min(1,i/1.381,(10.52-i)/1.381),2);
+  }
+  expect(free(local(stair,-1.29,5.26))).toBe(false);
 });

@@ -190,9 +190,9 @@ function createStreetGround(T,world,renderer,phone) {
       if(o.finish?.drive)paintMochalinaDrive(ctx,o.finish,quality);
     }
     // The narrow concrete footway crosses the gravel drives in Titovka.
-    for(const s of roads)if(s.id===-160||s.id===-161||s.id===-162){
-      patch(s,.044,'#91887a');patch(s,-.056,'#bbb2a1');
-      if(s.id===-162&&quality)paintMochalinaPath(ctx,s,line);
+    for(const s of roads)if(s.id===-160||s.id===-161||s.id===-162||s.id===-164||s.id===-165){
+      patch(s,.044,'#91887a');patch(s,-.056,s.id===-165&&s.atStart>13?'#a16c59':'#bbb2a1');
+      if(quality&&(s.id===-162||s.id===-164||s.id===-165))paintMochalinaPath(ctx,s,line);
     }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.
@@ -202,7 +202,7 @@ function createStreetGround(T,world,renderer,phone) {
       edgeLines(s,.848,.37,'#a39686');
       if(quality)drawSouthRuts(ctx,s);
     }
-    for(const o of areas)if(o.kind==='parking')drawArea(o,.19);
+    for(const o of areas)if(o.kind==='parking')drawArea(o,o.finish?.bypass?0:.19);
     for(const o of areas)if(o.kind==='flowers'){
       drawArea(o,.24);
       if(quality===2){
@@ -225,6 +225,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     for(const s of roads)if(s.level===2){
+      if(s.id===1004345733)continue;
       if(s.id===201776848||s.id===-88||s.id===-89||s.id===1549283406){
         patch(s,0,'#74716e');
         edgeLines(s,s.width*.326,.35,'#493f382e');
@@ -251,7 +252,9 @@ function createStreetGround(T,world,renderer,phone) {
     for(const o of areas)if(o.kind==='paint')drawArea(o);
     for(const s of roads)if(s.level<2){
       if(s.id===160393867){patch(s,0,'#8e867e');continue}
-      patch(s,0,'#575656');patch(s,-.46,s.level===0?'#696868':'#777473');
+      const open=s.id===325356394&&s.atStart>1527||s.id===1004345731&&s.atStart<28;
+      if(!open)patch(s,0,'#575656');
+      patch(s,-.46,s.level===0?'#696868':'#777473');
     }
     const bays=areas.filter(o=>o.kind==='parking'||o.kind==='gravel');
     paintStreetCorners(ctx,cell.corners,quality,bays,world.inPolygon);
@@ -363,10 +366,12 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.setLineDash([]);ctx.lineDashOffset=0;
     }
+    if(roads.some(s=>s.id===1004345735||s.id===146623628||s.id===1004345734))
+      paintIcebergJunction(ctx,line);
     // A roundabout has an island, not a branch through its centre. Render
     // arrows on its approaches only, leaving small circles free of clutter.
     if(quality)for(const s of roads){
-      if(!(s.flags&2)||s.flags&32||s.level>2||s.deck!=null||s.d<11)continue;
+      if(!(s.flags&2)||s.flags&32||s.level>2||s.deck!=null||s.d<11||s.id===1004345733)continue;
       ctx.save();
       const n=Math.max(1,Math.floor(s.d/45));
       for(let j=0;j<n;j++){

@@ -345,9 +345,14 @@ function drawArchedRowProp(B,F,o,q,rod,relief,k){
     const c=['#848038','#4e562d','#7a783d','#82714a','#647538'];
     for(let i=0;i<Math.floor(L*(q>1?20:9));i++){
       const x=-r+(i*.618033988%1)*L,y=relief(x)-.098,z=.287*Math.cos(i*1.325);
-      const h=.347+.234*Math.sin(i*9.325),dx=.209*Math.sin(i*3.59);
-      B.tri(p(x-.085,y,z),p(x+.077,y,z+.016),p(x+dx,y+h,z-.012),c[i%5],.927);
-      B.tri(p(x,y,z-.062),p(x,y,z+.098),p(x-.176,y+h*.758,z+dx),c[(i+2)%5],.985);
+      const h=.304+.131*Math.sin(i*2.176),dx=.157*Math.sin(i*3.59);
+      const w=q>1?.024:.049;
+      B.tri(p(x-w,y,z),p(x+w,y,z+.016),p(x+dx,y+h,z-.012),c[i%5],.927);
+      B.tri(p(x,y,z-w),p(x,y,z+w),p(x-.113,y+h*.863,z+dx),c[(i+2)%5],.985);
+      if(q>1){
+        const edge=p(x-dx*.4,y+h*.824,z+.08);
+        B.tri(p(x+w*.5,y,z-.048),p(x-w,y,z-.011),edge,c[(i+3)%5],.856);
+      }
     }
   }else if(k==='Tyres'){
     const m=Math.max(2,Math.floor(L/.762));
