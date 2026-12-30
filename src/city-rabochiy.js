@@ -75,22 +75,9 @@ function detailRabochiy({model,site}){
   put('streetName',599.78,-268.12,.1,{label:'МИЧУРИНА'});
   put('tree',586.4,-272.93,.11,{height:17.3,width:.23});
   put('tree',606.41,-269.81,.1,{height:16.82,width:.24});
-  put('pole',604.86,-255.33,-A);
+  put('pole',603.61,-255.33,-A);
   for(const d of [257.7,266.47])put('bush',606.12,-d);
-  // Each paved approach has its own wicket in the school railings.
-  fence('schoolRail',520.67,-282.52,533.57,-283.91,{fenceWidth:.09});
-  fence('schoolRail',535.84,-284.15,597.76,-290.82,{fenceWidth:.09});
-  fence('schoolRail',601.89,-291.23,630.15,-294.31,{fenceWidth:.09});
-  poly('pavers',[597.77,-287.91],[601.19,-288.27],[598.74,-315.02],[595.27,-314.58]);
-  poly('pavers',[522.03,-296.6],[609.14,-305.99],[608.94,-309.33],[521.6,-299.8]);
-  for(let k=0;k<15;k++){
-    const u=518.74+k*7.61;
-    if(Math.abs(u-598)>4.1)put('tree',u,-299.97-(u-538)*.105,u*.5,{height:5.52+2.01*Math.cos(u),birch:k%3===0});
-  }
-  put('twenty',574.32,-281.26,A+.11);
-  poly('parking',[552.91,-270.12],[536.83,-268.41],[537.06,-266.45],[553.15,-268.17]);
-  car(549.61,-268.692,-A+.107,'#536558','wagon');
-  car(540.32,-267.714,-A+.107,'#979da1','saloon');
+  // Grounds beyond the kerb use the separate school survey frame.
 }
 
 
@@ -135,12 +122,7 @@ function drawLaneVan(B,F,o,q){
 
 function drawLaneProp(B,F,o,q){
   const {p,plane,box,post,disk}=F,{kind}=o;
-  if(kind==='schoolRail'){
-    const w=o.step,ink='#2e342e';
-    box(-w*.5,-.35,0,.071,2.24,.071,ink);
-    for(const h of [.14,1.63])box(0,h,0,w,.04,.034,ink);
-    for(let i=0;i<(q>1?12:7);i++)box(((i+.5)/(q>1?12:7)-.5)*w,.12,0,.024,1.676,.024,ink);
-  }else if(kind==='melonTent'){
+  if(kind==='melonTent'){
     const green='#2c5e40';
     box(0,0,-.8,4.52,2.36,.091,green);
     for(const x of [-2.21,2.21])box(x,-.14,0,.09,2.59,1.76,green);

@@ -5,7 +5,7 @@
 // The border texel gutter keeps the mip levels continuous across patch edges.
 function createStreetGround(T,world,renderer,phone) {
   const size=world.tileSize;
-  const colors={water:'#719596',wood:'#677849',pine:'#6f7545',wetland:'#778652',green:'#809356',pitch:'#98a566',
+  const colors={running:'#77746b',water:'#719596',wood:'#677849',pine:'#6f7545',wetland:'#778652',green:'#809356',pitch:'#98a566',
     gravel:'#887e71',paint:'#ede6ce',parking:'#797674',square:'#c1ac96',flowers:'#705239',pavers:'#ada69a',sand:'#c4b48d'};
   const grain=document.createElement('canvas');
   grain.width=grain.height=256;
@@ -91,7 +91,7 @@ function createStreetGround(T,world,renderer,phone) {
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.id===60228845&&s.x>-660&&s.x< -544||s.id===154319938||s.id===248990797||s.id===60228865||
-        s.id===147248697||s.id===147248700||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
+        s.id===147248697||s.id===147248700||s.id===1549283405||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
         s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
@@ -117,6 +117,7 @@ function createStreetGround(T,world,renderer,phone) {
       else patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
     }
     paintLeninaSquare(ctx,quality,areas,poly);
+    paintSchoolPlaza(ctx,cell,quality);
     for(const o of areas)if(o.kind==='water')drawArea(o);
     for(const s of roads)if(s.level===6){
       patch(s,1.38,'#87796b');
@@ -440,7 +441,7 @@ function drawStreetKerbs(batch,world,cell,quality){
     const central=Math.abs(s.x)<1200&&s.z<3000;
     if(!central&&s.level!==0)continue;
     const n=Math.max(1,Math.round(s.d*1.14)),unit=s.d/n;
-    const painted=central&&s.z>-850&&s.id!==248990797&&s.id!==60228865&&s.id!==147248697;
+    const painted=central&&s.z>-850&&s.id!==248990797&&s.id!==60228865&&s.id!==147248697&&s.id!==1549283405;
     const begin=Math.max(0,Math.floor(((x0-s.x)*s.dx+(z0-s.z)*s.dz-
       world.tileSize*(Math.max(0,-s.dx)+Math.max(0,-s.dz))-10)/unit));
     for(let k=begin;k<n;k++){

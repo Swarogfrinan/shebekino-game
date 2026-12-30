@@ -237,7 +237,7 @@ function drawTradeProp(B,F,o,q){
     return true;
   }
   if(o.kind!=='shopStairs')return false;
-  const {half,profile,counts,rails,stone,open}=o,iron='#dfdfd1';
+  const {half,profile,counts,rails,stone,open}=o,iron=o.iron||'#dfdfd1';
   for(let k=0;k<profile.length-1;k++){
     const [v,h]=profile[k],[V,H]=profile[k+1],n=counts[k],step=(V-v)/n;
     for(let j=0;j<n;j++){

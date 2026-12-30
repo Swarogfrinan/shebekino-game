@@ -69,7 +69,7 @@ function detailParkYards({site,grades,stairs,model}){
   const eight=streetFront(site,201776790,0),nine=streetFront(site,201776794,2);
   for(const [id,front,stoops] of [[201776790,eight,0],[201776794,nine,2]]){
     const sill=levelFront(front,grades,front.length*.51,-2.12,2.37,5.64);
-    model(id,{parkYard:'brick',color:id===201776790?'#cec7b6':'#bcb8b0',floorHeight:3.04,
+    model(id,{parkYard:'brick',color:id===201776790?'#cec7b6':'#cabeaa',floorHeight:3.04,sideLoggia:id===201776794,
       floors:5,flatRoof:true,sill,stoops});
   }
   const ten=streetFront(site,201776754,3);
@@ -170,8 +170,6 @@ function detailParkYards({site,grades,stairs,model}){
   car(254.35,-75.55,Math.PI-.41,'#8a9495');
   car(258.36,-75.13,-A-.87,'#a83f37','classic');
   car(263.31,-75.38,-A-.518,'#e6e3d9','classic');
-  rect('gravel',274.17,-83.88,279.34,-72.6);
-  car(277.8,-78.18,-.178,'#873a37','van');
   poly('parking',[278.89,-75.64],[295.93,-72.11],[295.13,-66.79],[278.51,-69.43]);
   car(282.51,-72.94,A-.241,'#a4a8ae');
   car(288.78,-71.78,-A-.215,'#adb5b4','hatch');
@@ -287,13 +285,14 @@ function drawYardBlock(B,F,i,L,H,bottom,q,m){
   const {p,box,plane}=F,R=L*.5,D=m.floorHeight,k=m.parkYard;
   const ochre=k==='ochre',brick=k==='brick',blue=k==='blue',corner=k==='corner';
   const face=i===m.stoops||corner&&(i===1||i===2);
-  const plinth=ochre?'#b27668':blue?'#67767a':corner?'#988572':'#8c7770';
+  const plinth=ochre?'#b27668':blue?'#5d999a':corner?'#988572':'#8c7770';
   plane(0,bottom,.061,L,H-bottom,m.color);
   if(brick)for(let y=.64;y<H-.32;y+=6.33){
     const count=Math.floor(L/6.4)+1;
     for(let j=0;j<count;j++)plane((j+.5)*L/count-R,y,.074,L/count+.004,Math.min(6.34,H-.13-y),m.color,'brick');
   }
-  const span=ochre?3.13:blue?3.21:3.34,n=Math.max(2,Math.round(L/span)),w=L/n;
+  const span=ochre?3.13:blue?3.21:3.34;
+  const n=ochre&&L>58?20:Math.max(2,Math.round(L/span)),w=L/n;
   const glass=(u,b,d,a,t,seed,c='white')=>{
     plane(u,b,d,a,t,c,'window'+(Math.abs(seed)%8));
     if(q>1)box(u,b-.045,d+.057,a+.154,.091,.203,'#dfdfd5');
@@ -305,7 +304,7 @@ function drawYardBlock(B,F,i,L,H,bottom,q,m){
       for(let f=0;f<5;f++){
         const color=blue?(j%5===1?'#96b6c4':m.color):
           j%5===0?'#ead9b2':j%5===3?'#dca852':'#e3bc69';
-        plane(u,.64+f*D,.097,w-.064,D-.046,color,ochre&&L<19?'scrollPanel':'');
+        plane(u,.64+f*D,.097,w-.064,D-.046,color,ochre?'scrollPanel':'');
       }
     }
   }
@@ -357,8 +356,8 @@ function drawYardBlock(B,F,i,L,H,bottom,q,m){
             B.tri(p(u,b+D,t),p(U,b+D,t),p(u,b+D,h),'#a99580',1);
           }
           box(x,b+.044,1.296,2.554,.144,.125,'#decb99');
-          glass(mid+sign*9.63,b+1.046,.139,1.59,1.64,4+sign+f);
-          glass(mid+sign*13.03,b+1.046,.139,1.84,1.64,8+sign+f);
+          glass(mid+sign*3*w,b+1.046,.139,1.59,1.64,4+sign+f);
+          glass(mid+sign*4*w,b+1.046,.139,1.84,1.64,8+sign+f);
         }
       }
     }
@@ -403,6 +402,23 @@ function drawYardBlock(B,F,i,L,H,bottom,q,m){
         if(blue)for(const d of [-1,1])for(let a=1;a<6;a++)
           box(at+1.169*d,.454,.26+.314*a,.043,2.235,.043,'#62868f');
       }
+    }
+  }else if(blue&&i===0){
+    // Closely spaced windows at the end of No.10, cellar on the left.
+    plane(0,.63,.127,L,H-.96,'#b7bdb6','brick');
+    plane(0,bottom,.135,L,.681-bottom,plinth);
+    for(let f=0;f<5;f++)for(const d of [-1,1])
+      glass(d*.973,1.51+f*D,.173,1.432,1.656,3+f+d);
+    box(-4.34,-.53,.653,2.38,1.983,1.36,'#918d80');
+    box(-4.34,1.42,.703,2.66,.196,1.52,'#d7d0bc');
+    plane(-4.39,-.23,1.347,1.46,1.674,'#803e29');
+    box(-4.39,-.13,1.384,.041,1.51,.039,'#663528');
+    for(const d of [-1,1])box(-4.39+d*.799,-.37,2.14,.16,.71,1.87,'#a6a599');
+  }else if(m.sideLoggia&&i===1){
+    for(let f=0;f<5;f++){
+      if(f)balcony(0,.614+f*D,5.63,1.03,3*f);
+      else for(const d of [-1,1])glass(d*1.637,1.678,.14,1.751,1.642,4+d);
+      for(const d of [-1,1])glass(d*5.145,1.64+f*D,.14,1.42,1.636,f+d+2);
     }
   }else{
     for(let f=0;f<5;f++)for(const d of [-1,1]){

@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -183,8 +183,13 @@ test('Парковки, аллея и лестница согласованы с
   expect(links.filter(s=>s.id===60228843)).toHaveLength(1);
   const exits=lane.flatMap(s=>w.points.get([s.x,s.z].join(',')).map(t=>t.id));
   expect(exits).toEqual(expect.arrayContaining([154319945,1547887423,1547887420]));
-  expect(w.hit(-564.12,1448.47,1.4,true)?.kind).toBe('rail');
-  expect(w.hit(-564.58,1453.91,1.4,false)).toBeNull();
+  // The actual gate is on the last waypoint before the Michurina walk.
+  // Both adjacent spans are solid and the middle remains open on foot.
+  const gate=w.segments.filter(s=>s.id===1548786228).at(-1);
+  expect([gate.x,gate.z]).toEqual([-566.89,1453.82]);
+  for(const d of [-5,5])
+    expect(w.hit(gate.x+gate.dz*d,gate.z-gate.dx*d,1.4,true)?.kind).toBe('rail');
+  expect(w.hit(gate.x,gate.z,1.4,false)).toBeNull();
   expect(w.areaName(-821.61,1382.61)).toBe('Дом торговли');
   expect(w.areaName(-722.38,1401.47)).toBe('«Олимп»');
   const west=props.find(o=>o.kind==='parishStairs');
@@ -707,7 +712,7 @@ test('Двор от Железнодорожной, ответвления к г
   expect(links(branch.x,branch.z)).toEqual([-89,-88,201776848,201776848]);
   expect(school.reduce((sum,s)=>sum+s.d,0)).toBeCloseTo(89.495,2);
   expect(links(school[0].x,school[0].z)).toEqual([147248700,201483112,1549283405,1549283406]);
-  expect(links(school[0].X,school[0].Z)).toEqual([843682441,1549283406,1549283406]);
+  expect(links(school[1].X,school[1].Z)).toEqual([843682441,1549283406,1549283406]);
   const end=school.at(-1);
   expect(links(end.X,end.Z)).toEqual([201776848,201776848,1549283406]);
   expect([road(-92)[0].x,road(-92)[0].z]).toEqual([end.X,end.Z]);
@@ -725,4 +730,41 @@ test('Двор от Железнодорожной, ответвления к г
     expect(w.contact(vehicle.x,vehicle.z,.27)?.kind).toBe('car');
   }
   expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(430);
+});
+
+test('Парковая огибает каток, к Мичурина есть две калитки и нет сквозного пути через сад', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const a=s=>[s.x,s.z],b=s=>[s.X,s.Z],node=p=>w.points.get(p.join(',')).map(s=>s.id);
+  const bend=road(1549283405),lane=road(201483112),t=b(bend.at(-1)),nursery=road(1549283401);
+  expect(a(bend[0])).toEqual(b(lane.at(-1)));
+  expect(node(a(lane[0]))).toEqual(expect.arrayContaining([147248703,201483112]));
+  expect(node(t)).toEqual(expect.arrayContaining([60228845,1549283405]));
+  expect(Math.hypot(nursery.at(-1).X-t[0],nursery.at(-1).Z-t[1])).toBeCloseTo(3.932,1);
+  expect(node(a(nursery[0]))).toEqual([1549283401]);
+  expect(node(b(road(-103).at(-1)))).toEqual([-103]);
+  expect([...nursery,...road(-103)].every(s=>s.flags&64)).toBe(true);
+  for(const s of [...bend,...lane,...road(147248703)])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(4*s.d);i++){
+      const d=Math.min(i*.25,s.d),v=w.lanePoint(s,dir>0?d:s.d-d,dir);
+      if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.03)
+        throw Error('Нет проезда на дороге '+s.id+' в '+d+' м от начала участка');
+    }
+  }
+  const sidewalk=road(1547887448).map(a),walk=road(-100);
+  expect(node(a(road(-97)[0]))).toEqual([1549283406,1549283406]);
+  expect(b(road(-98).at(-1))).toEqual(b(road(-94).at(-1)));
+  expect(a(road(1548786229)[0])).not.toEqual(a(road(-104)[0]));
+  for(const id of [1548786229,-104]){
+    const way=road(id);
+    expect(sidewalk).toContainEqual(a(way[0]));
+    expect(b(way.at(-1))).toEqual(a(walk[0]));
+    expect(way.every(s=>s.level===4)).toBe(true);
+    for(const s of way)for(let t=0;t<s.d;t+=.1)
+      if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.38))throw Error('Закрыта калитка на пути '+id);
+  }
+  expect(w.contact(-561.256,1388.919,.24)?.kind).toBe('rail');
+  expect(w.placements.filter(o=>o.kind==='iceGoal')).toHaveLength(2);
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(432);
 });

@@ -265,6 +265,7 @@ function shebekinoStreetDetails(){
   detailRailCrossing({model,site,grades,stairs});
   detailRailShops({model,site,grades,stairs});
   detailParkYards({model,site,grades,stairs});
+  detailParkSchool({model,site,grades,stairs});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(

@@ -19,9 +19,6 @@ function detailRailNorth({model,site,grades}){
   model(-250,{color:'#69978c',roof:'#985644',shape:'gabled'});
   model(876457819,{rail:'unfinished',color:'#e4dfcf',floors:1,floorHeight:4.56,flatRoof:true,
     roof:'#918578',noChimney:true,sill:levelFront(streetFront(site,876457819,3),grades,13.55,-4.7,.157,2.4)});
-  // The school is one closed perimeter with a courtyard and an arch.
-  model(7919895,{color:'#ddd0a2',roof:'#777b77',floorHeight:3.48,
-    flatRoof:true,civic:true,noChimney:true,sill:[-500.95,1390.29]});
   model(6089999,{color:'#d2c8a7',floorHeight:3.67,roof:'#7b7061',flatRoof:true,noChimney:true,civic:true});
   model(6090003,{color:'#d6c6a3',floorHeight:3.67,flatRoof:true,noChimney:true,civic:true});
   // Survey 28583193 corrected the apparent through drive behind No.18.

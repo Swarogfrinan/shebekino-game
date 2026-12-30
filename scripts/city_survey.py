@@ -381,6 +381,87 @@ rail_reach(-91, 4, 1.26, [yard(146.17, .27), yard(156.08, 2.67),
 rail_reach(-92, 5, 1.62, [points(by_way[201776848])[2], yard(263.53, 18.45),
                            yard(282.39, 21.91), yard(305.64, 26.52), yard(322.65, 24.7)])
 
+
+# Parkovaya between the playing field and the five-storey blocks. Distances
+# along / across the 2013 through drive to the sports hall. The municipal
+# site outlines fix the corners, not the height or the design of the fence.
+def park_field(u, v):
+    c, s = math.cos(-1.7533088809550643), math.sin(-1.7533088809550643)
+    return (round(-390.26 + c*u + s*v, 2), round(1333.24 - s*u + c*v, 2))
+
+
+field_sites = {e['id']: e for e in read('schoolfield') if e['type'] == 'way'}
+# The asphalt running strip can be seen behind the rounded boards. Reuse
+# its length and orientation, independently of the adjacent service road.
+track = LineString(points(field_sites[1349805131]))
+add_area(track.buffer(1.76, cap_style='flat'), 'running')
+
+# The two lines visible in the grass run together near the corner.
+# The path curves behind the three cars alongside the ice rink.
+field_join = park_field(-34.81, 58.22)
+field_north = park_field(3.14, 25.84)
+field_ne = points(by_way[1547887448])[5]
+field_nw = points(by_way[1547887448])[-1]
+rail_reach(-93, 5, 1.21, [field_north, park_field(-2.01, 29.1), park_field(-9.57, 37.2),
+                          park_field(-22.21, 50.97), park_field(-29.91, 58.99),
+                          park_field(-33.58, 60.47), field_join])
+rail_reach(-94, 5, 1.18, [field_join, park_field(-39.79, 67.52), park_field(-39.29, 82.96),
+                          park_field(-36.36, 95.23), park_field(-34.53, 99.87),
+                          park_field(-33.61, 110.08), park_field(-33.79, 119.37), park_field(-35.61, 127.85),
+                          park_field(-33.16, 163.19), field_nw])
+rail_reach(-95, 5, 1.13, [field_join, park_field(-28.37, 47.42), park_field(-10.56, 22.50),
+                          park_field(-4.81, 19.74), park_field(2.94, 10.83),
+                          park_field(4.82, 8.53),
+                          park_field(22.53, 14.49), park_field(92.28, 9.23),
+                          park_field(170.19, 3.63), field_ne])
+rail_reach(-96, 5, .99, [park_field(-4.81, 19.74), field_north,
+                         park_field(13.13, 19.78), park_field(22.53, 14.49)])
+# The diagonal path on the other side continues into the existing walk
+# across the drive between Nos.6 and 8. Keep that node on the original line.
+def field_link(key, index, u, v):
+    x, z = park_field(u, v)
+    c, s = math.cos(1.005), math.sin(1.005)
+    return rail_joint(key, index, (x+421.53)*c - (z-1867.77)*s, (x+421.53)*s + (z-1867.77)*c)
+
+
+field_link_north = field_link(1548047994, 0, -50.26, 65.64)
+field_out = field_link(1549283406, 0, -8.67, -5.13)
+rail_reach(-97, 5, 1.23, [field_out, park_field(-12.72, 1.87),
+                          park_field(-42.48, 47.04), park_field(-49.82, 57.87), field_link_north])
+rail_reach(-98, 4, 1.48, [field_link_north, park_field(-52.15, 70.53), park_field(-50.22, 91.63),
+                          park_field(-48.52, 110.69), park_field(-45.03, 157.47),
+                          park_field(-44.11, 167.9), field_nw])
+# The entrance to the kindergarten faces the nursery, not a second
+# through street. The gates face the two asphalt sidewalks.
+rail_reach(-99, 4, 1.26, [points(by_way[1547887448])[4], park_field(163.8, -2.22),
+                          park_field(94.61, 2.71), park_field(43, 6.05),
+                          park_field(23.23, 6.43), park_field(19.45, 2.64),
+                          park_field(11.25, -1.32),
+                          park_field(4.21, -4.52), points(by_way[147248700])[-2]])
+# Pedestrian / non-motorised entries to the school. Continue the short path
+# from the front gate onto the plaza around the classroom wings.
+rail_reach(-100, 4, 2.29, [points(by_way[1548786229])[-1], park_field(84.52, 143.36),
+                            park_field(84.26, 139.28), park_field(83.99, 135.63)], 8)
+rail_reach(-101, 4, 2.12, [points(by_way[1548786217])[-1], park_field(84.26, 139.28),
+                           park_field(117.87, 136.54), points(by_way[1548786228])[0]], 8)
+# The foot of No.6 is linked to the walk along Michurina behind its last
+# balcony. There is no vehicular connection to the north side of the block.
+rail_reach(-102, 5, 1.05, [park_field(-69.58, 168.69), park_field(-55.45, 167.23),
+                           park_field(-44.11, 167.9)])
+# The kindergarten at 1A had two barred entrances. The public network
+# contains the stubs at either end but no motor route through the grounds.
+garden_drive = points(by_way[1549283401])
+rail_reach(-103, 2, 3.8, garden_drive[:2], 64)
+
+# The two walking gaps either side of the main gates join the same sidewalk
+# and converge again on the paved forecourt. Keep the centre gates shut.
+school_walk = points(by_way[1548786229])
+school_left = park_field(83.06, 160.08)
+school_right = park_field(88.62, 159.57)
+rail_reach(-104, 4, 1.21, [school_right,
+                            park_field(88.7, 157.82), park_field(88.24, 155.23),
+                            school_walk[-1]], 8)
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -527,11 +608,6 @@ for e in street_items:
         # The oblique approach and the main path share a gate opposite
         # Rabochiy. Turn inside the fence, keeping their shared vertex.
         guide.insert(e['nodes'].index(14087137713), boulevard(598.53, -292.99))
-    if e['id'] == 1547887432:
-        # Keep the sidewalk against No. 3, behind the line of parked cars.
-        k = e['nodes'].index(14078487406)
-        guide[k:k] = [boulevard(565.7, -270.11), boulevard(560.12, -268.02),
-                      boulevard(527.4, -264.48), boulevard(519.54, -265.47)]
     if e['id'] == 332373008:
         # The path goes behind the last marked stall, between the porch
         # of the snack bar and the low wall on the next plot.
@@ -539,6 +615,14 @@ for e in street_items:
         guide[k:k] = [kooperativnaya(u, v) for u, v in [
             (30.4, 5.38), (32.91, 5.8), (34.17, 7.94),
             (36.87, 7.91), (37.6, 6.81), (37.97, 4.91)]]
+    if e['id'] == 1547887448:
+        k = e['nodes'].index(14087130768)
+        guide[k:k+1] = [school_right, guide[k], school_left]
+    if e['id'] == 1548786229:
+        guide = [school_left, park_field(82.91, 158.27),
+                 park_field(82.77, 155.83), guide[-1]]
+    if e['id'] == 1549283401:
+        guide = guide[2:]
     if e['id'] == 1549283394:
         guide = guide[:2]
     if e['id'] == 1548268754:
@@ -611,6 +695,14 @@ for e in street_items:
         level, width = 1, 5.34
     if e['id'] == 1549030970:
         level, width = 1, 4.98
+    if e['id'] == 1548786229:
+        width = 1.21
+    if e['id'] == 1549283405:
+        width = 4.34
+    if e['id'] == 201483112:
+        level, width = 1, 4.53
+    if e['id'] == 147248703:
+        width = 5.41
     if kind == 'path' and tags.get('surface') in ('asphalt', 'paving_stones'):
         level = 4
     if e['id'] == 44948980:
@@ -633,7 +725,7 @@ for e in street_items:
         flags = int(tags.get('bridge', 'no') != 'no') + 2 * int(one_way)
         if ring:
             flags |= 32
-        if tags.get('access') in ('no', 'private') or e['id'] in (519137526, 519137525):
+        if tags.get('access') in ('no', 'private') or e['id'] in (519137526, 519137525, 1549283401, 1004345794, 1548786219):
             flags |= 64
         if tags.get('lanes') == '2' and one_way:
             flags |= 128
@@ -860,6 +952,18 @@ for e in [historical[60236649], school_wing, dorm, *buildings]:
         record_block(e['id'], street, n, int(round(levels)), typ, shape, style)
         building_shapes.append(shape)
 
+# The two single-storey stands are open structures, drawn on metal
+# trusses. Keep the satellite rectangles from filling the space below them.
+stand_zones = [Polygon(points(field_sites[k])).buffer(.82) for k in (938767960, 938767962)]
+
+# The gatehouse in the October view faces the northbound driver.
+# Derive its offset from the entrance apron, leaving the full lane free.
+bay_ne = points(field_sites[1549283413])[3]
+shed = Polygon([park_field(205.13, 126.61), park_field(205.43, 131.07),
+                bay_ne, park_field(210.04, 126.34)])
+record_block(-267, '', '', 2, 'office', shed)
+building_shapes.append(shed)
+
 # The long blue metal garage row and gatehouse were visible in October
 # 2013. Model only the enclosed areas. Leave the canopy open for walking.
 for key, extent in [(-264, (65.81, -18.84, 117.81, -12.64)),
@@ -917,7 +1021,8 @@ fronts = [
     (-257, -281.99, 1817.79, 1, 'house'), (-258, -266.44, 1793.31, 1, 'house'),
     (-259, -351.76, 1923.92, 1, 'house'),
     (-260, -131.29, 1395.82, 2, 'office'), (-261, -150.85, 1389.31, 1, 'shed'),
-    (-262, -101.55, 1373.24, 1, 'shed'), (-263, -203.98, 1420.73, 1, 'shed')
+    (-262, -101.55, 1373.24, 1, 'shed'), (-263, -203.98, 1420.73, 1, 'shed'),
+    (-266, -560.38, 1500.14, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -938,6 +1043,8 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
         # The stop at the bend is open-sided, modelled as a shelter.
         # A tree and the open forecourt at the corner by the last turn
         # on Zheleznodorozhnaya were detected as another tiny roof.
+        if any(stand.covers(shape.centroid) for stand in stand_zones):
+            continue
         if shape.contains(Point(-121.86, 1395.88)):
             continue
         if shape.contains(Point(-824, 1391)) or shape.contains(Point(-669.39, 725.2)):
