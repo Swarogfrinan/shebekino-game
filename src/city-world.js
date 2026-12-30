@@ -325,6 +325,7 @@ function createStreetWorld(survey, detail) {
   }
   detail.props.forEach(prop);
   const corners=traceStreetCorners(points,at,put,inPolygon);
+  const bends=traceStreetBends(points,put,contact);
   // Narrow circles follow the individual wheels, cylinders and sidecar, so
   // a clear strip through a junction stays usable even at an oblique angle.
   const bikeHull=[[0,1.05,.26],[0,.49,.42],[0,-.12,.41],[0,-.74,.33],[0,-1.05,.22],
@@ -514,6 +515,6 @@ function createStreetWorld(survey, detail) {
     return result;
   }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {museum:detail.museum,tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
+  return {museum:detail.museum,tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

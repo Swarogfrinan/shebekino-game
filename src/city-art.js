@@ -283,6 +283,7 @@ function createStreetPalette(T){
     ['Ленина  109','#315790','white'],['Ленина  111','#315790','white'],['13А','#315790','white'],
     ['Ж/Д 23','#ccae95','#963c31'],['Н О В А Я','#e6e5dc','#252421'],['Кооперативная  4','#23488c','#f5ecde'],
     ['2А','#28509a','#fff3e1'],
+    ['ЖЕЛЕЗНОДОРОЖНАЯ  23','#bd9b83','#874b35'],['ЖЕЛЕЗНОДОРОЖНАЯ  20','#bd9b83','#724330'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -610,6 +611,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.rail&&drawRailFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.coop&&drawCoopFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.southeast&&drawLeninaSouthFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.southwest&&drawLeninaWestFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1045,6 +1047,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawRailProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawCoopProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawSouthProp(B,f,o,quality))return;
   if(kind!=='car'&&drawWestProp(B,f,o,quality))return;
@@ -1062,7 +1065,7 @@ function drawStreetProp(B,world,o,quality){
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
   if(o.shape==='flatbed')return drawStreetTruck(B,f,o,quality);
   const {w,l,h,shape,color}=o,L=l/2,W=w/2,H=h*.594;
-  const high=shape==='jeep',wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic');
+  const pickup=shape==='pickup',high=shape==='jeep'||pickup,wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic');
   const hood=high?.64:classic?.7:.61,front=L-1.09;
   const glass=classic?'#354552':'#3e505e',frame='#1e2426';
   const ring=(r,k,n,t)=>[p(-r,k,n),p(r,k,n),p(r,k,t),p(-r,k,t)];
@@ -1073,10 +1076,16 @@ function drawStreetProp(B,world,o,quality){
   const waist=ring(W-.046,H,L-.19,-L+.12);
   wrap(sill,belt,color,[.58,.51,.46,.56]);wrap(belt,waist,color,[.84,.77,.71,.67]);
   B.quad(...waist,color,'',1.14);
-  const rear=wagon?-L+.17:-L+.68,roofRear=rear+(wagon?.16:classic?.3:.54),roofFront=front-(classic?.35:.64);
+  const rear=pickup?-L+1.903:wagon?-L+.17:-L+.68,roofRear=rear+(wagon?.16:classic?.3:.54),roofFront=front-(classic?.35:.64);
   const cabin=ring(W-.053,H+.005,front,rear),roof=ring(W-.17,h-.05,roofFront,roofRear);
   wrap(cabin,roof,glass,[1.32,.93,1,.75]);
   const trim=classic?'#cecdc7':'#34383a';
+  if(pickup){
+    f.box(0,H+.011,-L+.965,w-.215,.017,1.682,frame);
+    for(const dir of [-1,1])f.box(dir*(W-.11),H-.024,-L+.965,.106,.227,1.765,color);
+    f.box(0,H-.019,-L+.134,w-.127,.209,.118,color);
+    f.box(0,H+.031,rear+.128,w-.202,.168,.135,color);
+  }
   if(quality){
     // Reflected grey sky at the top edge of the glass, chrome belt line and
     // black seals. Preserve the squarer glass and boot of the little saloon.

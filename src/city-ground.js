@@ -90,7 +90,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(s.id===154319938||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
+      if(s.id===154319938||s.id===248990797&&s.z>=2299||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
         s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
@@ -251,7 +251,7 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.lineCap='round';
     }
-    for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
+    for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
@@ -320,7 +320,7 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.fillStyle='#dedbcd';
         for(const d of [-1,1])ctx.fillRect(d*1.9,-.072,d*(s.apron?6.6:12.1),.144);
       }
-      const width=left+right,whiteOnly=s.id===201483134&&s.atStart>80||s.id===364460501;
+      const width=left+right,whiteOnly=s.id===201483134&&s.atStart>80||s.id===364460501||s.id===248990797;
       ctx.fillStyle='#77726b';ctx.fillRect(-2,-right,4,width);
       const n=Math.ceil((width-.3)/.48),step=(width-.3)/n;
       for(let i=0;i<n;i++){

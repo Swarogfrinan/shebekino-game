@@ -69,6 +69,17 @@ function traceStreetCorners(points,at,lay,inPolygon){
 
 function paintStreetCorners(ctx,corners,quality){
   for(const o of corners){
+    if(o.bend){
+      const {arc}=o;
+      ctx.beginPath();
+      ctx.moveTo(arc[0].x,arc[0].z);
+      for(const a of arc)ctx.lineTo(a.x,a.z);
+      ctx.lineWidth=.25;ctx.strokeStyle='#4b4945';ctx.stroke();
+      if(o.paved&&quality){
+        ctx.lineWidth=.131;ctx.strokeStyle=o.painted?'#e1dfd5':'#b0a89a';ctx.stroke();
+      }
+      continue;
+    }
     const {p,u,v,radius,start,end}=o;
     ctx.beginPath();
     ctx.moveTo(p[0],p[1]);ctx.lineTo(p[2],p[3]);
@@ -135,4 +146,59 @@ function refineSpeedTables(T,world,geometry,cell,count){
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geometry.deleteAttribute('normal');
   geometry.setIndex(idx);
+}
+
+// A two-arm bend does not create an intersection. Keep the centreline
+// for the map and physics. Match the kerb ends on either side of the
+// survey vertex, including changes in width at a street-name boundary.
+function traceStreetBends(points,lay,contact){
+  const all=[];
+  for(const [key,list] of points){
+    if(list.length!==2||list.some(s=>s.apron||s.interchange||s.level>=2||s.deck!=null||s.flags&37||
+        [160393867,201394133,201972170,201483134].includes(s.id)))continue;
+    const [x,z]=key.split(',').map(Number);
+    const central=Math.abs(x)<1200&&z<3000,major=list.every(s=>s.level===0);
+    if(!major&&!central)continue;
+    const [a,b]=list.map((s,i)=>{
+      const d=(s.x===x&&s.z===z?1:-1),f=i?d:-d;
+      const limit=s.trim?.reduce((len,t)=>Math.min(len,d>0?t[1]:s.d-t[0]),s.d)??s.d;
+      return {s,d,u:s.dx*f,v:s.dz*f,h:s.width/2,max:Math.min(limit-.03,s.d*.489)};
+    });
+    const dot=a.u*b.u+a.v*b.v;
+    if(dot<-.28||dot>.99912&&a.h===b.h||Math.abs(a.h-b.h)>2.43)continue;
+    const k=Math.sqrt(Math.max(0,(1-dot)/(1+dot)));
+    const half=(a.h+b.h)/2;
+    const t=Math.min(a.max,b.max,5.84,.913+k*(half+4.525)+Math.abs(a.h-b.h)*2.1);
+    if(t<k*half+.175||t<.6||t<Math.abs(a.h-b.h)*1.12)continue;
+    const count=Math.max(4,Math.ceil(t*2.48));
+    const pieces=[];
+    for(const side of [-1,1]){
+      const sx=x-t*a.u+side*a.h*a.v,sz=z-t*a.v-side*a.h*a.u;
+      const ex=x+t*b.u+side*b.h*b.v,ez=z+t*b.v-side*b.h*b.u;
+      const cx=x+side*(a.v+b.v)*half/(1+dot),cz=z-side*(a.u+b.u)*half/(1+dot);
+      const arc=[];
+      for(let j=0;j<=count;j++){
+        const w=j/count,h=1-w,dx=h*a.v+w*b.v,dz=-h*a.u-w*b.u;
+        const X=h*h*sx+2*w*h*cx+w*w*ex,Z=h*h*sz+2*w*h*cz+w*w*ez;
+        const n=-side/Math.hypot(dx,dz);
+        if(contact(X,Z,.141))break;
+        arc.push({x:X,z:Z,dx:dx*n,dz:dz*n});
+      }
+      if(arc.length!==count+1)break;
+      pieces.push({x,z,bend:true,major,paved:true,painted:central&&z>-850,arms:[a.s.id,b.s.id],arc});
+    }
+    if(pieces.length!==2)continue;
+    for(const {s,d} of [a,b]){
+      const trims=(s.trim??=[[0,s.d],[0,s.d]]);
+      for(const cut of trims){
+        if(d>0)cut[0]=t;
+        else cut[1]=s.d-t;
+      }
+    }
+    for(const o of pieces){
+      lay(x,z,x,z,'corners',o,18);
+      all.push(o);
+    }
+  }
+  return all;
 }

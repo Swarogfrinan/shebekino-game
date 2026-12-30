@@ -8,7 +8,7 @@ function shebekinoStreetDetails(){
   function part(kind,x,z,a=0,opts={}){props.push({kind,x,z,a,...opts})}
   function park(x,z,a,color,shape='saloon'){
     const [l,w,h]=shape==='van'||shape==='minibus'?[5.49,1.98,2.38]:
-      shape==='boxVan'?[6.41,2.22,2.96]:shape==='flatbed'?[7.28,2.38,2.8]:shape==='hatch'?[3.74,1.64,1.45]:shape==='jeep'?[4.36,1.82,1.72]:
+      shape==='pickup'?[5.34,1.92,1.84]:shape==='boxVan'?[6.41,2.22,2.96]:shape==='flatbed'?[7.28,2.38,2.8]:shape==='hatch'?[3.74,1.64,1.45]:shape==='jeep'?[4.36,1.82,1.72]:
       shape==='wagon'?[4.68,1.8,1.5]:shape.startsWith('classic')?[4.15,1.63,1.44]:[4.47,1.76,1.46];
     part('car',x,z,a,{color,shape,l,w,h});
   }
@@ -258,6 +258,7 @@ function shebekinoStreetDetails(){
   detailMuseumExit({model,site,grades,stairs});
   detailLeninaSouth({model,site,grades,stairs});
   detailCoop({model,site,grades,stairs});
+  detailRail({model,site,grades,stairs});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(

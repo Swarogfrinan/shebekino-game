@@ -117,8 +117,12 @@ function drawLaneVan(B,F,o,q){
     else box(d*W,.811,-.84,.041,.091,o.l-1.86,rubber);
     for(const z of [-L+1.13,L-.931]){
       const x=d*(cabW-.118);
-      for(const [w,r,h] of [[.171,.38,rubber],[.191,.238,'#87877d'],[.21,.075,'#42443f']])
+      // A rod has open ends. Cap the outward tyre and each hub layer.
+      const outward=B.frame(...p(x,.386,z),F.a+d*Math.PI/2);
+      for(const [w,r,h] of [[.171,.38,rubber],[.191,.238,'#87877d'],[.21,.075,'#42443f']]){
         B.rod(p(x-w,.386,z),p(x+w,.386,z),r,h,q?14:7);
+        outward.disk(0,0,w+.001,r,h,.85,q?14:7);
+      }
     }
     if(!cargo)box(.451*d,1.23,-L,.798,.77,.048,glass);
   }

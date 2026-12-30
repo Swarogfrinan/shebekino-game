@@ -14,7 +14,6 @@ function detailCoop({model,site,grades,stairs}){
   model(201394094,{...brick,coop:'dorm',color:'#a0684f',roof:'#686863',flatRoof:true,
     floorHeight:3.42,sill:levelFront(hall,grades,22.94,-4.06,5.92)});
   raisedShop(hall,stairs,hall.length*.5,.947,5,3.3,1.836,{rails:[3.256]});
-  model(201394090,{coop:'rail',floors:5,floorHeight:3.125,noChimney:true,color:'#dac9af',flatRoof:true});
   for(const id of [258886629,258886630])model(id,{coop:'school',floors:id===258886629?2:1,
     floorHeight:3.38,color:'#e2dfcd',flatRoof:true,noChimney:true,front:9});
   for(const id of [-243,-244])model(id,{coop:'play',floors:1,floorHeight:2.14,
@@ -129,23 +128,6 @@ function drawCoopFace(B,F,i,L,H,bottom,q,m){
   const k=m.coop,{box,plane,post,p}=F,front=i===m.front,R=L/2;
   const white='#e9e1d2',cream='#d0bfa5',steel='#544f48',red='#8f4839',blue='#538098';
   const base=(h,c)=>plane(0,bottom,.061,L,h-bottom,c);
-  if(k==='rail'){
-    if(i===5||i===7){
-      base(.86,'#975744');
-      const n=4;
-      for(let j=0;j<n;j++){
-        const u=L*((j+.5)/n-.5);
-        for(let l=0;l<5;l++)plane(u,.86+(H-.91)*l/5,.045,L/n-.045,(H-.91)/5-.027,'#ccae95',q?'ceramic':'');
-        box(u+L/n*.5-.036,.86,.04,.074,H-.94,.062,'#9b795e');
-      }
-      if(i===5)plane(-R+3.46,1.128,.137,3.98,1.213,'white','Ж/Д 23',1);
-      return true;
-    }
-    // The pair of outer half-discs on each bay is the same construction
-    // as on Lenina 92. Keep the entrances at the opposite (long) wall.
-    const wall=i===6?6:i===0||i===4?21:23;
-    return drawPairedPanels(B,F,wall,L,H,bottom,q,{...m,museum:'rail'});
-  }
   if(k==='play'){
     base(.724,'#ad7051');
     const n=Math.max(2,Math.round(L/1.53)),ink=i%2?'#576c61':'#41586a';
