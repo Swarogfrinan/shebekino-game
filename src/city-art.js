@@ -590,7 +590,7 @@ function createStreetPalette(T){
     text('3. ОСТАВЛЯТЬ В ЛЕСУ БЫТОВОЙ МУСОР',120,38,10,'#443a2b',216);
     for(const t of [50,54])rect(41,t,158,1.49,'#845515');
   },...reserve(240,64));
-  for(const n of [13,16,22])paint('borNo'+n,48,40,()=>{
+  for(const n of [1,2,3,4,5,6,7,13,16,22])paint('borNo'+n,48,40,()=>{
     rect(0,0,48,40,'#e1dfd3');
     text(String(n),24,21,26,'#262723',40);
   },...reserve(48,40));
@@ -1143,7 +1143,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='tree'||kind==='fir'){
     if(o.pine||o.birch){
       const pine=o.pine,r=height*(pine?o.bor?.0084+.00039*(seed%9):.015:.011);
-      const bend=((seed%19)-9)*height*(pine?.0032:.0056);
+      const bend=o.lean??((seed%19)-9)*height*(pine?.0032:.0056);
       const bark=pine?'#846148':'#dfdad0',trunk=(t)=>p(bend*t,height*t);
       const n=quality>1?8:quality?5:3;
       if(o.bor&&pine&&quality){
@@ -1165,7 +1165,7 @@ function drawStreetProp(B,world,o,quality){
       for(let i=0;i<count;i++){
         const a=i*2.4+seed*.61,t=i/count,ty=pine?.52+t*.29:.22+t*.57;
         const radius=height*(pine?.18:.157)*(1-.68*t*t)*(.79+.23*Math.cos(a*1.52));
-        const start=trunk(ty),x0=x+bend*ty+radius*Math.cos(a),z0=z+radius*Math.sin(a);
+        const start=trunk(ty),x0=start[0]+radius*Math.cos(a),z0=start[2]+radius*Math.sin(a);
         const y0=y+height*(ty+(pine?.08:.123));
         if(quality)B.rod(start,[x0,y0,z0],r*(pine?.275:.21),pine?'#69513f':'#786d59',3,.023);
         const h=height*(pine?.187:.267)*(quality?.96:1.26),angle=a+Math.PI*.48;

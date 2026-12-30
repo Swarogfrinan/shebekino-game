@@ -806,6 +806,18 @@ for e in street_items:
         # the turn, then follows the verge. Avoid cutting the fork corner.
         guide[1:1] = [mo_plot(881.54, -87.49), mo_plot(884.46, -86.41),
                       mo_plot(888.28, -83.86), mo_plot(898.17, -75.71)]
+    if e['id'] == 325356394:
+        # Keep the oblique path joint and the gravel mouth. Ease back
+        # through two short arcs to the short straight beside the fence.
+        start = guide.index(points(e)[2])
+        guide[start:start+2] = [guide[start], mo_plot(1013.47, 18.21), mo_plot(1018.81, 19.65),
+                                mo_plot(1024.11, 20.34), mo_plot(1039.46, 21.08)]
+    if e['id'] == 537907199:
+        guide[-1:-1] = [mo_plot(908.08, -48.33), mo_plot(905.89, -55.47),
+                        mo_plot(904.3, -60.03)]
+    if e['id'] == 1004345741:
+        guide[1:1] = [mo_plot(1059.33, 27.01), mo_plot(1058.26, 34.58),
+                      mo_plot(1054.73, 52.43), mo_plot(1053.39, 61.29)]
     if e['id'] == 810112722:
         start = guide.index(points(e)[10])
         guide[start:start+4] = [mo_plot(u, v) for u, v in [
@@ -1035,6 +1047,16 @@ for e in street_items:
         width = 1.43
     if e['id'] in (992753206, 270221503):
         width = 3.27
+    # The first arm through the trees has old narrow asphalt. Only the
+    # eastern end of the other arm has a car-width track in the 2013 view.
+    if e['id'] == 537907199:
+        level, width = 2, 3.82
+    if e['id'] == 537907200:
+        width = 3.82
+    if e['id'] == 325356394:
+        width = 5.61
+    if e['id'] == 1004345741:
+        level, width = 3, 3.31
     if e['id'] == 519137507:
         level, width = 3, 3.17
     if e['id'] == 938767957:
@@ -1092,6 +1114,14 @@ for e in street_items:
             for i, (start, end) in enumerate(zip(ends, ends[1:])):
                 roads.append([e['id'], label(name), level if i == 1 else 3,
                               width, flags, pts[start * 2:end * 2 + 2]])
+        elif e['id'] == 806174172:
+            # Beyond the turn the track continues as a footpath, ending
+            # at the shared nodes of 537907198 and 537907199. A through
+            # motor connection here isn't established by either source.
+            assert len(pts) == 14 and guide[5] == points(by_way[537907198])[0]
+            roads.append([e['id'], 0, 3, 3.66, flags, pts[:8]])
+            roads.append([e['id'], 0, 5, 1.33, flags, pts[6:]])
+            road_surfaces.append(LineString(guide[:4]).buffer(1.83, cap_style='flat'))
         elif e['id'] == 201776849:
             assert by_way[823576264]['nodes'] == autumn[201972156]['nodes'][:2]
             pivot = 2 * e['nodes'].index(2119694214)
@@ -1496,7 +1526,11 @@ fronts = [
     (-331, *mo_plot(390.1, -30.5), 1, 'house'),
     (-332, *mo_plot(390.5, 14), 2, 'house'),
     (-352, *mo_plot(379.08, -32.51), 1, 'shed'),
-    (-353, *mo_plot(701.26, -34.04), 1, 'house')
+    (-353, *mo_plot(701.26, -34.04), 1, 'house'),
+    (-354, *mo_plot(982.74, 112.6), 1, 'house'),
+    (-355, *mo_plot(939.12, 118.36), 2, 'house'),
+    (-356, *mo_plot(1007.99, 121.9), 2, 'house'),
+    (-357, *mo_plot(997.94, 101.2), 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:

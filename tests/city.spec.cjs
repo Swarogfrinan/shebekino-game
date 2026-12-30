@@ -1091,3 +1091,31 @@ test('Поворот Мочалина в бору, три подъезда к о
   expect(parked[0].shape).toBe('jeep');
   expect(w.placements.filter(o=>o.kind==='borSign')).toHaveLength(2);
 });
+
+test('У Литвиновой асфальт и колея входят в бор раздельно, сквозной связи для машин нет', async ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(325356394),old=road(537907199),near=road(806174172);
+  const drive=near.filter(s=>s.level===3),path=near.filter(s=>s.level===5);
+  expect(b(old.at(-1))).toEqual(a(main[0]));
+  expect(old.every(s=>s.openVerge&&s.width<4&&s.level===2)).toBe(true);
+  expect(main.map(a)).toContainEqual(a(drive[0]));
+  expect(b(drive.at(-1))).toEqual(a(path[0]));
+  expect(w.points.get(a(path[0]).join(','))).toHaveLength(1);
+  expect(b(path.at(-1))).toEqual(a(old[0]));
+  expect(path.map(a)).toContainEqual(a(road(537907198)[0]));
+  expect(a(road(537907200)[0])).toEqual(a(old[0]));
+  expect(road(1004345741).every(s=>s.level===3)).toBe(true);
+  expect(main.map(a)).toContainEqual(a(road(1004345741)[0]));
+  const lanes=main.filter(s=>s.atStart<230).concat(old,drive,road(1004345741));
+  for(const s of lanes)for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let j=1;j<=Math.ceil(10*s.d);j++){
+      const t=Math.min(j*.1,s.d),v=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.02)
+        throw Error('Нет проезда у Литвиновой '+s.id+' / '+t);
+    }
+  }
+  for(const s of path.concat(road(537907198),road(537907197)))for(let t=0;t<s.d;t+=.1)
+    if(w.contact(s.x+t*s.dx,s.z+t*s.dz,.31))throw Error('Закрыта тропа '+s.id+' / '+t);
+});

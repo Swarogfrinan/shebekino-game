@@ -177,6 +177,14 @@ function createStreetGround(T,world,renderer,phone) {
     // Gravel has no painted outline. Draw planting beds after the paved
     // apron they interrupt and before laying down carriageways.
     for(const o of areas)if(o.kind==='gravel')drawArea(o);
+    // Wheel marks continue out across the earth apron, but do not
+    // extend into the foot-only portion of the path at the forest edge.
+    for(const s of roads)if(s.level===3&&(s.id===806174172||s.id===1004345741)){
+      patch(s,.23,'#8e806e');patch(s,-.18,'#8d8276');
+      edgeLines(s,.848,.69,'#aea191');
+      edgeLines(s,.848,.37,'#a39686');
+      if(quality)drawSouthRuts(ctx,s);
+    }
     for(const o of areas)if(o.kind==='parking')drawArea(o,.19);
     for(const o of areas)if(o.kind==='flowers'){
       drawArea(o,.24);
@@ -207,6 +215,12 @@ function createStreetGround(T,world,renderer,phone) {
           const x=s.x+j*s.dx,z=s.z+j*s.dz,t=s.width/2;
           line(x-s.dz*t,z+s.dx*t,x+s.dz*t,z-s.dx*t,.046,'#554d43');
         }
+        continue;
+      }
+      if(s.id===537907199){
+        patch(s,.061,'#6e6862');patch(s,-.36,'#797672');
+        edgeLines(s,.79,.53,'#544e493e');
+        if(quality)drawSouthRuts(ctx,s);
         continue;
       }
       if(s.id!==1004345748){patch(s,0,'#817e79');continue}
