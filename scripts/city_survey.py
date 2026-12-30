@@ -294,6 +294,55 @@ def boulevard(u, v):
             round(809 - u*math.sin(a) + v*math.cos(a), 2))
 
 
+# Survey frame for the continuation of Zheleznodorozhnaya. Supplement the
+# 2013 road map only up to the visible end of each access / walking route.
+# Each projection lives on the original guide. Share it on both lines.
+def rail_north(u, v):
+    c, s = math.cos(1.005), math.sin(1.005)
+    return (round(-421.53 + c*u + s*v, 2), round(1867.77 - s*u + c*v, 2))
+
+
+rail_stubs = {}
+
+
+def rail_joint(key, start, u, v):
+    a, b = points(by_way[key])[start], points(by_way[key])[start+1]
+    edge = LineString([a, b])
+    p = edge.interpolate(edge.project(Point(rail_north(u, v))))
+    assert p.distance(Point(rail_north(u, v))) < 1
+    joint = round(p.x, 2), round(p.y, 2)
+    rail_stubs.setdefault(key, []).append((start if start >= 0 else len(by_way[key]['nodes'])+start,
+                                          edge.project(p), joint))
+    return joint
+
+
+def rail_reach(key, grade, width, pts, flags=0):
+    path = LineString(pts)
+    roads.append([key, 0, grade, width, flags, compact(path.coords, 2)])
+    ways.append(path)
+    if grade < 4:
+        road_surfaces.append(path.buffer(width * .46, cap_style='flat'))
+
+
+# The access through the brick wall is independent of Parkovaya. The far
+# end opens into a yard behind No. 03, not into the next public street.
+station_drive = rail_joint(147248697, 6, 467.85, 10.63)
+station_walk = rail_north(467.92, 4.77)
+rail_reach(-82, 2, 4.02, [station_drive, station_walk, rail_north(468.3, -14.66),
+                          rail_north(471.88, -20.9), rail_north(479.38, -22.12)], 64)
+# A shallow, unpaved bay fronts No. 3 on the inside of Parkovaya's bend.
+bay = rail_joint(147248700, 0, 452.0, -25.19)
+rail_reach(-83, 3, 4.22, [bay, rail_north(438.31, -25.43), rail_north(435, -26.91),
+                          rail_north(434.6, -34.42)])
+# Inside the poplars there is a narrow path running past No. 3 to the
+# corner, then rectangular slabs in the verge in front of the station.
+corner = rail_joint(147248700, 0, 451.28, 4.03)
+rail_reach(-84, 4, 1.49, [rail_joint(147248703, 0, 330.54, -10.73),
+                          rail_north(342.16, -12.56), rail_north(410.6, -11.81),
+                          rail_north(434.13, -10.29), corner])
+rail_reach(-85, 4, 1.38, [corner, station_walk, rail_north(488.53, 5.08),
+                          rail_north(532.05, 6.08), rail_joint(201776848, -2, 538.73, 6.23)])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -364,6 +413,8 @@ for e in street_items:
             add_area(polygon, 'parking' if tags.get('amenity') == 'parking' else 'square')
         continue
     guide = [street_point(node, p) for node, p in zip(e['nodes'], points(e), strict=True)]
+    for index, _, joint in sorted(rail_stubs.get(e['id'], []), reverse=True):
+        guide.insert(index+1, joint)
     if e['id'] == 1349805124:
         guide = [bhz_end, bhz_paint, bhz_origin]
     # The waiting area in 2013 was on the road side of the plant fence.
@@ -482,6 +533,8 @@ for e in street_items:
         level = 5 if level >= 4 else 3
     if e['id'] == 60228865:
         width = 6.85
+    if e['id'] == 201776848:
+        width = 4.49  # Narrow access to the west beside the workshops.
     if e['id'] == 201483118:
         width = 4.12
     if e['id'] == 154319938:
@@ -813,7 +866,9 @@ fronts = [
     (-253, -331.39, 1891.85, 1, 'house'), (-254, -340.19, 1907.58, 1, 'house'),
     (-255, -322.04, 1800.64, 1, 'shop'), (-256, -274.79, 1804.59, 1, 'house'),
     (-257, -281.99, 1817.79, 1, 'house'), (-258, -266.44, 1793.31, 1, 'house'),
-    (-259, -351.76, 1923.92, 1, 'house')
+    (-259, -351.76, 1923.92, 1, 'house'),
+    (-260, -131.29, 1395.82, 2, 'office'), (-261, -150.85, 1389.31, 1, 'shed'),
+    (-262, -101.55, 1373.24, 1, 'shed'), (-263, -203.98, 1420.73, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -832,6 +887,10 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
         # broad flight of steps and a row of spruces. A later satellite
         # detection across those steps is not a separate house in this scene.
         # The stop at the bend is open-sided, modelled as a shelter.
+        # A tree and the open forecourt at the corner by the last turn
+        # on Zheleznodorozhnaya were detected as another tiny roof.
+        if shape.contains(Point(-121.86, 1395.88)):
+            continue
         if shape.contains(Point(-824, 1391)) or shape.contains(Point(-669.39, 725.2)):
             continue
         garage = any(g.covers(shape.centroid) for g in courts)
