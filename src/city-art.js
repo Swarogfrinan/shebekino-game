@@ -349,6 +349,7 @@ function createStreetPalette(T){
     ['КОМПЛЕКС',null,'#855446'],['ПАРИКМАХЕРСКАЯ','#ebe0c6','#a93b32'],
     ['медицинский центр',null,'#343842'],['ЗДОРОВЬЕ',null,'#303a3e'],
     ['ГИНЕКОЛОГ','#f1eee0','#a32f3f'],['УРОЛОГ  •  УЗИ','#f1eee0','#a32f3f'],
+    ['ПРОДАЮ','#ae3933','#fff7dc'],['64','#145593','#fbf7da'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -625,6 +626,31 @@ function createStreetPalette(T){
   },...reserve(64,64));
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
+  paint('tihShelf',240,64,()=>{
+    rect(0,0,240,64,'#eee8d7');rect(3,3,234,58,'#fcf9e9');
+    text('М А Г А З И Н',104,14,18,'#20654d',153);
+    rect(2,24,237,33,'#318454');rect(2,25,196,29,'#c53732');
+    text('ПРОДУКТЫ',100,41,28,'#fffdf4',187,'Georgia');
+    circle(216,32,21,'#22824d');circle(216,32,19,'#fff3bb');
+    text('24',216,29,25,'#b33a2e',32);
+    text('ЧАСА',216,44,8,'#084d38',22);
+  },...reserve(240,64));
+  paint('tihBeer',112,64,()=>{
+    vertical(0,0,112,64,'#36a2d0','#f0f3db');circle(22,35,16,'#f8f6df');
+    rect(12,21,17,29,'#b8680e');rect(14,24,6,24,'#f1bc2c');
+    for(let i=0;i<5;i++)circle(13+i*3.4,22-i%2*4,4,'#fefef4');
+    text('ПИВО',70,27,24,'#14346b',65,'Georgia');
+    text('НА РАЗЛИВЪ',71,45,13,'#364c67',68);
+  },...reserve(112,64));
+  paint('tihSweet',32,64,()=>{
+    rect(0,0,32,64,'#faeaad');
+    Array.from('СЛАСТЕНА').forEach((e,i)=>text(e,16,6+7.396*i,9,i%2?'#2a8034':'#c53c29',22));
+  },...reserve(32,64));
+  paint('tihSchedule',80,64,()=>{
+    rect(0,0,80,64,'#d7d2bd');rect(2,2,76,15,'#345889');
+    text('Шебекино',40,10,12,'#fcf6e3',70);
+    for(let i=0;i<6;i++)for(let j=0;j<4;j++)rect(5+j*18,21+i*6,10+(i*j)%7,2,'#645f58');
+  },...reserve(80,64));
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -668,9 +694,10 @@ function createStreetMesh(T,palette,trees){
     vertices.push(...p);uv.push(s,t);rgb.push(c.r*f,c.g*f,c.b*f);
   }
   // Quad order is bottom left, bottom right, top right, top left.
-  function quad(a,b,c,d,hex,m='',light=1){
+  function quad(a,b,c,d,hex,m='',light=1,left=0,right=1){
     const idx=vertices.length/3,colour=palette.color(hex);
-    const [u,v,U,V]=palette.slots.get(m)||palette.slots.get('');
+    const [l,v,r,V]=palette.slots.get(m)||palette.slots.get('');
+    const u=l+(r-l)*left,U=l+(r-l)*right;
     vertex(a,u,v,colour,light);vertex(b,U,v,colour,light);
     vertex(c,U,V,colour,light);vertex(d,u,V,colour,light);
     elements.push(idx,idx+1,idx+2,idx,idx+2,idx+3);
@@ -779,6 +806,7 @@ function createStreetMesh(T,palette,trees){
 
 function drawStreetBuilding(T,batch,world,h,model,quality){
   const {p,id,x,z,seed,type}=h, {frame,tri,quad}=batch;
+  if(model.tikhvin)return drawTikhvinBuilding(batch,world,model,quality);
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);
   if(model.hall80)return drawMarketHall(T,batch,world,h,quality);
@@ -871,7 +899,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.pizza){
     const apex=[x,top+roofHeight,z];
     for(const w of walls)tri([w.u,top+.085,w.v],[w.U,top+.085,w.V],apex,roofColor,.88+(w.u%3)*.033);
-  }else if(flat||!quality&&area<90&&!model.carportRow){
+  }else if(flat||!quality&&area<90&&!model.carportRow&&!model.tikhvinRow){
     for(const [a,b,c] of faces){
       tri(...[a,b,c].map(i=>[ring[i].x,top+.075,ring[i].y]),model.roof||(flat?'#86837b':roofColor),.96);
       if(h.passage)tri(...[a,b,c].map(i=>[ring[i].x,base+clearance,ring[i].y]),'#645e52',.67);
@@ -1459,6 +1487,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind.startsWith('titTemple'))return drawTikhvinProp(B,f,o,quality,world);
   if(kind.startsWith('tit'))return drawTitovkaProp(B,f,o,quality,world);
   if(kind.startsWith('svc'))return drawServiceProp(B,f,o,quality,world);
   if(kind.startsWith('may'))return drawMayProp(B,f,o,quality,world);
@@ -1521,6 +1550,14 @@ function drawStreetProp(B,world,o,quality){
   const cabin=ring(W-.053,H+.005,front,rear),roof=ring(W-.17,h-.05,roofFront,roofRear);
   wrap(cabin,roof,glass,[1.32,.93,1,.75]);
   const trim=classic?'#cecdc7':'#34383a';
+  if(o.rack&&quality){
+    const mid=(roofFront+roofRear)/2;
+    for(const d of [-1,1]){
+      f.box(.591*d,h+.063,mid,.044,.038,1.827,frame);
+      f.box(0,h+.107,mid+.655*d,1.441,.045,.051,'#a8a6a0');
+      for(const e of [-1,1])f.box(.587*d,h-.039,mid+.654*e,.095,.135,.117,frame);
+    }
+  }
   if(pickup){
     f.box(0,H+.011,-L+.965,w-.215,.017,1.682,frame);
     for(const dir of [-1,1])f.box(dir*(W-.11),H-.024,-L+.965,.106,.227,1.765,color);

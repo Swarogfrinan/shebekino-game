@@ -28,7 +28,6 @@ function detailCarportRow({model,site,grades,patches}){
   home(-437,'blue',3.41,2.77,'#ae6944','#595952');
   home(-438,'shell',2.81,1.34,clay,grey);
   home(-439,'blueAnnex',3.16,.22,'#ac643c','#774637',{flatRoof:true});
-  model(-440,{front:1,shape:'gabled',ridge:0,color:'#dbd6bc',floors:2,roof:'#417968',pitch:3.88});
   const sheet=(l,b,r,f,paint,extra)=>fence('svcSheet',l,b,r,f,{paint,fenceWidth:.085,...extra});
   const gate=(u,v,step,paint,turn=0,style='wicket')=>put('titGate',u,v,turn,{step,paint,style,fenceWidth:.123});
   const prop=(code,u,v,turn,step,fenceWidth,extra={})=>put('titYard'+code,u,v,turn,{step,fenceWidth,...extra});

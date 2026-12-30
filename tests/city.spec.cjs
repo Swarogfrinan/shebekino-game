@@ -6,10 +6,10 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
-    '\nreturn {world:createStreetWorld(townSurvey, shebekinoStreetDetails()), grill:streetGrill};')();
+    '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
 }
 
 test('Городская сеть сохраняет общие узлы и проезд вдоль Ленина', ({}, testInfo) => {
@@ -1401,7 +1401,7 @@ test('У берега в Титовке. Сквозная дорожка, стр
   expect(plates).toHaveLength(1);
   const [plate]=plates;
   expect(plate).toMatchObject({kind:'svcSheet',address:-421});
-  const boxes=w.placements.filter(o=>o.kind==='svcSheet'&&o.mailbox);
+  const boxes=w.placements.filter(o=>o.kind==='svcSheet'&&o.mailbox&&Math.hypot(o.x-plate.x,o.z-plate.z)<150);
   expect(boxes).toHaveLength(2);
   expect(boxes.every(o=>Math.abs(o.mailOffset)+.19<o.step/2)).toBe(true);
   const shade=fixtures('Sandpit')[0],turn=lot.at(-1);
@@ -1420,4 +1420,53 @@ test('У берега в Титовке. Сквозная дорожка, стр
   const verge=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-gate.x,o.z-gate.z)<51);
   expect(verge.map(o=>o.shape)).toEqual(['hatch']);
   expect(w.carPlane(verge[0]).warp).toBeLessThan(.02);
+});
+
+test('Тихвинский храм. Оба крыльца, подходы к остановкам и переход через Мочалина', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel(),home=id=>w.addresses.find(o=>o.id===id);
+  const road=id=>w.segments.filter(s=>s.id===id);
+  const fixtures=kind=>w.placements.filter(o=>o.kind==='titTemple'+kind);
+  const local=(o,u,v)=>[o.x+Math.cos(o.a)*u+Math.sin(o.a)*v,o.z-Math.sin(o.a)*u+Math.cos(o.a)*v];
+  const touch=pt=>w.hit(...pt,0,false)?.kind;
+  const church=detail.buildings.get(-441),shop=detail.buildings.get(589793976);
+  expect(home(-441).number).toBe('33');
+  expect(home(-447).number).toBe('64');
+  expect(fixtures('BlueGate')[0].address).toBe(-447);
+  expect(home(589793976).number).toBe('33А');
+  const base=w.ground(church.x,church.z);
+  expect(touch(local(church,0,0))).toBe('house');
+  for(const [x,z,u,v] of [[6.84,-8.52,2.47,-8.52],[-6.84,-8.52,-2.47,-8.52],[14.75,0,9.91,0]]){
+    let prev=0;
+    for(let i=0;i<=24;i++){
+      const pt=local(church,x+(u-x)*i/24,z+(v-z)*i/24);
+      expect(touch(pt)).toBeFalsy();
+      const h=w.travelHeight({x:pt[0],z:pt[1]})-base;
+      expect(Math.abs(h-prev)).toBeLessThan(.16);
+      prev=h;
+    }
+    expect(prev).toBeCloseTo(2.65,2);
+  }
+  expect(fixtures('BellPier')).toHaveLength(2);
+  const bell=fixtures('Bells')[0],stop=fixtures('Stop')[0];
+  expect(touch([bell.x,bell.z])).toBeFalsy();
+  for(let t=0;t<=20;t++){
+    expect(touch(local(stop,0,2.3-.098*t))).toBeFalsy();
+    expect(touch(local(shop,.34,5.86-.21*t))).toBeFalsy();
+  }
+  expect(touch(local(stop,0,-.44))).toBe('rail');
+  expect(touch(local(shop,0,.91))).toBe('house');
+  for(const x of [-4,4])expect(touch(local(shop,x,2.1))).toBe('house');
+  const pts=id=>road(id).flatMap(s=>[[s.x,s.z],[s.X,s.Z]]);
+  for(const [a,b] of [[-150,-156],[-156,-157],[-156,-158],[-157,-159],[-157,325356394],[519137516,877936690]]){
+    expect(pts(a).some(([x,z])=>pts(b).some(([u,v])=>x===u&&z===v))).toBe(true);
+  }
+  for(const id of [519137516,877936690])expect(road(id).every(s=>s.width===3.45)).toBe(true);
+  const cars=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-stop.x,o.z-stop.z)<43);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','hatch','saloon','wagon']);
+  for(const o of cars){
+    const plane=w.carPlane(o);
+    expect(plane.warp).toBeLessThan(.023);
+    expect(Math.hypot(plane.dx,plane.dz)).toBeLessThan(.09);
+  }
 });

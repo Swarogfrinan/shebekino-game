@@ -802,7 +802,32 @@ rail_reach(-150, 4, 1.44, [service_walk] + [mo_plot(u, v) for u, v in [
     bank_path, meadow_plot(162.6, 4.96), meadow_plot(186.22, 2.95),
     meadow_plot(213.21, .29), meadow_plot(243.16, -2.52), meadow_plot(265.23, -4.65),
     meadow_plot(278.09, -5.97), meadow_plot(294.07, -7.86), meadow_plot(315.61, -10.16),
-    meadow_plot(332.05, -11.77)])
+    meadow_plot(332.05, -11.77), meadow_plot(343.62, -13.27),
+    meadow_plot(349.84, -13.72), meadow_plot(371.48, -14.52),
+    meadow_plot(379.72, -14.94), meadow_plot(381.11, -20.51),
+    meadow_plot(383.01, -20.74), meadow_plot(386.97, -18.97)])
+
+# Gate through the flower beds, paved forecourt and rear lane. The paving
+# continues up to the open doors in the iron fence. Keep it pedestrian.
+parish_gate = meadow_plot(387.62, -13.51)
+parish_corner = meadow_plot(387.36, 6.68)
+rail_reach(-156, 4, 2.57, [meadow_plot(386.97, -18.97), parish_gate,
+                             meadow_plot(387.46, -3.12), parish_corner,
+                             meadow_plot(389.21, 14.52), meadow_plot(394.5, 18.41),
+                             meadow_plot(394.61, 23.61), meadow_plot(394.74, 26.87)])
+# Walk under the canopy between the two towers. The zebra meets the two
+# verges separately rather than extending across the dirt road to Nezhury.
+parish_zebra = meadow_node(325356394, 21, 431.73, -29.71)
+marks.append(['crossing', *parish_zebra, ''])
+rail_reach(-157, 4, 1.65, [meadow_plot(386.97, -18.97), meadow_plot(389.16, -19.61), meadow_plot(390.11, -20.72),
+                            meadow_plot(393.91, -21.19), meadow_plot(399.8, -21.09), meadow_plot(405.78, -19.14),
+                            meadow_plot(413.82, -19.21), meadow_plot(419.31, -20.89),
+                            meadow_plot(432.38, -24.21), parish_zebra, meadow_plot(431.16, -34.51)])
+rail_reach(-158, 4, 1.58, [parish_corner, meadow_plot(383.36, 3.91),
+                            meadow_plot(376.49, .91), meadow_plot(367.79, -.81)])
+rail_reach(-159, 4, 1.29, [meadow_plot(431.16, -34.51), meadow_plot(412.36, -32.17),
+                            meadow_plot(391.23, -29.77), meadow_plot(370.23, -27.54),
+                            meadow_plot(362.54, -26.68)])
 
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
@@ -1178,6 +1203,10 @@ for e in street_items:
         width = 5.61
     if e['id'] in (1004345740, 1004345739):
         level, width = 3, 3.8
+    # The minor arms at the bend beside the parish remain connected
+    # to the same node. Both are a single car wide in the 2013 view.
+    if e['id'] in (519137516, 877936690):
+        level, width = 3, 3.45
     if e['id'] == 519137488:
         level, width = 3, 3.21
     if e['id'] == 1004345741:
@@ -1677,6 +1706,45 @@ meadow_block(-437, 295.92, -33.84, 8.24, 8.23, .072)
 meadow_block(-438, 296.49, -42.65, 6.71, 8.83, .129, kind='shed')
 meadow_block(-439, 302.11, -33.02, 3.91, 6.89, .072)
 meadow_block(-440, 326.39, -65.32, 11.41, 18.59, -.218, floors=2)
+
+# Tikhvin parish in Titovka. The apse projects on the SE side. Keep the
+# terrace OUT of the solid footprint so the entrance is reached on foot.
+def tikhvin_plot(u, v):
+    c, s = math.cos(-.205), math.sin(-.205)
+    return meadow_plot(371.84 + c*u + s*v, 13.91 - s*u + c*v)
+
+
+corner = [(-3.52, -7.09), (3.52, -7.09), (3.52, -6.31),
+          (5.02, -6.31), (6.31, -5.02), (6.31, -3.52)]
+cross = []
+for k in range(4):
+    face = corner
+    if k == 3:
+        face = [face[0]] + [(2.8 * math.sin(i*math.pi/12), -7.09 - 2.8*math.cos(i*math.pi/12))
+                            for i in range(-6, 7)] + face[1:]
+    angle = k * math.pi/2
+    cross.extend(tikhvin_plot(math.cos(angle)*u-math.sin(angle)*v,
+                              math.sin(angle)*u+math.cos(angle)*v) for u, v in face)
+temple = Polygon(cross)
+record_block(-441, 'улица Мочалина', '33', 1, 'church', temple)
+building_shapes.append(temple)
+# One-storey parish house with a little blue turret, on the far side of the court.
+meadow_block(-442, 415.59, 42.72, 18.73, 29.87, -.286, kind='other')
+meadow_block(-443, 388.22, 51.47, 5.29, 5.52, -.268, kind='shed')
+# Small low roof in the corner of the walled precinct east of the apse.
+meadow_block(-444, 342.44, .42, 4.93, 16.23, .102, kind='other')
+# Plots opposite the church, beginning at the pair of wrought-iron gates.
+meadow_block(-445, 336.33, -42.5, 7.07, 17.14, -.047, kind='shed')
+meadow_block(-446, 348.77, -40.54, 10.58, 14.56, .035)
+meadow_block(-447, 370.57, -42.3, 10.24, 9.7, .071, number='64')
+meadow_block(-448, 389.25, -45.04, 9.97, 13.16, .105)
+meadow_block(-449, 409.15, -44.99, 10.35, 10.16, .136)
+meadow_block(-450, 417.5, -44.78, 5.06, 6.92, .001, kind='shed')
+meadow_block(-451, 429.42, -52.05, 10.46, 21.85, .013)
+meadow_block(-452, 444.02, -44.03, 3.32, 5.88, -.101, kind='shed')
+meadow_block(-453, 441.44, -68.72, 8.85, 8.87, -.104, kind='shed')
+meadow_block(-454, 460.58, -49.46, 7.16, 12.3, -.221)
+meadow_block(-455, 315.89, -37.18, 5.31, 7.72, .081, kind='shed')
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

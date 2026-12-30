@@ -187,6 +187,10 @@ function drawTitovkaFace(B,F,i,L,H,bottom,q,m){
       box(x,y-.016,.122,w+.26,.069,.29,t);
     }
   };
+  if(m.tikhvinRow){
+    drawTikhvinFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc});
+    return;
+  }
   if(m.carportRow){
     drawCarportFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,plank});
     return;
