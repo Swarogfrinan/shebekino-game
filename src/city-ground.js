@@ -77,7 +77,7 @@ function createStreetGround(T,world,renderer,phone) {
       line(s.x+u,s.z+v,s.X+u,s.Z+v,w,c);
       line(s.x-u,s.z-v,s.X-u,s.Z-v,w,c);
     }
-    for(const o of areas)if(!['parking','gravel','square','pavers','water','puddle','flowers','paint'].includes(o.kind))drawArea(o);
+    for(const o of areas)if(!['parking','gravel','square','pavers','water','puddle','flowers','paint','wornGrass'].includes(o.kind))drawArea(o);
     // Mottled grass using the same deterministic world patch on every visit.
     if(quality){
       let r=cell.id;
@@ -86,6 +86,9 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.fillStyle=i%2?'#3628120b':'#ece09d12';
         ctx.beginPath();ctx.ellipse(x+random()*size,z+random()*size,.18+random()*2,.18+random(),random()*3,0,Math.PI*2);ctx.fill();
       }
+    }
+    for(const o of areas)if(o.kind==='wornGrass'){
+      poly(o.p);paintMeadowWear(ctx,o.finish,quality);
     }
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
@@ -114,9 +117,9 @@ function createStreetGround(T,world,renderer,phone) {
     }
     paintStadium(ctx,cell,quality);
     for(const s of roads)if(s.level===4||s.level===5){
-      if(s.id===-131||s.id===992753204||s.id===810112722||s.id===992753205){
+      if(s.id===-150||s.id===-131||s.id===992753204||s.id===810112722||s.id===992753205){
         patch(s,.021,s.id===-131?'#afa896':s.id===992753204?'#bcb09d':'#aa9d92');
-        if(s.id===810112722||s.id===992753205)edgeLines(s,s.width*.485,.087,'#786e63');
+        if(s.id===-150||s.id===810112722||s.id===992753205)edgeLines(s,s.width*.485,.087,'#786e63');
         if(quality)paintMochalinaPath(ctx,s,line);
       }else if(s.id===849922004)patch(s,-.86,'#989562');
       else patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
@@ -180,6 +183,7 @@ function createStreetGround(T,world,renderer,phone) {
       drawArea(o);
       if(o.finish?.service)paintServiceYard(ctx,o.finish,quality);
       if(o.finish?.titovka)paintTitovkaVerge(ctx,o.finish,quality);
+      if(o.finish?.meadow)paintMeadowSurface(ctx,o.finish,quality);
     }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.
@@ -258,6 +262,12 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     if(roads.some(s=>s.id===867289120))paintBorFork(ctx,line);
+    for(const s of roads)if(s.id===325356394&&s.atStart>642&&s.atStart<922.25){
+      // A faded white edge, with interruptions at the dirt mouths.
+      const k=s.width/2-.133;
+      const d=Math.min(2.34,s.d*.22);
+      line(s.x+d*s.dx-k*s.dz,s.z+d*s.dz+k*s.dx,s.X-d*s.dx-k*s.dz,s.Z-d*s.dz+k*s.dx,.082,'#dcd7c896');
+    }
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.
     for(const o of areas)if(o.kind==='puddle'){

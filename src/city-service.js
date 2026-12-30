@@ -312,8 +312,15 @@ function drawServiceProp(B,F,o,q,world){
     const y=o.short?1.18:o.tall?2.287:1.716;
     box(0,-.071,0,L,y+.071,.093,o.paint,'fluted');
     if(q)plane(0,-.051,-.052,L-.015,y+.054,o.paint,'fluted');
-    box(0,y,0,L,.061,.118,metal);
-    for(const d of [-1,1])box(d*(L/2-.046),-.173,0,.08,y+.237,.116,iron);
+    box(0,y,0,L,.061,.118,o.blind?o.paint:metal);
+    if(!o.blind)for(const d of [-1,1])box(d*(L/2-.046),-.173,0,.08,y+.237,.116,iron);
+    if(o.mailbox){
+      const x=o.mailOffset,base=o.plate?1.094:1.193,h=o.plate?.316:.376;
+      box(x,base,.105,.278,h,.129,o.mailbox);
+      box(x,base+h-.038,.14,.302,.066,.149,o.plate?'#445765':'#3b5f8c');
+      box(x,base+h-.086,.173,.186,.018,.021,'#1c2438');
+      if(o.plate)plane(x,1.5,.055,.371,.211,'white',o.plate,1.08);
+    }
     if(o.wicket){
       box(-.31,.882,-.052,.049,.18,.157,metal);
       plane(0,1.321,-.061,.484,.148,'#8e928c');

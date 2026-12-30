@@ -165,6 +165,9 @@ for e in land + parks:
         kind = 'bor'
     elif natural in ('wood', 'scrub') or use == 'forest':
         kind = 'pine' if tags.get('leaf_type') == 'needleleaved' else 'wood'
+    elif e['id'] == 929165427:
+        # Play equipment on worn grass above the river, no painted pitch.
+        kind = 'green'
     elif leisure in ('pitch', 'playground', 'stadium'):
         kind = 'pitch'
     elif natural == 'wetland':
@@ -760,12 +763,46 @@ green_drive = titov_drive(-152, 17, 108.99, -9.89, (109.54, -3.32), 3.21,
                           [(110.13, 5.29), (112.51, 18.59)])
 ornate_drive = titov_drive(-153, 17, 135.94, -12.65, (136.48, -5.75), 3.44,
                            [(137.42, 1.07), (136.39, 5.25)])
+
+
+def meadow_plot(u, v):
+    c, s = math.cos(.269), math.sin(.269)
+    return titov_plot(155.03 + c*u + s*v, -14.61 - s*u + c*v)
+
+
+def meadow_node(way, index, u, v):
+    edge = LineString(points(by_way[way])[index:index+2])
+    station = edge.project(Point(meadow_plot(u, v)))
+    foot = edge.interpolate(station)
+    joint = round(foot.x, 2), round(foot.y, 2)
+    rail_stubs.setdefault(way, []).append((index, station, joint))
+    return joint
+
+
+# Two wheel tracks cross the paving and meet at the building site. They
+# serve a private lot. The separate public descent is OSM way 446901341.
+elm_in = meadow_node(325356394, 18, 19.2, .88)
+elm_out = meadow_node(325356394, 18, 44.58, 2.05)
+elm_path, clay_path = meadow_plot(19.77, 7.69), meadow_plot(45.26, 8.19)
+clay_fork = meadow_plot(42.69, 16.91)
+rail_reach(-154, 3, 3.04, [elm_in, elm_path, meadow_plot(20.31, 11.62),
+                            meadow_plot(22.75, 14.15), meadow_plot(27.54, 15.92),
+                            meadow_plot(36.75, 16.21), clay_fork, meadow_plot(45.91, 13.93),
+                            clay_path, elm_out], 64)
+rail_reach(-155, 3, 3.09, [clay_fork, meadow_plot(44.18, 21.76),
+                            meadow_plot(48.93, 30.15), meadow_plot(52.14, 33.02)], 64)
+bank_path = meadow_node(446901341, 0, 138.44, 7.16)
 rail_reach(-150, 4, 1.44, [service_walk] + [mo_plot(u, v) for u, v in [
     (1313.4, 88.96), (1325.48, 88.66), (1332.38, 87.28), (1354.5, 80.4),
     (1377.7, 73.38), (1388.8, 69.86)]] + [
     titov_plot(58.62, 1.83), titov_plot(72.97, .44), poplars_drive, green_drive,
     titov_plot(120.29, -4.37), ornate_drive, titov_plot(148.34, -6.86),
-    titov_plot(157.49, -8.13), titov_plot(166.41, -9.93)])
+    titov_plot(157.49, -8.13), titov_plot(166.41, -9.93), elm_path, clay_path,
+    meadow_plot(55.45, 8.46), meadow_plot(85.32, 8.14), meadow_plot(111.43, 7.83),
+    bank_path, meadow_plot(162.6, 4.96), meadow_plot(186.22, 2.95),
+    meadow_plot(213.21, .29), meadow_plot(243.16, -2.52), meadow_plot(265.23, -4.65),
+    meadow_plot(278.09, -5.97), meadow_plot(294.07, -7.86), meadow_plot(315.61, -10.16),
+    meadow_plot(332.05, -11.77)])
 
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
@@ -1585,6 +1622,61 @@ titov_block(-401, 109.74, 22.27, 115.61, 33.58, 1, 'shed')
 titov_block(-402, 116.06, 20.79, 129.85, 34.04)
 titov_block(-403, 148.24, 13.87, 160.39, 28.77, 2)
 titov_block(-404, 168.81, 16.08, 178.71, 27.72, 2)
+
+
+# The street turns more sharply than the house fronts. Use the actual
+# rotation of each property, especially the fan of yards from 36 to 42.
+# Coordinates here are centres, outer dimensions and yaw in local metres.
+def meadow_block(key, u, v, width, depth, angle=0, floors=1, number='', kind='house'):
+    c, s = math.cos(angle), math.sin(angle)
+    corners = [(-1, -1), (-1, 1), (1, 1), (1, -1)]
+    polygon = Polygon([meadow_plot(u + (c * dx * width + s * dz * depth)/2,
+                                     v + (c * dz * depth - s * dx * width)/2)
+                       for dx, dz in corners])
+    record_block(key, 'улица Мочалина' if number else '', number, floors, kind, polygon)
+    building_shapes.append(polygon)
+
+
+meadow_block(-405, 25.69, -17.92, 8.03, 10.67, -.128)
+meadow_block(-406, 33.64, -29., 4.48, 9.33, -.142, kind='shed')
+meadow_block(-407, 40.12, -17.8, 8.56, 9.46, -.153)
+meadow_block(-408, 47.092, -16.718, 5.38, 6.72, -.153)
+meadow_block(-409, 60.03, -18.75, 8.63, 11.53, .102)
+meadow_block(-410, 66.766, -20.133, 4.95, 6.72, .102, kind='shed')
+meadow_block(-411, 75.47, -24.64, 8.21, 13.18, .094)
+meadow_block(-412, 84.61, -33.21, 8.71, 13.3, .151, floors=2)
+meadow_block(-413, 96.88, -24.44, 11.02, 7.38, .481)
+meadow_block(-414, 95.48, -9.05, 4.61, 2.55, .058, kind='shop')
+meadow_block(-415, 116.16, -25.42, 8.77, 10.13, .057, number='36')
+meadow_block(-416, 126.38, -25.71, 4.02, 8.99, -.05, kind='shed')
+meadow_block(-417, 136.12, -26.05, 8.67, 6.59, .078)
+meadow_block(-418, 141.952, -27.118, 3.12, 4.73, .078, kind='shed')
+meadow_block(-419, 151.56, -22.84, 9.77, 11.44, .101)
+meadow_block(-420, 158.335, -23.617, 3.65, 9.5, .101, kind='shed')
+meadow_block(-421, 171.04, -25.37, 13.67, 10.42, -.052, number='42')
+meadow_block(-422, 172.6, -40.71, 14.88, 19.64, -.052, kind='shed')
+meadow_block(-423, 189.22, -26.25, 7.56, 7.4, .001)
+meadow_block(-424, 197.31, -26.3, 4.18, 8.16, .197, kind='shed')
+
+# Lower row along the bend to the parish yard. Separate the street-front
+# gables from the much deeper outbuildings. The three-panel gate is an
+# open carport rather than another footprint under the long garage roof.
+meadow_block(-425, 206.27, -34.72, 10.02, 14.27, .071)
+meadow_block(-426, 214.85, -25.45, 4.65, 10.14, .077, kind='shed')
+meadow_block(-427, 220.97, -25.36, 5.86, 8.53, .087)
+meadow_block(-428, 220.41, -33.12, 6.42, 6.42, .087, kind='shed')
+meadow_block(-429, 243.56, -34.12, 9.34, 11.07, -.012)
+meadow_block(-430, 244.91, -44.62, 8.29, 9.82, -.012, kind='shed')
+meadow_block(-431, 250.89, -31.08, 4.76, 5.12, .043, kind='shed')
+meadow_block(-432, 259.36, -32.96, 8.68, 8.75, .021)
+meadow_block(-433, 271.9, -34.38, 7.18, 9.75, -.026)
+meadow_block(-434, 276.79, -33.67, 2.46, 9.12, -.026)
+meadow_block(-435, 272.47, -49.51, 10.18, 20.25, -.026, kind='shed')
+meadow_block(-436, 285.22, -39.27, 11.05, 12.21, -.047)
+meadow_block(-437, 295.92, -33.84, 8.24, 8.23, .072)
+meadow_block(-438, 296.49, -42.65, 6.71, 8.83, .129, kind='shed')
+meadow_block(-439, 302.11, -33.02, 3.91, 6.89, .072)
+meadow_block(-440, 326.39, -65.32, 11.41, 18.59, -.218, floors=2)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

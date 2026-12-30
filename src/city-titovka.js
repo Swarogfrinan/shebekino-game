@@ -187,6 +187,14 @@ function drawTitovkaFace(B,F,i,L,H,bottom,q,m){
       box(x,y-.016,.122,w+.26,.069,.29,t);
     }
   };
+  if(m.carportRow){
+    drawCarportFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,plank});
+    return;
+  }
+  if(m.meadow){
+    drawMeadowFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,plank});
+    return;
+  }
   const shell=kind==='shell'||kind==='arcade',garage=kind==='blue'||kind==='twins';
   const loft=kind==='loft',timber=kind==='timber',block=kind==='block',old=kind==='mansard';
   plane(0,bottom,0,L,H+.078-bottom,m.color);
@@ -451,6 +459,8 @@ function drawTitovkaProp(B,F,o,q,world){
   const {p,box,plane,post}=F,{kind,step:L,paint}=o;
   const rod=(x,y,v,X,Y,V,r,c)=>B.rod(p(x,y,v),p(X,Y,V),r,c,5);
   const relief=u=>{const [x,,z]=p(u,0);return world.surface(x,z)-world.surface(o.x,o.z)};
+  if(kind.startsWith('titYard'))return drawCarportProp(B,F,o,q,world,rod,relief);
+  if(kind.startsWith('titMeadow'))return drawMeadowProp(B,F,o,q,world,rod,relief);
   if(kind==='titBench'){
     for(const d of [-1,1]){
       box(d*.59,-.121,0,.088,.544,.267,'#473f33');
@@ -565,7 +575,7 @@ function drawTitovkaProp(B,F,o,q,world){
       const t=i*Math.PI/7,d=r*(.94+.16*Math.cos(3*t)+.079*Math.sin(5*t));
       return p(d*Math.cos(t),-.127,.71*d*Math.sin(t));
     };
-    for(let i=0;i<14;i++)B.tri(point(i),point(i+1),p(.19*r,.533*r,.067),'#c3a378',.889+.138*Math.sin(i*.48));
+    for(let i=0;i<14;i++)B.tri(point(i),point(i+1),p(.19*r,.533*r,.067),o.paint||'#c3a378',.889+.138*Math.sin(i*.48));
   }
   if(kind==='titLid'){
     for(let i=0;i<18;i++){
@@ -644,8 +654,9 @@ function titovkaGardens(yard,grades,a,{gate,sheet}){
   sheet(142.37,-22.77,143.48,-22.77,'#746857',{wicket:true});
   gate(145.65,-22.77,4.34,'#6e7466','panel');
   sheet(147.82,-22.77,150.67,-22.77,'#9b9686');
-  sheet(159.52,-24.4,164.31,-25.38,green);
-  sheet(164.31,-25.38,169.75,-26.91,'#226d60');
+  sheet(159.68,-24.4,161.79,-24.87,'#a4a192');
+  gate(164.14,-25.47,4.846,'#227a69','wicket',.241);
+  sheet(166.49,-26.05,169.75,-26.91,'#a4a192');
   for(const [u,v,w,d] of [[53,-9.41,7.7,3.78],[75.7,-10.65,8.42,2.37],[109.77,-15.14,6.8,2.5],
     [123.97,-16.64,9.36,3.51],[138.14,-18.42,14.33,2.74],[155,-21.01,12.41,3.21]]){
     poly('gravel',[u-w,v+1.24],[u+w,v+.18],[u+w-1.11,v-d*.68],[u+.71*w,v-d],
@@ -701,7 +712,7 @@ function titovkaGardens(yard,grades,a,{gate,sheet}){
   for(const [l,b,r,f,h] of [[51.86,-14.41,57.23,-14.7,.71],[65.43,-14.48,73.43,-14.73,2.28],
     [79.28,-13.21,86.2,-14.21,3.66],[83.85,-16.77,94.42,-17.29,4.33],[91.3,-14.08,96.52,-14.73,2.77],
     [99.66,-15.13,106.98,-15.32,1.29],[109.46,-18.13,110.37,-17.42,.83],[115.13,-18.75,123.62,-18.64,.78],
-    [152.67,-20.72,159.32,-21.92,1.97],[160.41,-21.53,168.12,-24.18,2.46],[46.65,21.44,53.01,21.84,.83],
+    [152.67,-20.72,159.32,-21.92,1.97],[160.41,-22.67,161.12,-23.28,1.42],[46.65,21.44,53.01,21.84,.83],
     [91.45,10.71,92.76,11.61,1.21],[93.71,18.27,97.12,18.32,1.61],[118.81,10.67,119.44,16.31,3.78],
     [118.83,4.26,128.17,3.51,2.69],[124.41,1.22,130.23,.54,1.227],[130.4,-.76,132.28,-1.36,1.57],
     [149.32,4.72,154.84,4.27,2.83],[154.16,2.89,157.84,2.12,2.47],[170.13,-2.14,175.71,-3.96,2.16]]){
@@ -712,7 +723,7 @@ function titovkaGardens(yard,grades,a,{gate,sheet}){
     put('poplar',u,v,u,{height:h,wild:true});
   }
   for(const [u,v,h] of [[49.67,-20,7.47],[65.11,-16.08,4.47],[74.44,-15.71,5.32],
-    [82.42,-18.61,9.51],[87.42,-16.91,7.44],[91.13,-23.53,8.65],[162.01,-23.51,14.57],
+    [82.42,-18.61,9.51],[87.42,-16.91,7.44],[91.13,-23.53,8.65],
     [56.76,15.99,5.42],[60.43,15.02,5.52],[66.94,11.48,9.61],[71.87,13.83,9.18],[73.39,13.05,9.48],
     [81.41,9.53,7.59],[93.05,12.06,6.21],[98.54,14.74,7.02],[104.52,13.94,7.84],[119.54,7.12,8.12],
     [122.41,14.44,5.64],[127.94,12.34,6.83],[153.81,5.12,7.13],[157.02,4.51,7.14],[167.08,3.81,6.83]]){

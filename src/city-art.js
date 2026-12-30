@@ -260,6 +260,7 @@ function createStreetPalette(T){
     ['TELE2','#262829','white'],['КАРАТ','#439eba','white'],['СУМКИ • ОДЕЖДА • ОБУВЬ','#f0efed','#252b3e'],
     ['ГРАД СТИЛЬ','#826150','white'],['ОПТИКА','#e3e3d9','#c13137'],['Модный','#563638','#f1cb53'],
     ['А до Я','#bc9e6d','#ae3a3b'],['Миледи','#f0e2db','#963b47'],['Веста','#e6e3de','#ad4241'],
+    ['ПРО','#814941','#e3ded0'],['ДАМ','#814941','#e3ded0'],
     ['ПРОПУСТИ ПЕШЕХОДОВ','#dfa938','#4e3924'],
     ['↖ ВОЛОКОНОВКА','#185691','white'],['↑ ст. НЕЖЕГОЛЬ','#185691','white'],
     ['↑ ШЕБЕКИНО','#185691','white'],['БЕЛГОРОД ↗','#185691','white'],
@@ -623,6 +624,7 @@ function createStreetPalette(T){
     g.strokeStyle='#16252c';g.lineWidth=10;g.stroke();
   },...reserve(64,64));
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
+  paintMeadowPlates({g,rect,circle,paint,reserve,text});
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -777,6 +779,7 @@ function createStreetMesh(T,palette,trees){
 
 function drawStreetBuilding(T,batch,world,h,model,quality){
   const {p,id,x,z,seed,type}=h, {frame,tri,quad}=batch;
+  if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);
   if(model.hall80)return drawMarketHall(T,batch,world,h,quality);
   if(model.ringSections)return drawRingSections(T,batch,world,h,model,quality);
@@ -868,7 +871,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.pizza){
     const apex=[x,top+roofHeight,z];
     for(const w of walls)tri([w.u,top+.085,w.v],[w.U,top+.085,w.V],apex,roofColor,.88+(w.u%3)*.033);
-  }else if(flat||!quality&&area<90){
+  }else if(flat||!quality&&area<90&&!model.carportRow){
     for(const [a,b,c] of faces){
       tri(...[a,b,c].map(i=>[ring[i].x,top+.075,ring[i].y]),model.roof||(flat?'#86837b':roofColor),.96);
       if(h.passage)tri(...[a,b,c].map(i=>[ring[i].x,base+clearance,ring[i].y]),'#645e52',.67);
@@ -1219,10 +1222,10 @@ function drawStreetProp(B,world,o,quality){
       return;
     }
     const fir=kind==='fir',k=fir?5+seed%2:seed%5;
-    const tint=fir?'#d8e1de':['#f4daac','#eee4ae','#c9d3a8','#daca8c','#ffbe7b','#f4e1b5'][seed%6];
+    const tint=o.bank?['#a5ad84','#9b9d81','#bea47d','#cfb77b','#859b87','#c6bd92'][seed%6]:fir?'#d8e1de':['#f4daac','#eee4ae','#c9d3a8','#daca8c','#ffbe7b','#f4e1b5'][seed%6];
     const count=quality?3:2;
     const width=o.width||(fir?.81+(seed%7)*.026:.54+(seed%8)*.04);
-    const lift=fir?0:Math.min(height*.21,1.11+(seed%13)*.11);
+    const lift=fir||o.bank?0:Math.min(height*.21,1.11+(seed%13)*.11);
     for(let i=0;i<count;i++)B.tree(k,x,y-.08,z,height,seed*.21+i*Math.PI/count,tint,width,lift);
     const r=fir?.19:Math.max(.112,Math.min(.24,width*height*.024));
     const b=fir?height*.084:height*.136+lift;
@@ -1538,7 +1541,7 @@ function drawStreetProp(B,world,o,quality){
         B.quad(at(i,b),at(j,b),at(j,t),at(i,t),c,'',f);
       };
       strip(0,.041,trim,.8);strip(.041,.135,glass,.72);
-      strip(.71,.95,'#617684',i===0?1.32:.83);
+      strip(.71,.95,o.sunStrip&&i===0?'#ab783b':'#617684',i===0?1.32:.83);
       strip(.95,1,trim,1);
     }
     if(shape==='wedding'){

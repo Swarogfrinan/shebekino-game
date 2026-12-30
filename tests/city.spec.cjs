@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn {world:createStreetWorld(townSurvey, shebekinoStreetDetails()), grill:streetGrill};')();
@@ -622,7 +622,7 @@ test('Скругления у общих узлов, подъезд к рынк�
 
 test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
-  const source=['city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
+  const source=['city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
   // Glyph metrics and GPU state must not affect texture coordinates.
   const pen=new Proxy({},{get:()=>()=>pen});
   const canvas={getContext:()=>pen};
@@ -686,6 +686,17 @@ test('Открыть город из «Мест», найти улицу, сме
     return count;
   });
   expect(invalid).toBe(0);
+  await page.evaluate(()=>streetMode.go(-2638.5,2444.91,.5171,false,-.022));
+  await page.waitForFunction(()=>streetMode.scene.ready);
+  const badShapes=await page.evaluate(()=>{
+    let count=0;
+    streetMode.scene.scene.traverse(o=>{
+      const position=o.geometry?.attributes.position;
+      if(position&&!position.array.every(Number.isFinite))count++;
+    });
+    return count;
+  });
+  expect(badShapes).toBe(0);
   await click('#streetCompass');
   await page.locator('#streetQuery').fill('Богдана Хмельницкого');
   await click('#streetResults button:first-child');
@@ -1357,4 +1368,56 @@ test('Титовка. Три коротких подъезда к дворам �
     expect(plane.warp).toBeLessThan(.027);
     expect(Math.hypot(plane.dx,plane.dz)).toBeLessThan(.108);
   }
+});
+
+test('У берега в Титовке. Сквозная дорожка, стройка и площадка напротив домов № 36 и 42', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const pts=way=>way.flatMap(s=>[[s.x,s.z],[s.X,s.Z]]);
+  const street=road(325356394),walk=road(-150),lot=road(-154),spur=road(-155);
+  expect(walk.every(s=>s.level===4)).toBe(true);
+  expect(walk.reduce((d,s)=>d+s.d,0)).toBeGreaterThan(410);
+  for(const [a,b] of [[walk,walk.slice(1)],[lot,lot.slice(1)],[spur,spur.slice(1)]]){
+    expect(b.every((s,i)=>s.x===a[i].X&&s.z===a[i].Z)).toBe(true);
+  }
+  expect(lot.concat(spur).every(s=>s.level===3&&(s.flags&64))).toBe(true);
+  for(const p of [pts(lot)[0],pts(lot).at(-1)])expect(pts(street)).toContainEqual(p);
+  expect(pts(lot)).toContainEqual(pts(spur)[0]);
+  const crosses=way=>new Set(pts(way).filter(([x,z])=>walk.some(s=>s.x===x&&s.z===z)).map(String));
+  expect(crosses(lot).size).toBe(2);
+  expect(crosses(road(446901341)).size).toBe(1);
+  const fixtures=kind=>w.placements.filter(o=>o.kind==='titMeadow'+kind);
+  for(const [key,count] of Object.entries({Swing:1,Slide:1,Balance:1,Bars:1,Bench:2,Hoop:5,Sandpit:1,Foot:6})){
+    const parts=fixtures(key);
+    expect(parts).toHaveLength(count);
+    expect(parts.every(o=>w.hit(o.x,o.z,o.a,false))).toBe(true);
+  }
+  for(const [id,no] of [[-415,'36'],[-421,'42']]){
+    const home=w.addresses.find(o=>o.id===id);
+    expect(home.number).toBe(no);
+    expect(home.key).toBe(street[0].key);
+  }
+  const plates=w.placements.filter(o=>o.plate==='meadow42');
+  expect(plates).toHaveLength(1);
+  const [plate]=plates;
+  expect(plate).toMatchObject({kind:'svcSheet',address:-421});
+  const boxes=w.placements.filter(o=>o.kind==='svcSheet'&&o.mailbox);
+  expect(boxes).toHaveLength(2);
+  expect(boxes.every(o=>Math.abs(o.mailOffset)+.19<o.step/2)).toBe(true);
+  const shade=fixtures('Sandpit')[0],turn=lot.at(-1);
+  expect(Math.hypot(shade.x-plate.x,shade.z-plate.z)).toBeLessThan(42);
+  const cars=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-turn.X,o.z-turn.Z)<32);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['hatch','saloon']);
+  expect(cars.find(o=>o.shape==='saloon').sunStrip).toBe(true);
+  expect(cars.every(o=>w.carPlane(o).warp<.02)).toBe(true);
+  const gate=w.placements.find(o=>o.kind==='titYardLozenges');
+  const pump=w.placements.find(o=>o.kind==='titYardPump');
+  expect(w.hit(pump.x,pump.z,pump.a,false)).toBeTruthy();
+  expect(w.hit(gate.x,gate.z,gate.a,true)).toBeTruthy();
+  for(let dist=3;dist<=13;dist+=.5){
+    expect(w.hit(gate.x+dist*Math.sin(gate.a),gate.z+dist*Math.cos(gate.a),gate.a,true)).toBeFalsy();
+  }
+  const verge=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-gate.x,o.z-gate.z)<51);
+  expect(verge.map(o=>o.shape)).toEqual(['hatch']);
+  expect(w.carPlane(verge[0]).warp).toBeLessThan(.02);
 });
