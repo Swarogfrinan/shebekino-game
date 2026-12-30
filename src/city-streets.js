@@ -7,7 +7,8 @@ function shebekinoStreetDetails(){
   function model(id,style){buildings.set(id,style)}
   function part(kind,x,z,a=0,opts={}){props.push({kind,x,z,a,...opts})}
   function park(x,z,a,color,shape='saloon',options={}){
-    const [l,w,h]=shape==='semi'?[16.43,2.51,3.98]:shape==='bus41'?[7.04,2.48,2.97]:
+    const [l,w,h]=shape==='trailer'?[10.07,2.4,2.99]:shape==='yardTruck'?[5.53,2.07,2.19]:
+      shape==='semi'?[16.43,2.51,3.98]:shape==='bus41'?[7.04,2.48,2.97]:
       shape==='spare'?[4.22,1.81,1.937]:shape==='van'||shape==='minibus'?[5.49,1.98,2.38]:
       shape==='pickup'?[5.34,1.92,1.84]:shape==='boxVan'?[6.41,2.22,2.96]:shape==='flatbed'?[7.28,2.38,2.8]:shape==='hatch'?[3.74,1.64,1.45]:shape==='jeep'?[4.36,1.82,1.72]:
       shape==='wagon'?[4.68,1.8,1.5]:shape.startsWith('classic')?[4.15,1.63,1.44]:[4.47,1.76,1.46];
@@ -263,6 +264,7 @@ function shebekinoStreetDetails(){
   detailRailNorth({model,site,grades});
   detailRailCrossing({model,site,grades,stairs});
   detailRailShops({model,site,grades,stairs});
+  detailParkYards({model,site,grades,stairs});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
   patches.push(

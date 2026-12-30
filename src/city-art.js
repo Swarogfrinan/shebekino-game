@@ -208,7 +208,53 @@ function createStreetPalette(T){
     text('ВИКТОР',64,79,22,'#fff5cd',118);
     text('ЗИНЧУК',64,108,25,'#ffb74c',118);
   });
+  // A ribbed pair of doors, punched steel glazing and sgraffito. Drawn
+  // separately from the sign rows so the patterns repeat at panel scale.
+  paint('foldedDoors',128,128,()=>{
+    rect(0,0,128,128,'#1d262c');
+    vertical(5,5,118,121,'#f8f6ea','#a9afad');
+    for(let i=8;i<123;i+=4){
+      rect(i,5,1,118,'#373f474a');rect(i+1,5,1,118,'#ffffff3b');
+    }
+    for(const x of [6,62,121]){
+      rect(x,6,2,118,'#3a4850');rect(x+2,6,1,118,'#6a7479');
+      for(const y of [16,100])rect(x-1,y,4,11,'#4e585c');
+    }
+    rect(59,63,12,4,'#22282c');rect(61,62,7,2,'#cccabe');
+    for(const x of [12,109])rect(x,111,8,2,'#25323a5c');
+  });
+  paint('millGrid',128,128,()=>{
+    vertical(0,0,128,128,'#75746a','#282d2c');
+    for(let i=0;i<130;i+=8){
+      rect(i,0,1.3,128,'#38292776');rect(0,i,128,1.3,'#1516167d');
+    }
+    for(const x of [1,43,84,124]){
+      rect(x,0,4,128,'#4e211f');rect(x,0,2,128,'#a35137');
+    }
+    for(const y of [0,41,82,124])rect(0,y,128,4,'#642f24');
+  });
+  paint('scrollPanel',128,128,()=>{
+    rect(0,0,128,128,'#e1e2dd');
+    rect(3,3,121,121,'#ffffff');
+    for(const [x,y,a] of [[15,15,0],[112,112,Math.PI]])for(const r of [17,27,42,61,83,98]){
+      g.beginPath();g.arc(x,y,r,a,a+Math.PI*.5);g.lineWidth=3.5;g.strokeStyle='#c2baa4';g.stroke();
+      g.beginPath();g.arc(x,y+3,r,a,a+Math.PI*.5);g.lineWidth=1.5;g.strokeStyle='#fff9eb';g.stroke();
+    }
+  });
+  paint('spray',128,128,()=>{
+    rect(0,0,128,128,'#c7c3b4');
+    const ink=['#383033','#746359','#a86545','#ded8bd'];
+    for(let j=0;j<4;j++)for(let i=0;i<6;i++){
+      const x=12+i*18,y=36+17*Math.sin(i*3.732);
+      g.beginPath();g.moveTo(x-3,y+11);g.lineTo(x+13,y);g.lineTo(x+1,y+64);
+      g.bezierCurveTo(x+33,y+12,x-14,y+38,x+15,y+51);
+      g.lineWidth=[11,8,5,1][j];g.strokeStyle=ink[j];g.stroke();
+    }
+    for(let i=0;i<70;i++)circle(64+59*Math.sin(i*9.43),60+55*Math.cos(i*25.39),1.2,ink[i%4]);
+  });
   const panels=[
+    ['ИРИШЬ,  С ПРАЗДНИКОМ,  РОДНАЯ!','#dfdbce','#b5363c'],
+    ['ТЫ  МНЕ  НРАВИШЬСЯ','#dfdbce','#b5363c'],
     ['ЧУНГА-ЧАНГА','#f4e3bf','#a72f30'],['САЛОН СВЯЗИ','#b32930','white'],['БАНК ХОУМ КРЕДИТ','#353332','white'],
     ['ВЕСНА','#e5b553','#70433c'],['СВЕЖЕСТЬ','#d7eced','#36668b'],['ЛАДУШКИ','#ebebdf','#357ead'],
     ['У З И','#ebe6d8','#3a816b'],['ДИАГНОСТИКА','#ece7db','#43816d'],['ЖИВЫЕ ЦВЕТЫ','#eed8c4','#a2394d'],
@@ -635,6 +681,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.parkYard&&drawParkYardFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.railShops&&drawRailShopsFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.crossing&&drawCrossingFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.rail&&drawRailFace(batch,F,i,L,height,bottom,quality,model))continue;
@@ -1081,6 +1128,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawParkYardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawRailShopsProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawCrossingProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawNorthRailProp(B,f,o,quality))return;
@@ -1102,6 +1150,7 @@ function drawStreetProp(B,world,o,quality){
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
   if(o.shape==='semi'||o.shape==='bus41')return drawNorthTruck(B,f,o,quality);
   if(o.shape==='spare')return drawRailJeep(B,f,o,quality);
+  if(o.shape==='yardTruck'||o.shape==='trailer')return drawYardVehicle(B,f,o,quality);
   if(o.shape==='flatbed')return drawStreetTruck(B,f,o,quality);
   const {w,l,h,shape,color}=o,L=l/2,W=w/2,H=h*.594;
   const pickup=shape==='pickup',high=shape==='jeep'||pickup,wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic');

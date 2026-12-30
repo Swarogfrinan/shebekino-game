@@ -136,9 +136,6 @@ function detailRailShops({site,grades,stairs,model}){
   raisedShop(last,stairs,18.73,.444,3,2.26,1.22,{rails:[]});
   model(-261,{railShops:'workshop',flatRoof:true,floors:1,floorHeight:3.14,color:'#984f3f'});
   model(-262,{railShops:'service',flatRoof:true,floors:1,floorHeight:3.61,color:'#d3d5d3',roof:'#597488'});
-  model(-263,{railShops:'service',flatRoof:true,floors:1,floorHeight:3.34,color:'#b9b6ab'});
-  model(316782973,{railShops:'workshop',flatRoof:true,color:'#afa99a',floors:1,
-    floorHeight:7.38,sill:point(547,-76)});
   fence('powderRail',545.54,5.68,551.37,5.53);
   fence('powderRail',553.15,5.54,564.27,5.32);
   fence('powderRail',564.27,5.32,564.2,1.35);
@@ -288,16 +285,9 @@ function drawRailShopsFace(B,F,i,L,H,bottom,q,m){
     }
     return true;
   }
-  const shop=m.railShops==='workshop',high=H>6;
-  plane(0,bottom,.068,L,H-bottom,m.color,shop&&!high?'brick':'');
-  if(high){
-    if(L>20){
-      box(0,H-2.757,.119,L,1.98,.12,'#544b42');
-      const n=Math.ceil(L/1.94);
-      for(let j=0;j<n;j++)plane((j+.5)*L/n-R,H-2.654,.194,L/n-.12,1.77,'#8d8a82','window4');
-    }
-    box(0,H-.236,.163,L+.144,.323,.407,'#5d5a50');
-  }else if(shop){
+  const shop=m.railShops==='workshop';
+  plane(0,bottom,.068,L,H-bottom,m.color,shop?'brick':'');
+  if(shop){
     if(L>8)for(let k=0;k<3;k++){
       const u=(k-1)*L*.26;
       box(u,1.387,.168,2.36,.988,.13,'#6f302b');

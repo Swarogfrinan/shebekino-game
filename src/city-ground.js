@@ -91,7 +91,7 @@ function createStreetGround(T,world,renderer,phone) {
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
       if(s.id===60228845&&s.x>-660&&s.x< -544||s.id===154319938||s.id===248990797||s.id===60228865||
-        s.id===147248697||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
+        s.id===147248697||s.id===147248700||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
         s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
@@ -186,16 +186,16 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.restore();
       }
     }
-    for(const o of areas)if(o.kind==='puddle'){
-      const [x,z,u,v,, ,a,b]=o.p;
-      for(let j=0;j<14;j++){
-        const l=.47+.33*Math.sin(j*87.51),t=.5+.3*Math.cos(j*2.7);
-        ctx.beginPath();
-        ctx.ellipse(x+(u-x)*l+(a-x)*t,z+(v-z)*l+(b-z)*t,.69,.36,.63,0,2*Math.PI);
-        ctx.fillStyle=j%4?'#494343':'#665e57';ctx.fill();
-      }
-    }
     for(const s of roads)if(s.level===2){
+      if(s.id===201776848||s.id===-88||s.id===-89||s.id===1549283406){
+        patch(s,0,'#74716e');
+        edgeLines(s,s.width*.326,.35,'#493f382e');
+        if(s.id===-88||s.id===-89)for(let j=2.86;j<s.d;j+=3.21){
+          const x=s.x+j*s.dx,z=s.z+j*s.dz,t=s.width/2;
+          line(x-s.dz*t,z+s.dx*t,x+s.dz*t,z-s.dx*t,.046,'#554d43');
+        }
+        continue;
+      }
       if(s.id!==1004345748){patch(s,0,'#817e79');continue}
       patch(s,0,'#a5a095');
       for(let j=0;j<s.d;j+=3.21){
@@ -224,13 +224,40 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.globalAlpha=1;
       }
     }
+    // Pool in the wheel tracks as well as on the shoulder. Draw over the
+    // asphalt, in world coordinates, so a puddle can cross a tile boundary.
+    for(const o of areas)if(o.kind==='puddle'){
+      const [x,z,u,v,,,a,b]=o.p;
+      ctx.save();ctx.transform(u-x,v-z,a-x,b-z,x,z);
+      const wet=ctx.createLinearGradient(0,.1,.24,1);
+      wet.addColorStop(0,'#343331');wet.addColorStop(.58,'#494c4e');
+      wet.addColorStop(.73,'#656c6e');wet.addColorStop(1,'#363534');
+      for(const inset of [0,.064]){
+        ctx.beginPath();
+        for(let i=0;i<42;i++){
+          const phi=i*Math.PI/21,k=.43+.04*Math.cos(phi*5+x)+.037*Math.sin(phi*11+z)-inset;
+          const px=.5+k*Math.cos(phi),py=.5+k*Math.sin(phi);
+          if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+        }
+        ctx.closePath();ctx.fillStyle=inset?wet:'#453e38bc';ctx.fill();
+      }
+      if(quality){
+        ctx.clip();
+        for(let i=0;i<13;i++){
+          const u=.47+.33*Math.sin(i*3.51+z),v=.5+.3*Math.cos(i*2.7+x);
+          ctx.fillStyle=i%4?'#aab4bb41':'#3737359b';
+          ctx.fillRect(u,v,.066+(i%3)*.035,.013);
+        }
+      }
+      ctx.restore();
+    }
     if(quality>0){
       // Seams, small asphalt repairs and the dark gutter below each kerb.
       ctx.lineCap='butt';
       for(const s of roads){
-        if(s.level>1)continue;
+        if(s.level>1&&s.id!==201776848&&s.id!==1549283406&&s.id!==-88&&s.id!==-89)continue;
         const seed=(s.id%349)*.139+s.x*.342;
-        const n=Math.floor(s.d/9)+1;
+        const n=Math.floor(s.d/(s.level===2?3.6:9))+1;
         for(let i=0;i<n;i++){
           const a=((i+.3)/n)*s.d;
           let state=Math.abs(Math.floor(seed*367+i*73));

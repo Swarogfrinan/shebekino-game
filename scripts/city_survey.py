@@ -343,6 +343,44 @@ rail_reach(-84, 4, 1.49, [rail_joint(147248703, 0, 330.54, -10.73),
 rail_reach(-85, 4, 1.38, [corner, station_walk, rail_north(488.53, 5.08),
                           rail_north(532.05, 6.08), rail_joint(201776848, -2, 538.73, 6.23)])
 
+
+# The track at the last left off the railway street runs nearly at right
+# angles to it. In this frame u increases from the corner towards the pines.
+def yard(u, v):
+    return rail_north(539+v, 12.1875-u)
+
+
+def yard_joint(index, u, v):
+    return rail_joint(201776848, index, 539+v, 12.1875-u)
+
+
+# Raised barrier by the blue garages. Beyond the booth only garage access
+# is evident. There is no driveway through the station or the back of No.2.
+booth = yard_joint(4, 120.74, -5.08)
+rail_reach(-86, 2, 3.78, [booth, yard(120.69, -11.12), yard(120.51, -38.41),
+                          yard(119.37, -49.63)], 64)
+# A narrow path outside the industrial wall, separate from the asphalt.
+rail_reach(-87, 5, .82, [yard(21.3, 1.99), yard(56.86, .86), yard(88.45, -.62),
+                          yard(118.2, -2.05), points(by_way[537907246])[0]])
+# At the far end of No.13 the two side lanes share one crossing. The
+# driveways terminate at the last visible accesses, rather than taking an
+# assumed shortcut across the grass between Nos.9 and 10 or into the pines.
+yard_turn = yard_joint(2, 222.73, 10.55)
+rail_reach(-88, 2, 4.12, [yard_turn, yard(225.37, -2.14), yard(231.31, -30.13),
+                          yard(231.23, -35.41), yard(227.6, -38.79), yard(208.36, -42.54)])
+rail_reach(-89, 2, 3.96, [yard_turn, yard(220.42, 21.64),
+                          yard(212.61, 58.73), yard(211.04, 66.84)])
+# Along the flowerbeds of No.13, then across the entrance to the yard.
+bed = yard(143.51, -7.89)
+rail_reach(-90, 4, 1.29, [yard(137.11, -42.64), yard(136.98, -19.09), bed,
+                          yard(178.02, -1.26), yard(215.74, 6.01), yard_turn])
+rail_reach(-91, 4, 1.26, [yard(146.17, .27), yard(156.08, 2.67),
+                           yard(210.98, 13.47), yard_turn])
+# The lane between the brick blocks leads into a parking apron. From
+# there a footpath, not an extension of the lane, enters the wooded strip.
+rail_reach(-92, 5, 1.62, [points(by_way[201776848])[2], yard(263.53, 18.45),
+                           yard(282.39, 21.91), yard(305.64, 26.52), yard(322.65, 24.7)])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -797,6 +835,8 @@ for e in [historical[60236649], school_wing, dorm, *buildings]:
             shape = Polygon([b + .265 * (a - b), b, c, c + .265 * (d - c)])
         n = tags.get('addr:housenumber', '')
         street = tags.get('addr:street', '')
+        if e['id'] == 201776756 and not street:
+            street = 'Парковая улица'
         if e['id'] == 201483091:
             # No.11 is the next building round the corner. The 2013
             # address of the shop block facing the crossing is No.12.
@@ -819,6 +859,15 @@ for e in [historical[60236649], school_wing, dorm, *buildings]:
             ('roof:shape', 'shape'), ('building:material', 'fabric')) if tags.get(tag)}
         record_block(e['id'], street, n, int(round(levels)), typ, shape, style)
         building_shapes.append(shape)
+
+# The long blue metal garage row and gatehouse were visible in October
+# 2013. Model only the enclosed areas. Leave the canopy open for walking.
+for key, extent in [(-264, (65.81, -18.84, 117.81, -12.64)),
+                    (-265, (123.61, -14.89, 126.82, -10.38))]:
+    lo, near, hi, far = extent
+    footprint = Polygon([yard(lo, far), yard(hi, far), yard(hi, near), yard(lo, near)])
+    record_block(key, '', '', 1, 'shed', footprint)
+    building_shapes.append(footprint)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

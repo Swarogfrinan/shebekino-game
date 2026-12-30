@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -696,4 +696,33 @@ test('Открыть город из «Мест», найти улицу, сме
   await expect(page.locator('#streetHUD')).toBeHidden();
   expect(await start()).toEqual(before);
   expect(errors).toEqual([]);
+});
+
+test('Двор от Железнодорожной, ответвления к гаражам и развилка у школьного поля', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=(x,z)=>w.points.get([x,z].join(','))?.map(s=>s.id).sort((a,b)=>a-b)||[];
+  const street=road(201776848),school=road(1549283406),branch=road(-88)[0];
+  expect(links(street.at(-1).X,street.at(-1).Z)).toContain(147248697);
+  expect(links(branch.x,branch.z)).toEqual([-89,-88,201776848,201776848]);
+  expect(school.reduce((sum,s)=>sum+s.d,0)).toBeCloseTo(89.495,2);
+  expect(links(school[0].x,school[0].z)).toEqual([147248700,201483112,1549283405,1549283406]);
+  expect(links(school[0].X,school[0].Z)).toEqual([843682441,1549283406,1549283406]);
+  const end=school.at(-1);
+  expect(links(end.X,end.Z)).toEqual([201776848,201776848,1549283406]);
+  expect([road(-92)[0].x,road(-92)[0].z]).toEqual([end.X,end.Z]);
+  expect(road(-92).every(s=>s.level===5)).toBe(true);
+  for(const id of [-86,-88,-89]){
+    const drive=road(id),last=drive.at(-1);
+    expect(links(last.X,last.Z)).toEqual([id]);
+    expect(drive.every(s=>s.level===2)).toBe(true);
+  }
+  expect(road(-86).every(s=>s.flags&64)).toBe(true);
+  expect(links(road(-86)[0].x,road(-86)[0].z)).toEqual([-86,201776848,201776848]);
+  expect(w.towns.get(201776756).number).toBe('11');
+  for(const shape of ['trailer','yardTruck']){
+    const vehicle=w.placements.find(o=>o.shape===shape);
+    expect(w.contact(vehicle.x,vehicle.z,.27)?.kind).toBe('car');
+  }
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(430);
 });
