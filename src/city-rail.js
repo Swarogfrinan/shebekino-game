@@ -86,14 +86,15 @@ function detailRail({model,site,grades,stairs}){
 
 function drawRailFace(B,F,i,L,H,bottom,q,m){
   const {p,box,post,plane}=F,R=L*.5;
-  const front=i===m.front,white='#d8d2c3',steel='#656866',glass='#434c51';
+  const front=i===m.front||i===m.second,white='#d8d2c3',steel='#656866',glass='#434c51';
   if(m.rail==='hall')return drawRailHall(B,F,i,L,H,bottom,q,front);
-  const old=m.rail==='paired',end=old&&(m.number===23?i===5||i===7:i===0||i===2);
+  if(m.rail==='unfinished')return drawShopShell(B,F,i,L,H,bottom,q);
+  const old=m.rail==='paired',end=m.ends?m.ends.includes(i):old&&(m.number===23?i===5||i===7:i===0||i===2);
   if(!old&&i!==1&&i!==0&&L<3.41)return true;
-  const count=front&&old?m.number===23?22:32:Math.max(1,Math.round(L/3.22));
+  const count=front&&old?(m.number===20?32:22):Math.max(1,Math.round(L/3.22));
   const inc=L/count,onCourt=old&&!front&&!end;
   const base=old?1.074:.927,rise=(H-base-.322)/5;
-  const color=m.color,warm='#ae6349';
+  const color=m.color,warm=m.number===16?'#ae9258':m.number===18?'#a96756':'#ae6349';
   plane(0,bottom,.061,L,base-bottom,old?'#874e45':'#a19680');
   for(let j=0;j<count;j++){
     const u=(j+.5)*inc-R,w=inc-.031;
@@ -101,7 +102,7 @@ function drawRailFace(B,F,i,L,H,bottom,q,m){
       plane(u,bottom,.074,inc-.035,base-bottom,old?'#854c42':'#a99d84',old?'ceramic':'');
       if(!end&&j%3===1)plane(u,.29,.097,.795,.381,'#42362e');
     }
-    const pair=front&&old&&(m.number===23?[0,1,4,5,8,9,12,13,16,17,20,21]:
+    const pair=front&&old&&(m.number!==20?[0,1,4,5,8,9,12,13,16,17,20,21]:
       [0,1,4,5,8,9,12,13,18,19,22,23,26,27,30,31]).includes(j);
     const curved=pair||onCourt&&(j===0||j===count-1);
     const long=!old&&(front&&(j%5===1||j%5===2)||!front&&L>24&&j%6<2);
@@ -113,11 +114,15 @@ function drawRailFace(B,F,i,L,H,bottom,q,m){
         plane(u,y-.047,.089,inc,.063,'#ae9f8b');
       }
       if(end)continue;
-      if((curved&&(k||j%8===0||j%8===1)||long&&k)&&w>2.212){
+      if((curved&&(k||j%8===0||j%8===1||m.number===16&&j<7)||long&&(k||m.number==='19А'))&&w>2.212){
         const depth=long?1.171:.883,lip=depth+.011;
         box(u,y,depth*.5,w,.135,depth+.111,'#837d76');
         box(u,y+.123,depth*.5,w,.995,depth,old?'#bdb4a0':'#b1ac9f','balcony');
-        if(old){
+        if(m.number===16&&!k&&j<7){
+          const c=j<2?'#918b7e':'#ac7556';
+          box(u,bottom,depth*.5,w,1.22-bottom,depth+.111,c,'brick');
+        }
+        if(old&&!m.plain){
           const line=t=>p(u+w*.381*Math.sin(t),y+1.052-.756*Math.cos(t),lip+.016);
           const slices=q?11:5;
           for(let l=0;l<slices;l++){
@@ -147,7 +152,7 @@ function drawRailFace(B,F,i,L,H,bottom,q,m){
         if(q>1)box(u,y+.505,.17,span+.115,.082,.177,white);
       }
     }
-    if(!old&&q){
+    if(m.rail==='corner'&&q){
       const offset=H-.531;
       for(let d=-1;d<=1;d++)plane(u+d*.264,offset-Math.abs(d)*.11,.164,.195,.214,warm);
       plane(u,offset-.389,.164,.193,.196,warm);
@@ -159,7 +164,9 @@ function drawRailFace(B,F,i,L,H,bottom,q,m){
     }
   }
   if(m.number===23&&i===5)plane(-R+3.46,1.128,.137,3.98,1.213,'white','Ж/Д 23',1);
-  if(front&&old)plane(R-4.43,1.113,.135,3.643,.447,'white',m.number===23?'ЖЕЛЕЗНОДОРОЖНАЯ  23':'ЖЕЛЕЗНОДОРОЖНАЯ  20',1);
+  if(front&&m.number)plane(R-4.43,1.113,.135,3.643,.447,'white','ЖЕЛЕЗНОДОРОЖНАЯ  '+m.number,1);
+  if(m.number===16&&end)plane(0,H+.511,.079,1.079,.786,steel,'shutter');
+  if(m.number===16&&i===5)box(R-.273,.095,.213,.13,H,.135,'#b7b6ac');
   if(front&&m.number===20){
     const u=37.91-R,h=2.315;
     box(u,.12,.765,3.821,3.87,1.561,'#d7c58e','brick');
@@ -255,7 +262,13 @@ function drawRailProp(B,F,o,q,world){
   }
   if(kind==='railPower'){
     const pole='#8c8676',H=8.381;
-    post(0,-.249,0,.19,H+.448,pole,.101,8);
+    if(o.brace){
+      for(const d of [-1,1]){
+        const v=d*1.286;
+        B.rod(p(0,-.312,v),p(0,1.244,v*.819),.169,'#e1ddcc',6);
+        B.rod(p(0,1.244,v*.819),p(0,H+.135,0),.159,pole,6,.102);
+      }
+    }else post(0,-.249,0,.19,H+.448,pole,.101,8);
     for(const [h,n] of [[H,4],[H-.813,8]]){
       const length=(n-1)*.471;
       box(0,h,0,.132,.137,length+.38,'#5e5446');

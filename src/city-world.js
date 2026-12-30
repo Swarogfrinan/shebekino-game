@@ -33,6 +33,10 @@ function createStreetWorld(survey, detail) {
   }
   function ground(x,z){
     let h=sample(x,z);
+    if(x>-527&&x< -381&&z>1758&&z<2446){
+      const rail=nearest(x,z,at(x,z).roads,s=>s.id===1004345725);
+      if(rail&&rail.dist<8.5)h=railwayGrade(rail,h,sample);
+    }
     for(const g of grades){
       const X=x-g.x,Z=z-g.z;
       if(Math.abs(X)>g.range||Math.abs(Z)>g.range)continue;
@@ -72,7 +76,15 @@ function createStreetWorld(survey, detail) {
   // Choose an interior map label. Refine the cell with greatest clearance
   // only for the few labels which actually need relocating.
   function interiorLabel(h){
-    const {x,z,p}=h;
+    const {x,z}=h;
+    let {p}=h;
+    if(h.passage){
+      // A perimeter bounding box can centre the number in the schoolyard.
+      // Choose the largest ground-level wing and find an interior point.
+      const area=t=>Math.abs(t.reduce((sum,v,i)=>i%2?sum:
+        sum+v*t[(i+3)%t.length]-t[i+1]*t[(i+2)%t.length],0));
+      p=h.passage.walls.reduce((a,b)=>area(a)>area(b)?a:b);
+    }
     if(inPolygon(x,z,p))return {x,z};
     let [a,b,c,d]=bounds(p),u=x,v=z,radius=0;
     for(let pass=0;pass<4;pass++){
@@ -482,8 +494,10 @@ function createStreetWorld(survey, detail) {
   function carPlane({x,z,a,w,l,shape}){
     const c=Math.cos(a),s=Math.sin(a),truck=shape==='flatbed';
     const van=shape==='van'||shape==='minibus'||shape==='boxVan';
-    const width=(shape==='boxVan'?.94:w*.5)-(truck?.15:van?.118:.094);
-    const rear=truck?-2.84:-l*.5+(van?1.13:.77),front=truck?2.55:l*.5-(van?.931:.77);
+    const semi=shape==='semi',bus=shape==='bus41';
+    const width=(shape==='boxVan'?.94:w*.5)-(semi||bus?.18:truck?.15:van?.118:.094);
+    const rear=semi?-6.71:bus?-1.963:truck?-2.84:-l*.5+(van?1.13:.77);
+    const front=semi?6.86:bus?1.657:truck?2.55:l*.5-(van?.931:.77);
     const support=(u,v)=>surface(x+c*u+s*v,z-s*u+c*v);
     const rl=support(-width,rear),rr=support(width,rear);
     const fl=support(-width,front),fr=support(width,front);

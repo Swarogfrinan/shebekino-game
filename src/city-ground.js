@@ -90,7 +90,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(s.id===154319938||s.id===248990797&&s.z>=2299||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
+      if(s.id===154319938||s.id===248990797&&s.z>=1959||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||
         s.id===60228853&&s.x>-982||s.id===60228869&&s.x< -839)continue;
@@ -118,6 +118,7 @@ function createStreetGround(T,world,renderer,phone) {
     paintLeninaSquare(ctx,quality,areas,poly);
     for(const o of areas)if(o.kind==='water')drawArea(o);
     for(const s of roads)if(s.level===6){
+      patch(s,1.38,'#87796b');
       patch(s,.7,'#716558');
       ctx.setLineDash([.2,.51]);patch(s,.04,'#463c31');ctx.setLineDash([]);
       edgeLines(s,.76,.14,'#b3ada3');
@@ -252,6 +253,7 @@ function createStreetGround(T,world,renderer,phone) {
       ctx.lineCap='round';
     }
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
+      if(s.id===60228869&&s.x>-552)continue;
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
@@ -315,6 +317,7 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const {kind,road,left,right} of marks)if(kind==='crossing'){
       const {x,z,s}=road;
+      if(s.id===60228869&&x>-540)continue; // fluorescent signs, unpainted arm
       ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(s.dz,s.dx));
       if(s.id===201483133){
         ctx.fillStyle='#dedbcd';

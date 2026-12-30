@@ -437,6 +437,21 @@ for e in street_items:
         width = 5.84
     if e['id'] == 201394133:
         width = 3.13
+    if e['id'] == 201394114:
+        width = 4.25
+    if e['id'] == 326185106:
+        # The 2013 map traced a drive all the way through. Field survey
+        # 28583193 explicitly identifies that connection as a mapping
+        # error. Only a footpath connects the two ends of the drive.
+        corridor = autumn[201394115]
+        assert corridor['nodes'][6:10] == [2119694111, 2113633434, 2113633445, 2113633456]
+        former = LineString(points(corridor)[7:9])
+        assert all(former.distance(Point(p)) < .5 for p in guide)
+        level, width = 4, 1.24
+    if e['id'] == 258499185:
+        level, width = 2, 3.87
+    if e['id'] == 843682443:
+        width = 4.26
     if e['id'] == 201972170:
         width = 4.26
     if e['id'] == 1004345748:
@@ -557,14 +572,10 @@ def undercroft(shape):
         a, b = np.asarray(lane.coords)[[0, -1]]
         u = (b - a) / np.linalg.norm(b - a)
         v = np.array([-u[1], u[0]])
-        # The second building encloses a yard. The automatic satellite
-        # footprint merged the yard and its two flanking wings into one.
-        # Estimate its void from the driveway endpoint and the wing depths.
+        # At Michurina 2 use the surveyed inner ring and the mapped arch
+        # endpoint on it. Do not cut an extra rectangular yard out of it.
         if key == 1549077488:
-            yard = Polygon([a + u * x + v * y for x, y in (
-                (-14, -11), (.2, -11), (.2, 9.5), (-14, 9.5))])
-            if shape.contains(yard):
-                shape = shape.difference(yard)
+            assert len(shape.interiors) == 1
         cut = LineString([a - u * 2.8, b + u * 2.8]).buffer(width / 2 + .12, cap_style='flat')
         parts = list(split(shape.difference(cut)))
         if any(g.interiors for g in parts):
@@ -602,6 +613,28 @@ school_wing = dict(historical[406466363], id=-406466363, tags={
 # The 2013 survey and the recent survey are offset by several metres.
 # Anchor the translation to the two neighbouring blocks present in both.
 buildings = read('buildings')
+# A relation can carry the only building tag. Its members then have no
+# building tags and are absent from the way-only import. Where both parts
+# of a complex are mapped, give each wing its own eaves instead of drawing
+# a second roof over their union. Keep the address on one main entrance.
+block_relations = {e['id']: e for e in read('blockrelations') if e['type'] == 'relation'}
+wings = {6089995: (6089999, 6090003), 20207159: (20207158, 20207160)}
+for key, item in block_relations.items():
+    if 'building' not in item['tags']:
+        continue
+    for part in wings.get(key, (key,)):
+        wing = block_relations[part]
+        tags = {**item['tags'], **wing['tags']}
+        if key in wings and part != wings[key][0]:
+            tags.pop('addr:street', None)
+            tags.pop('addr:housenumber', None)
+        if key == 13498889:
+            # Front block on Zheleznodorozhnaya is still present in Oct
+            # 2013 (201394085). The relation now has only its courtyard
+            # wing. Address the street-facing roof just once, below.
+            tags.pop('addr:street', None)
+            tags.pop('addr:housenumber', None)
+        buildings.append(dict(wing, tags=tags))
 neighbours = (201394092, 201394095)
 old_blocks = {e['id']: e for e in read('town2013')
               if e['type'] == 'way' and e['id'] in (*neighbours, 201394094)}
@@ -708,7 +741,10 @@ fronts = [
     (-238, -1135.15, 2967.27, 1, 'shed'), (-239, -947.63, 2778, 1, 'hall'),
     (-240, -1160.12, 3014.13, 1, 'hall'),
     (-241, -529.8, 2675.4, 1, 'shed'), (-242, -508.6, 2647.8, 1, 'hall'),
-    (-243, -651.7, 2768.6, 1, 'shed'), (-244, -675.5, 2785.9, 1, 'shed')
+    (-243, -651.7, 2768.6, 1, 'shed'), (-244, -675.5, 2785.9, 1, 'shed'),
+    (-245, -518.8, 2243.8, 5, 'flat'), (-246, -522.4, 2086.8, 1, 'shed'),
+    (-247, -530.6, 1987.8, 1, 'shed'), (-248, -534.7, 2090.8, 1, 'house'),
+    (-249, -528.4, 2080.2, 1, 'shed'), (-250, -536.8, 1979.3, 1, 'house')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -770,7 +806,10 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                         # two blue posts. Keep the waiting space accessible.
                         a, b, c, d = (np.array(p) for p in list(g.exterior.coords)[:-1])
                         g = Polygon([a + .21 * (b-a), b, c, d + .21 * (c-d)])
-                    record_block(key, '', '', count, typ, g)
+                    if key == -245:
+                        record_block(key, 'Железнодорожная улица', '18', count, typ, g)
+                    else:
+                        record_block(key, '', '', count, typ, g)
                 else:
                     record_block(0, '', '', 1 if garage else levels, role, g)
 

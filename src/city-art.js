@@ -284,6 +284,10 @@ function createStreetPalette(T){
     ['Ж/Д 23','#ccae95','#963c31'],['Н О В А Я','#e6e5dc','#252421'],['Кооперативная  4','#23488c','#f5ecde'],
     ['2А','#28509a','#fff3e1'],
     ['ЖЕЛЕЗНОДОРОЖНАЯ  23','#bd9b83','#874b35'],['ЖЕЛЕЗНОДОРОЖНАЯ  20','#bd9b83','#724330'],
+    ['ЖЕЛЕЗНОДОРОЖНАЯ  16','#2e5480','#e8f0ee'],
+    ['ЖЕЛЕЗНОДОРОЖНАЯ  18','#2e5480','#e8f0ee'],
+    ['ЖЕЛЕЗНОДОРОЖНАЯ  19А','#2e5480','#e8f0ee'],
+    ['41','#ebe9dc','#242a2c'],
     ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
@@ -1047,6 +1051,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
   if(kind!=='car'&&drawLaneProp(B,f,o,quality))return;
   if(kind!=='car'&&drawTradeProp(B,f,o,quality))return;
+  if(kind!=='car'&&drawNorthRailProp(B,f,o,quality))return;
   if(kind!=='car'&&drawRailProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawCoopProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawSouthProp(B,f,o,quality))return;
@@ -1063,6 +1068,8 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
+  if(o.shape==='semi'||o.shape==='bus41')return drawNorthTruck(B,f,o,quality);
+  if(o.shape==='spare')return drawRailJeep(B,f,o,quality);
   if(o.shape==='flatbed')return drawStreetTruck(B,f,o,quality);
   const {w,l,h,shape,color}=o,L=l/2,W=w/2,H=h*.594;
   const pickup=shape==='pickup',high=shape==='jeep'||pickup,wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic');

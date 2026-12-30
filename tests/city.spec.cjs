@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -387,6 +387,45 @@ test('Поворот на Железнодорожную сохраняет ши
   }
   expect(w.placements.filter(p=>p.kind==='car').length).toBeGreaterThanOrEqual(348);
   expect(w.placements.filter(p=>p.kind==='railSteps')).toHaveLength(2);
+});
+
+test('За домом № 18 остаётся проход, а через школьную арку можно проехать', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=road(326185106),[gate]=road(1549077488);
+  expect(links.reduce((len,s)=>len+s.d,0)).toBeCloseTo(16.37,1);
+  const connections=(x,z)=>w.points.get([x,z].join(',')).map(s=>s.id);
+  expect(connections(links[0].x,links[0].z)).toContain(258499185);
+  expect(connections(links.at(-1).X,links.at(-1).Z)).toContain(843682443);
+  for(const s of links){
+    expect(s.level).toBe(4);
+    for(let d=0;d<s.d;d+=.17)
+      if(w.contact(s.x+s.dx*d,s.z+s.dz*d,.24))throw Error('Закрыта дорожка за № 18');
+    expect(w.hit(s.x+s.dx*s.d*.5,s.z+s.dz*s.d*.5,Math.atan2(s.dx,s.dz),true)).toBeTruthy();
+  }
+  expect(gate.flags&4).toBe(4);
+  expect(gate.width).toBe(3.8);
+  const ring=w.survey.passages[gate.id].holes[0];
+  let twice=0;
+  for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2)twice+=ring[j]*ring[i+1]-ring[i]*ring[j+1];
+  expect(Math.abs(twice)/2).toBeCloseTo(507,0);
+  expect(w.contact(-514,1393,.5)).toBeFalsy();
+  expect(w.contact(-493,1399,.5)?.kind).toBe('house');
+  for(const s of [gate])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const d=Math.min(i*.1,s.d),v=w.lanePoint(s,dir>0?d:s.d-d,dir);
+      if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.03)
+        throw Error('Препятствие на проезде '+s.id+', '+d+' м');
+    }
+  }
+  const levels=new Map(w.survey.houses.map(h=>[h[0],h[3]]));
+  expect([6089999,6090003,20207158,20207160,13498889,-245].map(id=>levels.get(id))).toEqual([3,1,9,1,5,5]);
+  const rail=road(1004345725).find(s=>s.z>2190&&s.z<2200);
+  for(const dx of [-9,9])expect(w.surface(rail.x,rail.z)-w.surface(rail.x+dx,rail.z)).toBeGreaterThan(1.35);
+  const vehicles=w.placements.filter(p=>p.kind==='car');
+  expect(vehicles.find(o=>o.shape==='bus41').l).toBeCloseTo(7.04,1);
+  expect(vehicles.find(o=>o.shape==='semi').l).toBeCloseTo(16.43,1);
 });
 
 test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {
