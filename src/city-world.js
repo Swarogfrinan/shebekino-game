@@ -542,14 +542,14 @@ function createStreetWorld(survey, detail) {
     const roll=-Math.atan(clamp((t-(y-.24*slope))*Math.cos(pitch)/1.21,-.33,.33));
     return {y,pitch,roll};
   }
-  function carPlane({x,z,a,w,l,shape}){
+  function carPlane({x,z,a,w,l,shape,axles}){
     const c=Math.cos(a),s=Math.sin(a),truck=shape==='flatbed';
     const van=shape==='van'||shape==='minibus'||shape==='boxVan';
     const semi=shape==='semi',sleeper=shape==='sleeper',bus=shape==='bus41';
     const trailer=shape==='trailer',light=shape==='yardTruck';
     const width=(shape==='boxVan'?.94:w*.5)-(semi||sleeper||bus?.18:truck||trailer?.15:light?.103:van?.118:.094);
-    const rear=trailer?-3.41:light?-1.511:semi?-6.71:sleeper?-7.97:bus?-1.963:truck?-2.84:-l*.5+(van?1.13:.77);
-    const front=trailer?3.08:light?1.727:semi?6.86:sleeper?8.07:bus?1.657:truck?2.55:l*.5-(van?.931:.77);
+    const rear=axles?axles[0]:trailer?-3.41:light?-1.511:semi?-6.71:sleeper?-7.97:bus?-1.963:truck?-2.84:-l*.5+(van?1.13:.77);
+    const front=axles?axles[1]:trailer?3.08:light?1.727:semi?6.86:sleeper?8.07:bus?1.657:truck?2.55:l*.5-(van?.931:.77);
     const support=(u,v)=>surface(x+c*u+s*v,z-s*u+c*v);
     const rl=support(-width,rear),rr=support(width,rear);
     const fl=support(-width,front),fr=support(width,front);

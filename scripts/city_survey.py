@@ -1251,6 +1251,9 @@ for e in street_items:
         width = 3.2
     if e['id'] == 1548268756:
         level, width = 3, 3.44
+    if e['id'] == 231218932:
+        # Single gravel track to Nezhury, narrower than a two-lane road.
+        level, width = 3, 3.14
     if e['id'] == 160393867:
         width = 4.65
     if e['id'] == 1549030969:
@@ -2049,6 +2052,60 @@ meadow_block(-646, 1287.290, 7.993, 3.812, 6.293, -.097, kind='shed')
 meadow_block(-647, 1287.910, -0.770, 4.58, 4.72, -.041, kind='shed')
 meadow_block(-648, 1294.840, 0.270, 7.94, 4.43, -.325, kind='shed')
 meadow_block(-649, 1300.960, 1.740, 3.62, 5.62, -.211, kind='shed')
+# At the gravel link. Types and elevations behind the first yards are estimates.
+meadow_block(-650, 1299.589, 67.570, 9.842, 13.191, -.145, number='103')
+meadow_block(-651, 1292.808, 67.162, 3.588, 13.092, -.145, kind='shed')
+meadow_block(-652, 1306.185, 68.059, 3.146, 12.266, -.145, kind='shed')
+meadow_block(-653, 1288.936, 72.045, 2.008, 4.997, -.145, kind='shed')
+meadow_block(-654, 1294.029, 79.982, 5.344, 11.632, -.145, kind='shed')
+meadow_block(-655, 1285.581, 55.377, 2.663, 3.336, -.139, kind='shed')
+meadow_block(-656, 1302.422, 19.139, 6.604, 8.448, -.253)
+meadow_block(-657, 1311.376, 23.483, 7.931, 11.279, -.253)
+meadow_block(-658, 1318.175, 17.920, 2.173, 6.247, -.253, kind='shed')
+meadow_block(-659, 1311.370, 3.730, 7.09, 6.34, -.087, kind='shed')
+meadow_block(-660, 1326.294, 24.133, 9.751, 13.12, -.143)
+meadow_block(-661, 1332.897, 19.079, 1.627, 7.88, -.143, kind='shed')
+meadow_block(-662, 1339.200, 25.660, 10.1, 12.18, -.066)
+meadow_block(-663, 1340.190, 12.070, 9.36, 6.49, -.229, kind='shed')
+meadow_block(-664, 1315.180, 90.210, 10.75, 6.41, -.073, kind='shed')
+meadow_block(-665, 1320.646, 64.442, 9.882, 12.297, -.13)
+meadow_block(-666, 1313.759, 63.025, 3.991, 10.352, -.13, kind='shed')
+meadow_block(-667, 1327.340, 64.323, 3.114, 10.313, -.13, kind='shed')
+meadow_block(-668, 1330.350, 64.283, 2.216, 7.11, -.13, kind='shed')
+meadow_block(-669, 1319.083, 25.588, 3.65, 7.891, -.11, kind='shed')
+meadow_block(-670, 1347.160, 70.830, 10.071, 16.144, -.118)
+meadow_block(-671, 1354.638, 69.733, 3.55, 9.789, -.113, kind='shed')
+meadow_block(-672, 1346.480, 92.260, 7.42, 5.14, -.195, kind='shed')
+meadow_block(-673, 1354.440, 114.000, 4.03, 13.16, -.151, kind='shed')
+meadow_block(-674, 1338.090, 145.050, 13.2, 10.38, -.229)
+meadow_block(-675, 1311.940, 140.870, 12.57, 10.06, -.177)
+meadow_block(-676, 1314.820, 124.350, 9.27, 8.1, -.239, kind='shed')
+meadow_block(-677, 1304.870, 120.030, 6.59, 8.31, -.125, kind='shed')
+meadow_block(-678, 1326.960, 179.560, 8.35, 15.05, -.261)
+meadow_block(-679, 1312.340, 176.620, 14.59, 14.76, -.21)
+meadow_block(-680, 1293.860, 135.480, 9.44, 14.97, -.231)
+meadow_block(-681, 1343.160, 179.420, 8.57, 9.55, -.317)
+# At the two consecutive brick houses, one with an unfinished upper arcade.
+meadow_block(-682, 1359.215, 67.011, 4.192, 10.07, -.095, kind='shed')
+meadow_block(-683, 1369.458, 80.719, 13.027, 23.628, -.122, number='109')
+meadow_block(-684, 1358.079, 90.880, 6.413, 11.316, -.142, kind='shed')
+meadow_block(-685, 1382.520, 85.291, 5.51, 15.915, -.148, kind='shed')
+meadow_block(-686, 1384.617, 69.472, 10.796, 13.984, -.117)
+meadow_block(-687, 1392.115, 74.884, 4.77, 17.465, -.124, kind='shed')
+meadow_block(-688, 1402.233, 73.837, 14.279, 18.126, -.094)
+meadow_block(-689, 1405.215, 91.083, 13.352, 12.535, -.198, kind='shed')
+meadow_block(-690, 1409.230, 105.890, 7.79, 9.21, -.098, kind='shed')
+meadow_block(-691, 1355.460, 28.250, 9.26, 9.66, -.195)
+meadow_block(-692, 1360.690, 9.300, 14.73, 6.07, -.076, kind='shed')
+meadow_block(-693, 1371.200, 30.270, 8.225, 8.664, -.324)
+meadow_block(-694, 1378.030, 12.290, 5.19, 4.77, -.082, kind='shed')
+meadow_block(-695, 1383.364, 32.830, 6.372, 8.456, -.211)
+meadow_block(-696, 1388.891, 33.420, 4.415, 9.714, -.213, kind='shed')
+meadow_block(-697, 1397.936, 34.374, 8.773, 10.498, -.128, number='202')
+meadow_block(-698, 1403.900, 34.188, 2.747, 9.91, -.128, kind='shed')
+meadow_block(-699, 1409.528, 34.602, 4.249, 7.642, -.111, kind='shed')
+meadow_block(-700, 1389.168, 22.706, 11.687, 9.42, -.224, kind='shed')
+meadow_block(-701, 1402.409, 23.867, 8.309, 8.31, -.217, kind='shed')
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

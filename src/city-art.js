@@ -353,6 +353,7 @@ function createStreetPalette(T){
     ['172','#ece9d8','#1f478a'],['140','#272d28','#e7e5d7'],['2а','#eae7dc','#283129'],['МОЧАЛИНА  144','#2c5391','#ffffff'],
     ['С У П Е Р М А Р К Е Т','#838889','#f9f8f2'],
     ['РАКИ','#e2dfd3','#912c2c'],['ПРОДАМ','#ae302e','white'],['Титовка','#efede3','#263032'],
+    ['109','#27599b','#ecebdc'],['202','#ebe8db','#333734'],
     ['65','#345799','#eeeae0'],['134','#e5e3d8','#28262a'],['138','#dedbd1','#302722'],
     ['59','#ede9de','#293148'],['61','#ddd8c9','#27262a'],['63','#e8e2d1','#322723'],
     ['49','#314663','#f4e3a9'],['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
@@ -815,6 +816,7 @@ function createStreetMesh(T,palette,trees){
 function drawStreetBuilding(T,batch,world,h,model,quality){
   const {p,id,x,z,seed,type}=h, {frame,tri,quad}=batch;
   if(model.archWing)return drawTitovkaArches(batch,world,h,model,quality);
+  if(model.brickShell)return drawBrickShell(batch,world,model,quality);
   if(model.tikhvin)return drawTikhvinBuilding(batch,world,model,quality);
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);
@@ -1561,6 +1563,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
   if(o.vineSedan)return drawVineSedan(B,f,o,quality);
+  if(o.branchTruck)return drawBranchTruck(B,f,o,quality);
   if(o.orchardVan)return drawVineVan(B,f,o,quality);
   if(o.plumbingVan)return drawPlumbingVan(B,f,o,quality);
   if(o.coldStore)return drawIcebergTruck(B,f,o,quality);

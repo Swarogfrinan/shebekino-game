@@ -107,6 +107,8 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const o of areas)if(o.kind==='square'||o.kind==='pavers'){
       drawArea(o);
+      if(o.finish?.wall109){paint109Apron(ctx,o,quality);continue}
+      if(o.finish?.row&&quality){paintLinkApron(ctx,o,quality);continue}
       if(quality===2){
         ctx.save();ctx.clip();
         for(let i=-1;i<=(size+1)*2;i++)line(x-1,z+.5*i,x+size+1,z+.5*i,.03,'#63534a55');
@@ -201,7 +203,7 @@ function createStreetGround(T,world,renderer,phone) {
     }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.
-    for(const s of roads)if(s.level===3&&(s.id===806174172||s.id===1004345741)){
+    for(const s of roads)if(s.level===3&&(s.id===806174172||s.id===1004345741||s.id===231218932)){
       patch(s,.23,'#8e806e');patch(s,-.18,'#8d8276');
       edgeLines(s,.848,.69,'#aea191');
       edgeLines(s,.848,.37,'#a39686');

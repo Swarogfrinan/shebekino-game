@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -1795,4 +1795,89 @@ test('Мочалина, 97 и 184. Калитки, проезд мимо сед�
     [1224.112,35.077,1223.028,20.44,0.28]
   ];
   checkGardenDrives(w,point,drives);
+});
+
+test('Мочалина, 103. Сквозная колея на Нежуры и дворы по обеим сторонам', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  const p=point(1299.821,45.911),way=w.nearest(...p).s;
+  expect(w.numberAt(...p,a,way)).toBe('103');
+  const track=w.segments.filter(s=>s.id===231218932);
+  expect(track.length).toBeGreaterThan(0);
+  expect(track.every(s=>s.level===3&&s.width===3.14)).toBe(true);
+  for(const id of [1004345731,231218928]){
+    const touching=w.segments.filter(s=>s.id===id).some(s=>track.some(t=>
+      [[s.x,s.z],[s.X,s.Z]].some(([x,z])=>(x===t.x&&z===t.z)||(x===t.X&&z===t.Z))));
+    expect(touching).toBe(true);
+  }
+  expect(detail.buildings.get(-650)).toMatchObject({front:3,tit:'redCourses'});
+  expect(detail.buildings.get(-665)).toMatchObject({front:3,tit:'emeraldCrown'});
+  expect(detail.buildings.get(-669)).toMatchObject({front:1,tit:'blueLintel'});
+  const cars=w.placements.filter(o=>o.linkRow);
+  expect(cars).toHaveLength(2);
+  for(const o of cars){
+    expect(w.carPlane(o).warp).toBeLessThan(.011);
+    expect(w.hit(o.x,o.z,0,false)).toBeTruthy();
+  }
+  for(const [x,z] of [[1309.704,55.623],[1290.468,54.245],[1321.61,54.324],
+    [1332.957,39.336],[1310.616,36.39],[1331.883,56.894]]){
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  }
+  expect(w.hit(...point(1329,58.432),0,false)).toBeFalsy();
+  checkGardenDrives(w,point,[
+    [1336.66,49.06,1321.78,155.18,0.431],
+    [1295.854,45.34,1294.216,58.646,0.214],
+    [1290.854,45.106,1290.247,52.142,0.3],
+    [1309.424,45.982,1309.056,53.42,0.451],
+    [1315.351,46.725,1314.611,55.879,0.287],
+    [1329.652,48.555,1329.214,57.44,0.264],
+    [1316.914,47.73,1318.037,31.152,0.167],
+    [1334.94,49.211,1336.42,37.83,0.267],
+    [1293.491,43.014,1295.413,29.241,0.129]
+  ]);
+});
+
+test('Мочалина, 109 и 202. Арки, грузовик и подъезды с двух сторон', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  for(const [x,z,facing,n] of [[1371,54,a,'109'],[1397.91,56.021,a+Math.PI,'202']]){
+    const p=point(x,z);
+    expect(w.numberAt(...p,facing,w.nearest(...p).s)).toBe(n);
+  }
+  expect(detail.buildings.get(-683)).toMatchObject({front:3,tit:'glazedTriangle'});
+  expect(detail.buildings.get(-688)).toMatchObject({front:3,brickShell:true,floors:2});
+  expect(detail.buildings.get(-697)).toMatchObject({front:1,tit:'home202'});
+  const cars=w.placements.filter(o=>o.arcadeRow);
+  expect(cars).toHaveLength(2);
+  expect(cars.find(o=>o.branchTruck)).toMatchObject({axles:[-1.88,1.925],shape:'flatbed'});
+  for(const o of cars){
+    expect(w.carPlane(o).warp).toBeLessThan(.011);
+    expect(w.hit(o.x,o.z,0,false)).toBeTruthy();
+  }
+  for(const [x,z] of [[1358.568,56.503],[1368.54,57.508],[1375.012,59.357],
+    [1399.54,60.31],[1397.541,42.421],[1413.223,62.308],[1401.661,40.873]]){
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  }
+  for(const [x,z] of [[1369.817,56.389],[1381.387,59.023],[1396.405,61.116]])
+    expect(w.hit(...point(x,z),0,false)).toBeFalsy();
+  expect(w.hit(...point(1408.032,49.057),0,false)?.kind).toBe('rail');
+  // The diagonal at the end runs between a gate and the parked truck.
+  checkGardenDrives(w,point,[
+    [1377.66,51.999,1377.33,57.91,0.261],
+    [1358.625,51.49,1358.387,54.926,0.352],
+    [1382.221,54.513,1381.491,60.386,0.24],
+    [1394.91,55.991,1394.01,60.042,0.279],
+    [1399.019,56.766,1398.023,62.648,0.209],
+    [1413.966,57.708,1413.536,60.691,0.3],
+    [1352.974,51.112,1356.381,40.198,0.245],
+    [1372.38,53.617,1375.858,39.992,0.223],
+    [1401.864,56.897,1403.546,42.218,0.311],
+    [1418.056,58.541,1418.223,43.583,0.295],
+    [1384.716,55.25,1385.693,47.062,0.236],
+    [1401.374,56.891,1407.979,40.654,0.159]
+  ]);
 });

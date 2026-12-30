@@ -285,6 +285,18 @@ function paintMeadowPlates({g,rect,circle,paint,reserve,text}){
     rect(0,0,68,52,'#dad8cd');
     text('97',34,27,42,'#202231',50);
   },...reserve(56,40));
+  paint('plaque103',112,64,()=>{
+    const white='#e9e9e7',blue='#253b7c';
+    circle(56,34,29,white);circle(56,34,27,blue);
+    rect(2,2,108,31,white);rect(4,4,104,27,blue);
+    rect(31,24,50,12,blue);
+    text('МОЧАЛИНА',56,18,16,white,97);
+    text('103',56,42,22,white,45);
+    for(let i=0;i<5;i++){
+      const a=.307*(i-2);
+      circle(56+24*Math.sin(a),34+24*Math.cos(a),1.18,white);
+    }
+  },...reserve(112,64));
   paint('plaque184',112,64,()=>{
     g.scale(112/144,64/84);
     const rim='#e6e3d6',face='#302533';
