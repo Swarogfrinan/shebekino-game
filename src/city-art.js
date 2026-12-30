@@ -350,7 +350,7 @@ function createStreetPalette(T){
     ['медицинский центр',null,'#343842'],['ЗДОРОВЬЕ',null,'#303a3e'],
     ['ГИНЕКОЛОГ','#f1eee0','#a32f3f'],['УРОЛОГ  •  УЗИ','#f1eee0','#a32f3f'],
     ['ПРОДАЮ','#ae3933','#fff7dc'],['64','#145593','#fbf7da'],
-    ['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
+    ['49','#314663','#f4e3a9'],['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
   ];
@@ -611,7 +611,7 @@ function createStreetPalette(T){
     }
     text('МОЧАЛИНА',56,17,14,'white',93);text('7',56,37,23,'white',31);
   },...reserve(112,64));
-  for(const n of [1,2,3,4,5,6,7,11,12,13,14,15,16,22])paint('borNo'+n,48,40,()=>{
+  for(const n of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,22])paint('borNo'+n,48,40,()=>{
     rect(0,0,48,40,'#e1dfd3');
     text(String(n),24,21,26,'#262723',40);
   },...reserve(48,40));
@@ -626,6 +626,8 @@ function createStreetPalette(T){
   },...reserve(64,64));
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
+  paintPrichal({g,rect,circle,paint,reserve,text,vertical});
+  paintLionGate({g,rect,circle,paint,reserve});
   paint('tihShelf',240,64,()=>{
     rect(0,0,240,64,'#eee8d7');rect(3,3,234,58,'#fcf9e9');
     text('М А Г А З И Н',104,14,18,'#20654d',153);
@@ -901,7 +903,10 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
     for(const w of walls)tri([w.u,top+.085,w.v],[w.U,top+.085,w.V],apex,roofColor,.88+(w.u%3)*.033);
   }else if(flat||!quality&&area<90&&!model.carportRow&&!model.tikhvinRow&&!model.westRow){
     for(const [a,b,c] of faces){
-      tri(...[a,b,c].map(i=>[ring[i].x,top+.075,ring[i].y]),model.roof||(flat?'#86837b':roofColor),.96);
+      // A lower eaves line at the projecting veranda follows the
+      // corrugated pitch instead of leaving a horizontal slab above it.
+      tri(...[a,b,c].map(i=>[ring[i].x,top+.075+(model.eaves?.[i]||0),ring[i].y]),
+        model.roof||(flat?'#86837b':roofColor),.96);
       if(h.passage)tri(...[a,b,c].map(i=>[ring[i].x,base+clearance,ring[i].y]),'#645e52',.67);
     }
   }else{
@@ -948,6 +953,10 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
     const F=frame(cx,base,cz,angle),P=F.p, {plane,box,s}=F;
     const L=w.d,R=L/2,publicSide=i===model.front||i===model.bank||i===model.wrap;
     const bottom=h.passage?clearance:Math.min(-.46,world.ground(w.u,w.v)-base-.25,world.ground(w.U,w.V)-base-.25);
+    if(model.prichal){
+      drawPrichalFace(batch,F,i,L,height,bottom,quality);
+      continue;
+    }
     if(model.tit){
       drawTitovkaFace(batch,F,i,L,height,bottom,quality,model);
       continue;
@@ -1521,6 +1530,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
+  if(o.villageVan)return drawNezhuryVan(B,f,o,quality);
   if(o.compact4x4)return drawOrchardCar(B,f,o,quality);
   if(o.grillVan)return drawGrillPanelVan(B,f,o,quality);
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
@@ -1598,7 +1608,7 @@ function drawStreetProp(B,world,o,quality){
         for(const z of [l,r])B.rod(p(x,h+.056,z),p(x,h-.046,z+(l===z?.126:-.126)),.035,trim);
       }
     }
-    if(shape==='classicRack'){
+    if(shape==='classicRack'||o.orchardRack){
       for(const d of [-1,1]){
         for(const z of [-.65,.55])f.box(.547*d,h-.08,z,.059,.151,.069,trim);
         f.box(d*.563,h+.053,-.069,.043,.039,1.52,trim);
@@ -1653,6 +1663,7 @@ function drawStreetProp(B,world,o,quality){
     const side=B.frame(x,y,z,a+s*Math.PI/2);
     side.box(-s*front*.82,H+.034,W+.022,.197,.115,.213,color);
     if(quality){
+      if(o.orchardRack||o.repaired)drawNezhuryDoors(B,f,side,o,s,{W,L,front,rear,H,hood,roofRear});
       side.box(-s*front*.82,H+.032,W+.097,.17,.077,.081,'#657883');
       side.plane(0,.551,W+.012,l-.31,.027,classic?'#bdbdbc':'#202223');
       side.plane(0,.316,W-.019,l*.46,.055,'#282b2a');

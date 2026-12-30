@@ -188,7 +188,7 @@ function createStreetGround(T,world,renderer,phone) {
       if(o.finish?.meadow)paintMeadowSurface(ctx,o.finish,quality);
     }
     // The narrow concrete footway crosses the gravel drives in Titovka.
-    for(const s of roads)if(s.id===-160){
+    for(const s of roads)if(s.id===-160||s.id===-161){
       patch(s,.044,'#91887a');patch(s,-.056,'#bbb2a1');
     }
     // Wheel marks continue out across the earth apron, but do not

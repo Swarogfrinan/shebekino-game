@@ -842,6 +842,11 @@ rail_reach(-160, 4, 1.18, [meadow_plot(432.38, -24.21), orchard_lane,
                             meadow_plot(561.49, -9.61),
                             meadow_plot(566.87, -8.67), meadow_plot(578.39, -6.86),
                             meadow_plot(585.36, -5.40), meadow_plot(598.59, -3.72)])
+rail_reach(-161, 4, 1.18, [meadow_plot(598.59, -3.72), meadow_plot(604.74, -2.69),
+                            meadow_plot(612.93, -1.11), meadow_plot(618.11, -.22),
+                            meadow_plot(627.49, 1.09), meadow_plot(634.58, 2.2),
+                            meadow_plot(639.24, 3.04), meadow_plot(644.81, 3.84)])
+marks.append(['crossing', *meadow_plot(673.43, 3.23), ''])
 
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
@@ -928,6 +933,13 @@ for e in street_items:
     guide = [street_point(node, p) for node, p in zip(e['nodes'], points(e), strict=True)]
     for index, _, joint in sorted(rail_stubs.get(e['id'], []), reverse=True):
         guide.insert(index+1, joint)
+    # The unsealed approach bends round the front steps of the shop.
+    # Preserve the shared endpoints of both lanes on Mochalina.
+    if e['id'] == 589793983:
+        guide[1:1] = [meadow_plot(u, v) for u, v in [
+            (668.16, -2.729), (668.478, -6.488), (669.413, -12.979),
+            (670.231, -18.755), (672.933, -28.397), (673.784, -34.96),
+        ]]
     # Keep every shared vertex, including the two paths into the woods.
     # Round off only the isolated corners. The inside of the main bend
     # sits clear of the separate paved walk beside it all the way around.
@@ -1215,6 +1227,8 @@ for e in street_items:
         width = 3.82
     if e['id'] == 325356394:
         width = 5.61
+    if e['id'] in (589793983, 589793980, 446901343):
+        level, width = 3, 3.94
     if e['id'] in (1004345740, 1004345739):
         level, width = 3, 3.8
     # The minor arms at the bend beside the parish remain connected
@@ -1487,6 +1501,9 @@ for e in [historical[60236649], school_wing, dorm, spa, *buildings]:
             shape = Polygon([b + .265 * (a - b), b, c, c + .265 * (d - c)])
         n = tags.get('addr:housenumber', '')
         street = tags.get('addr:street', '')
+        if e['id'] == 1442790175:
+            # The blue plate under the eaves reads «ул. Мочалина 120».
+            street, n = 'улица Мочалина', '120'
         if e['id'] == 201776756 and not street:
             street = 'Парковая улица'
         if e['id'] == 201483091:
@@ -1788,7 +1805,22 @@ meadow_block(-477, 572.01, -30.86, 6.65, 5.26, -.289)
 meadow_block(-478, 580.02, -32.22, 7.96, 10.60, -.220)
 meadow_block(-479, 574.17, 7.02, 10.55, 9.14, -.256)
 meadow_block(-480, 581.39, 8.53, 4.12, 8.82, -.256)
-meadow_block(-481, 595.54, 10.37, 15.19, 9.70, -.192)
+meadow_block(-481, 595.49, 10.37, 10.39, 9.70, -.192, number='49')
+# At number 49 the pitched side porch, wicket and garage entrance are
+# separate structures. There is no living space across the side drive.
+meadow_block(-482, 589.59, -30.58, 8.67, 10.68, -.165)
+meadow_block(-483, 604.07, -28.15, 9.83, 10.67, -.153)
+meadow_block(-484, 613.86, -24.91, 4.12, 6.65, -.164, kind='shed')
+meadow_block(-485, 622.38, -25.97, 8.97, 10.72, -.182)
+meadow_block(-486, 630.33, -24.98, 6.48, 8.13, -.182, kind='shed')
+meadow_block(-487, 613.41, 13.79, 10.36, 11.19, -.224)
+meadow_block(-488, 632.65, 16.23, 9.55, 10.50, -.227)
+meadow_block(-489, 643.09, 16.91, 4.62, 8.49, -.192, kind='shed')
+meadow_block(-490, 616.41, 29.23, 6.34, 6.87, -.16, kind='shed')
+meadow_block(-491, 650.128, -14.879, 9.31, 9.86, -.165)
+meadow_block(-492, 657.51, 20.72, 13.42, 11.344, -.147)
+meadow_block(-493, 668.35, 22.56, 6.05, 8.19, -.147)
+meadow_block(-494, 658.691, -14.644, 6.33, 6.84, -.157, kind='shed')
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

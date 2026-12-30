@@ -209,7 +209,7 @@ function detailTitovkaWest({site,grades,model}){
   sheet(579.951,-25.339,584.51,-24.681,light);
   garden(584.868,-21.738,592.881,-20.591,'#635d43');
   car(577.362,-21.615,Math.PI+.184,'#394159','hatch',{l:4.036,h:1.426});
-  car(581.924,-20.294,Math.PI-.751,'#dddcd5','hatch',{l:4.05,h:1.39});
+  car(581.924,-20.294,Math.PI-.751,'#dddcd5','hatch',{l:4.05,h:1.39,repaired:'#788187'});
   apron(566.87,-26.41,565.11,-17.301,3.574);
   poly('gravel',[570.65,-17.105],[573.748,-24.212],[580.189,-25.496],[583.294,-23.041],
     [586.886,-18.127],[591.383,-13.701],[581.593,-15.072]);
@@ -229,11 +229,12 @@ function detailTitovkaWest({site,grades,model}){
     [558.103,-7.113,1.099],[574.702,-3.257,1.398],[583.146,-23.379,2.029],[585.86,-21.347,2.63]])bush(...p);
 
   // The posts on the orchard side carry bare wire, the other run has lamps.
-  const wire=[[451.296,-36.128],[469.622,-32.427],[489.546,-30.592],[525.996,-25.695],[560.112,-20.264],[594.791,-14.351]];
-  for(const [i,[u,v]] of wire.entries())put('titWestLine',u,v,-.159,{step:.195,fenceWidth:.222,
-    next:wire[i+1]&&point(...wire[i+1])});
+  const wire=[[451.296,-36.128],[469.622,-32.427],[489.546,-30.592],[525.996,-25.695],[560.112,-20.264],[595.757,-15.149]];
   const lamps=[[450.75,-22.521,15],[483.518,-22.746,14],[517.17,-17.847,13],
     [548.083,-10.071,12],[582.22,-4.263,11]];
+  detailNezhury({lot,cottage,apron,path,tree,bush,garden,sheet,gate,panel,lamps,wire});
+  for(const [i,[u,v]] of wire.entries())put('titWestLine',u,v,-.159,{step:.195,fenceWidth:.222,
+    next:wire[i+1]&&point(...wire[i+1])});
   for(const [i,[u,v,num]] of lamps.entries())put('borPole',u,v,Math.PI-.144,
     {index:100+i,num,next:lamps[i+1]&&point(...lamps[i+1])});
 }
@@ -244,8 +245,8 @@ function detailTitovkaWest({site,grades,model}){
 function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,plank}){
   const {p,box,plane,post}=F,front=i===m.front,r=L/2,k=m.tit,ends=i%2===1;
   const white='#e6e2d7',oyster='#d7cfbb',wood='#815139',charcoal='#34372f',zinc='#b2b5b1';
-  const garage=k==='azure'||k==='barn',gable=m.shape==='gabled';
-  const timber=k==='diamond'||k==='barn'||k==='clad'||k==='plum',smooth=k==='plaster'||k==='dish';
+  const garage=k==='azure'||k==='barn'||k==='cobalt'||k==='brownPair'||k==='redGable',gable=m.shape==='gabled';
+  const timber=k==='diamond'||k==='barn'||k==='clad'||k==='plum'||front&&k==='skyHouse',smooth=k==='plaster'||k==='dish';
   const wall=front?m.color:m.returns||m.color,plinth=garage?.167:smooth?.661:.458;
   plane(0,bottom,0,L,H+.08-bottom,wall);
   const tiles=Math.ceil(L/3.388);
@@ -257,7 +258,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
   box(0,H-.111,.074,L+.188,.186,.196,fascia);
   if(q)box(0,H-.136,.101,L+.069,.041,.201,garage?fascia:wood);
   if(gable&&(k==='workshop'?!ends:ends)){
-    const y=H+m.pitch+.073,fill=k==='workshop'?'#503833':k==='newBrow'?'#c6c5b4':k==='diamond'?'#477c6b':k==='leaf'?'#685e49':k==='loft'?m.color:'#856049';
+    const y=H+m.pitch+.073,fill=k==='blueLintels'?'#dcded9':k==='redGable'?'#ac4e2e':k==='workshop'?'#503833':k==='newBrow'?'#c6c5b4':k==='diamond'?'#477c6b':k==='leaf'?'#685e49':k==='loft'?m.color:'#856049';
     B.tri(p(-r,H+.033,.018),p(r,H+.033,.018),p(0,y,.018),fill,F.s);
     for(const d of [-1,1]){
       rod(0,y,.09,d*(r+.146),H-.033,.09,.079,k==='diamond'?white:fascia);
@@ -267,7 +268,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
       const w=(r-.083)*(1-(j-.056)/m.pitch);
       if(w>0)box(0,H+j,.021,2*w,.024,.021,fill);
     }
-    if(front&&!garage&&k!=='newBrow'){
+    if(front&&!garage&&k!=='newBrow'&&k!=='blueLintels'){
       if(k==='diamond'){
         const y0=H+.892;
         for(const e of [-1,1])for(const d of [-1,1])rod(0,y0+d*.526,.062,e*.579,y0,.062,.047,white);
@@ -306,6 +307,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
     }
     return;
   }
+  if(drawNezhuryFace(B,F,L,H,q,m,{window,chimney,rod,door,arc,plank}))return;
   drawOrchardRoof(B,F,L,H,m,q,rod);
   if(k==='workshop')return;
   if(k==='mansard'){
@@ -338,11 +340,17 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
   if(k==='clad'||k==='plum'){
     const count=k==='clad'?2:4;
     for(let i=0;i<count;i++){
-      const x=k==='plum'?(i-1.5)*2.327+.755:(i-.5)*3.664;
+      const x=k==='plum'?[-3.566,-.733,1.193,3.126][i]:(i-.5)*3.664;
       window(x,.935,k==='plum'?1.333:1.416,k==='plum'?1.556:1.464,white,false,3+i%3);
     }
     for(const d of [-1,1])box(d*(r-.112),.53,.057,.176,H-.649,.086,white);
     if(k==='plum'){
+      F.disk(-r+.413,2.597,.363,.321,white,.914,12);
+      rod(-r+.36,2.404,.247,-r+.403,2.529,.646,.028,'#696553');
+      rod(-r+.25,.182,.148,-r+.25,H,.148,.073,'#793739');
+      rod(-r+.25,.182,.148,-r+.25,.138,.461,.073,'#793739');
+      chimney(3.128,-5.51,2.312,'#593e3b');
+      chimney(-2.093,-7.545,2.133,'#6f3a38');
       box(-1.811,.529,.022,.589,H-.638,.038,'#82787b');
       for(const d of [-1,1])box(-1.811+d*.289,.534,.043,.036,H-.648,.038,white);
     }
@@ -433,7 +441,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
 function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
   const {p,box,plane,post}=F,{paint,step:L}=o,k=o.kind.slice(7),r=L*.5;
   const iron='#373c37',chalk='#e6e2d7';
-  if(drawOrchardSite(B,F,o,q,rod,relief,k))return;
+  if(k==='Solid'||drawOrchardSite(B,F,o,q,rod,relief,k)||drawNezhuryProp(B,F,o,q,rod,relief,k))return;
   if(k==='Line'){
     B.rod(p(0,-.17),p(.041,1.115),.131,chalk,7,.119);
     B.rod(p(.041,1.115),p(.198,7.138),.119,'#8e8879',7,.083);
