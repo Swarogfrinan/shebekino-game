@@ -1,0 +1,1798 @@
+const { test, expect } = require('@playwright/test');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const vm = require('node:vm');
+
+function loadWorld() { return loadModel().world; }
+
+function loadModel() {
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+    readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
+  return vm.compileFunction(sources.join('\n') +
+    '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
+}
+
+test('Городская сеть сохраняет общие узлы и проезд вдоль Ленина', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Проверка данных не зависит от браузера');
+  const world = loadWorld();
+  const names = new Set();
+  for (const list of world.points.values()) {
+    if (list.some(s => s.name === 'улица Ленина')) {
+      for (const s of list) if (s.name) names.add(s.name);
+    }
+  }
+  expect([...names]).toEqual(expect.arrayContaining([
+    'Московская улица', 'улица Свободы', 'улица Богдана Хмельницкого', 'улица Карла Маркса'
+  ]));
+  expect(world.byName.size).toBeGreaterThan(165);
+  expect(world.survey.houses.length).toBeGreaterThan(16000);
+  const clipped = [];
+  for (const s of world.byName.get('улица Ленина')) {
+    if (Math.hypot(s.x, s.z) > 320) continue;
+    const a = Math.atan2(s.dx, s.dz);
+    for (let i = 0; i < s.d; i++) {
+      const x = s.x + s.dx*i, z = s.z + s.dz*i;
+      if (world.hit(x,z,a,true) || world.hit(x,z,a+Math.PI,true)) {
+        clipped.push([s.id, x, z]);
+        break;
+      }
+    }
+  }
+  expect(clipped).toEqual([]);
+});
+
+test('До всех названных улиц есть дорога из центра, в том числе через загородный поворот', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общий граф обоих браузеров');
+  const world = loadWorld();
+  const origin = world.nearest(0,0,world.byName.get('улица Ленина')).s;
+  const seen = new Set([origin]), connected = new Set();
+  for (const s of seen) {
+    connected.add(s.name);
+    for (const tag of [[s.x,s.z], [s.X,s.Z]]) {
+      for (const road of world.points.get(tag.join(','))) seen.add(road);
+    }
+  }
+  expect([...world.byName.keys()].filter(name => !connected.has(name))).toEqual([]);
+  expect(world.addresses.filter(h => !h.front || !world.inPolygon(h.label.x,h.label.z,h.p)).map(h => h.id)).toEqual([]);
+  // One camera location, two frontages. The pool across the wide garden
+  // is farther away than the residential tower on the opposite side.
+  const x=-918.38,z=1754.86,s=world.nearest(x,z).s;
+  expect(world.numberAt(x,z,-1.6685,s)).toBe('69');
+  expect(world.numberAt(x,z,Math.PI-1.6685,s)).toBe('74');
+  expect(world.addresses.filter(h => h.id===60236648).map(h => world.survey.names[h.key])).toEqual(['Московская улица']);
+});
+
+test('Каждый автомобильный участок можно проехать на «Урале» в обе стороны', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
+  const world = loadWorld(), failures = [];
+  let distance = 0, portals = 0;
+  // This drives each segment in isolation, not a routing or a steering test.
+  // Compute a valid point each metre and move the actual hull between them.
+  for (const s of world.segments) {
+    if (s.level > 3) continue;
+    if (s.flags & 4) portals++;
+    distance += s.d;
+    for (const dir of [-1,1]) {
+      const current = world.lanePoint(s, dir>0 ? 0 : s.d, dir);
+      if (!current) {failures.push([s.id, dir, 'start']); continue}
+      current.ride = true;
+      for (let k=1; k<=Math.ceil(s.d); k++) {
+        const t = dir>0 ? Math.min(k,s.d) : Math.max(0,s.d-k);
+        const next = world.lanePoint(s,t,dir);
+        if (!next || !world.advance(current,next.x-current.x,next.z-current.z) ||
+            Math.hypot(current.x-next.x,current.z-next.z)>.08) {
+          failures.push([s.id,dir,Math.round(t)]);
+          break;
+        }
+      }
+    }
+  }
+  expect(portals).toBeGreaterThanOrEqual(2);
+  expect(distance).toBeGreaterThan(283000);
+  expect(failures).toEqual([]);
+});
+
+test('Коляска проходит повороты между смежными отрезками, включая дворы', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
+  const w = loadWorld(), blocked = [];
+  let checked = 0;
+  // Approach a shared node from 1.6 m away, then advance while turning.
+  // Very acute folds require a wider arc and are outside this geometry test.
+  for (const [node, links] of w.points) {
+    if (links.length < 2) continue;
+    const [x,z] = node.split(',').map(Number);
+    const outward = s => s.x===x && s.z===z ? 1 : -1;
+    for (const a of links) for (const b of links) {
+      if (a===b) continue;
+      const from = -outward(a), to = outward(b);
+      if ((a.flags&2 && from<0) || (b.flags&2 && to<0)) continue;
+      const u = w.lanePoint(a,from>0 ? Math.max(0,a.d-1.6) : Math.min(a.d,1.6),from);
+      const v = w.lanePoint(b,to>0 ? Math.min(b.d,1.6) : Math.max(0,b.d-1.6),to);
+      if (!u || !v) {blocked.push([node,a.id,b.id,'approach']); continue}
+      const yaw = Math.atan2(Math.sin(v.a-u.a),Math.cos(v.a-u.a));
+      if (Math.abs(yaw)>2.38) continue;
+      checked++;
+      const p = {...u,ride:true};
+      if (!w.advance(p,v.x-u.x,v.z-u.z,yaw) || Math.hypot(p.x-v.x,p.z-v.z)>.1 ||
+          Math.abs(p.a-u.a-yaw)>.08) blocked.push([node,a.id,b.id]);
+    }
+  }
+  expect(checked).toBeGreaterThan(16000);
+  expect(blocked).toEqual([]);
+});
+
+test('Парковки, аллея и лестница согласованы с дорогами и рельефом', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Все кварталы используют одну модель');
+  const w = loadWorld(), props = w.placements, conflicts = [];
+  for (const p of props) {
+    if (p.kind==='car') continue;
+    const road = w.nearest(p.x,p.z,undefined,s => s.level<=3 && s.deck==null);
+    const touch=w.contact(p.x,p.z,.1);
+    if ((touch && !(p.fenceWidth && touch.kind==='rail')) || (road && road.dist < road.s.width/2+.1)) conflicts.push([p.kind,p.x,p.z]);
+  }
+  expect(conflicts).toEqual([]);
+  const cars=props.filter(p => p.kind==='car');
+  expect(cars.length).toBeGreaterThanOrEqual(194);
+  for(const car of cars){
+    const {dx,dz,y,warp}=w.carPlane(car);
+    expect(Number.isFinite(y+dx+dz)).toBe(true);
+    expect(warp).toBeLessThan(.05);
+  }
+  expect(w.survey.houses.filter(([id])=>id<=-201&&id>=-213)).toHaveLength(13);
+  expect(w.segments.some(s=>s.id===201776828 && s.level<=3)).toBe(true);
+  const northStop=props.find(p=>p.kind==='newsStop');
+  const zebras=w.survey.marks.filter(([kind,x,z])=>kind==='crossing' &&
+    Math.hypot(northStop.x-x,northStop.z-z)<100);
+  expect(zebras).toHaveLength(2);
+  expect(Math.hypot(zebras[0][1]-zebras[1][1],zebras[0][2]-zebras[1][2])).toBeCloseTo(81.55,0);
+  const [,cx,cz]=zebras.sort((a,b)=>a[2]-b[2])[1];
+  // The crossing lands on the kerb between two separate, staggered junctions.
+  for(const id of [457326475,201776832]){
+    const approach=w.nearest(cx,cz,undefined,s=>s.id===id);
+    expect(approach.dist).toBeGreaterThan(4.9);
+    expect(approach.dist).toBeLessThan(5.8);
+  }
+  expect(props.filter(p => p.kind==='honour')).toHaveLength(24);
+  for (const [x,z] of [[-325.51,341.49],[-188.69,463.84],[-606.46,647.03]]) {
+    expect(w.hit(x,z,.8466,true)).toBeNull();
+  }
+  expect(w.areaName(-325.51,341.49)).toBe('Аллея Славы');
+  expect(w.areaName(-188.69,463.84)).toBe('Вечный огонь');
+  const stair = props.find(o => o.kind==='clinicTerrace');
+  const height = d => w.travelHeight({x:stair.x-d*Math.sin(stair.a),z:stair.z-d*Math.cos(stair.a)});
+  expect(height(5)-height(0)).toBeCloseTo(1.84,2);
+  expect(height(10)-height(5)).toBeCloseTo(0,2);
+  expect(height(14)-height(10)).toBeCloseTo(.92,2);
+  // No. 50. Walk up the main stairs, then down along the side ramp.
+  const a=Math.atan2(-16.9,-14.3),c=Math.cos(a),s=Math.sin(a);
+  function at(u,v){
+    const x=-655.65+c*u+s*v,z=727.35-s*u+c*v;
+    expect(w.hit(x,z,a,false)).toBeNull();
+    return w.travelHeight({x,z});
+  }
+  expect(at(0,1)-at(0,4.1)).toBeCloseTo(1.14,2);
+  expect(at(0,1)-at(3.21,1)).toBeCloseTo(0,2);
+  expect(at(3.21,1)-at(11.07,1)).toBeCloseTo(1.14,2);
+  expect(w.areaName(-744.63,919.94)).toBe('Площадь Ленина');
+  expect(w.areaName(-809,1307)).toBe('Храм «Всех скорбящих Радость»');
+  expect(w.towns.get(160393854).number).toBe('60а');
+  expect(w.hit(-842.63,1286.35,1.29,true)).toBeNull();
+  // Rabochiy terminates at the through street. The gate is offset from
+  // the carriageway and the two entrances to the market are independent.
+  const lane=w.byName.get('Рабочий переулок');
+  const end=lane[0], links=w.points.get([end.x,end.z].join(','));
+  expect(links.filter(s=>s.id===60228845)).toHaveLength(2);
+  expect(links.filter(s=>s.id===60228843)).toHaveLength(1);
+  const exits=lane.flatMap(s=>w.points.get([s.x,s.z].join(',')).map(t=>t.id));
+  expect(exits).toEqual(expect.arrayContaining([154319945,1547887423,1547887420]));
+  // The actual gate is on the last waypoint before the Michurina walk.
+  // Both adjacent spans are solid and the middle remains open on foot.
+  const gate=w.segments.filter(s=>s.id===1548786228).at(-1);
+  expect([gate.x,gate.z]).toEqual([-566.89,1453.82]);
+  for(const d of [-5,5])
+    expect(w.hit(gate.x+gate.dz*d,gate.z-gate.dx*d,1.4,true)?.kind).toBe('rail');
+  expect(w.hit(gate.x,gate.z,1.4,false)).toBeNull();
+  expect(w.areaName(-821.61,1382.61)).toBe('Дом торговли');
+  expect(w.areaName(-722.38,1401.47)).toBe('«Олимп»');
+  const west=props.find(o=>o.kind==='parishStairs');
+  const upper=v=>w.travelHeight({x:west.x+Math.sin(west.a)*v,z:west.z+Math.cos(west.a)*v});
+  expect(upper(4.2)-upper(0)).toBeCloseTo(1.26,2);
+  expect(upper(7.1)).toBeCloseTo(upper(4.2),2);
+  expect(upper(18.4)-upper(0)).toBeCloseTo(3.78,2);
+  expect(upper(18.4)).toBeCloseTo(w.travelHeight({x:-767.65,z:1286}),2);
+  // The direct access beside the restaurant terminates at the service
+  // entrance. It is not a connection to the north side of the building.
+  const service76=w.segments.filter(s=>s.id===-76);
+  expect(service76.length).toBeGreaterThan(0);
+  expect(w.points.get([service76[0].x,service76[0].z].join(',')).some(s=>s.name==='улица Ленина')).toBe(true);
+  expect(w.points.get([service76.at(-1).X,service76.at(-1).Z].join(','))).toHaveLength(1);
+  expect(w.segments.some(s=>s.id===457326477)).toBe(false);
+  const track=w.segments.filter(s=>s.id===-81);
+  expect(track.length).toBeGreaterThan(0);
+  expect(w.points.get([track.at(-1).X,track.at(-1).Z].join(',')).some(s=>s.id===160393867)).toBe(true);
+  expect(w.points.get([track[0].x,track[0].z].join(',')).some(s=>s.id===1548268756)).toBe(true);
+  const dairyLinks=[992753202,160393867,60228853,60228869].map(id=>w.segments.find(s=>
+    s.id===201483133&&w.points.get([s.x,s.z].join(',')).some(r=>r.id===id)));
+  const offsets=dairyLinks.map(s=>s.atStart);
+  expect(offsets[1]-offsets[0]).toBeCloseTo(81,0);
+  expect(offsets[3]-offsets[2]).toBeGreaterThan(16);
+  expect(offsets[3]-offsets[2]).toBeLessThan(20);
+  expect(props.filter(p=>p.kind==='waterTower')).toHaveLength(1);
+  expect(props.filter(p=>p.kind==='towerPipe')).toHaveLength(1);
+  // From the dairy, the right turn to Chkalova is earlier than the left
+  // one to Shevchenko. A second Chkalova arm branches off behind the shops.
+  const reaches=id=>w.segments.filter(s=>s.id===id);
+  const atNode=(s,end=false)=>w.points.get((end?[s.X,s.Z]:[s.x,s.z]).join(','));
+  const chkalova=reaches(160468987)[0], shevchenko=reaches(1549030969)[0];
+  expect(shevchenko.name).toBe('улица Шевченко');
+  expect(Math.hypot(shevchenko.x-chkalova.x,shevchenko.z-chkalova.z)).toBeCloseTo(16.1,1);
+  expect(atNode(chkalova).some(s=>s.id===201483133)).toBe(true);
+  expect(atNode(shevchenko).some(s=>s.id===201483133)).toBe(true);
+  expect(atNode(chkalova).some(s=>s.id===1549030969)).toBe(false);
+  const fork=atNode(reaches(1549030970).at(-1),true);
+  expect(fork.filter(s=>s.name==='улица Шевченко')).toHaveLength(2);
+  const behind=reaches(1549030969).find(s=>fork.includes(s)&&atNode(s)===fork);
+  expect(behind.atStart).toBeGreaterThan(48);
+  expect(behind.atStart).toBeLessThan(56);
+  expect(atNode(reaches(201972152).at(-1),true).some(s=>s.id===201394134)).toBe(true);
+  expect(atNode(reaches(201972158)[0]).some(s=>s.id===201394134)).toBe(true);
+  for(const id of [201972144,201972146]){
+    const path=reaches(id);
+    expect(path.length).toBeGreaterThan(1);
+    expect(path.every(s=>s.level===4)).toBe(true);
+    expect(atNode(path[0]).some(s=>s.id===201972152)).toBe(true);
+    expect(atNode(path.at(-1),true).some(s=>s.id===201972159)).toBe(true);
+  }
+  const flight76=props.filter(s=>s.kind==='shopStairs'&&w.areaName(s.x,s.z)==='«Нежеголь»');
+  expect(flight76).toHaveLength(2);
+  const [turn2,turn1]=flight76.sort((a,b)=>b.profile[0][1]-a.profile[0][1]);
+  const stairHeight=(o,d)=>w.travelHeight({x:o.x+d*Math.sin(o.a),z:o.z+d*Math.cos(o.a)});
+  expect(Math.abs(Math.cos(turn2.a-turn1.a))).toBeLessThan(.001);
+  expect(stairHeight(turn1,2.6)-stairHeight(turn1,-.01)).toBeCloseTo(1.09,2);
+  expect(stairHeight(turn1,2.6)).toBeCloseTo(stairHeight(turn2,0),2);
+  expect(stairHeight(turn2,2.36)-stairHeight(turn1,-.01)).toBeCloseTo(2.09,2);
+  // In the October views the road markings and the entrance to No.84
+  // face the sheltered end of the bakery. The western lay-by continues
+  // across the entire zebra, so the two sides have unequal lengths.
+  const bhz=reaches(1349805124);
+  expect(bhz).toHaveLength(2);
+  const mid=bhz[1];
+  expect(atNode(mid).some(s=>s.id===201483133)).toBe(true);
+  for(const [u,v,id] of [[bhz[0].x,bhz[0].z,270221517],[mid.X,mid.Z,270221545]]){
+    expect(reaches(id).some(s=>s.x===u&&s.z===v||s.X===u&&s.Z===v)).toBe(true);
+  }
+  const lines=w.at(mid.x,mid.z).marks.find(o=>o.kind==='crossing'&&o.x===mid.x&&o.z===mid.z);
+  expect(lines.left).toBeGreaterThan(8);
+  expect(lines.left).toBeLessThan(9);
+  expect(lines.right).toBeCloseTo(4.7);
+  for(const s of bhz)for(let t=0;t<s.d;t+=.25){
+    expect(w.contact(s.x+s.dx*t,s.z+s.dz*t,.38)).toBeFalsy();
+  }
+  expect(reaches(519137526).every(s=>s.flags&64)).toBe(true);
+  expect(props.filter(o=>o.kind==='bhzStop')).toHaveLength(1);
+  for (const [from,x,z,to] of w.survey.turns) {
+    const ids = w.points.get([x,z].join(',')).map(s => s.id);
+    expect(ids).toEqual(expect.arrayContaining([from,to]));
+  }
+});
+
+test('Три развилки у музея сходятся за пределами клумбы, зебра доходит до обоих тротуаров', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Геометрия не зависит от браузера');
+  const w=loadWorld(), a=w.museum, legs=w.segments.filter(s=>s.apron), defects=[];
+  for(const s of legs){
+    for(let d=1;d<s.d;d+=.5){
+      for(const side of [-1,0,1]){
+        const v=side*(s.width/2-.1);
+        const x=s.x+s.dx*d+v*s.dz,z=s.z+s.dz*d-v*s.dx;
+        if(!w.inPolygon(x,z,a.outline)||Math.hypot(x-a.island[0],z-a.island[1])<a.edge)defects.push([s.id,d,v]);
+      }
+    }
+  }
+  expect(defects).toEqual([]);
+  const arcs=legs.filter(s=>s.flags&32);
+  expect(arcs.length).toBeGreaterThan(15);
+  for(const s of arcs)expect(arcs.filter(next=>next.x===s.X&&next.z===s.Z)).toHaveLength(1);
+  const links=legs.filter(s=>s.flags&2&&!(s.flags&32));
+  expect(new Set(links.map(s=>s.id)).size).toBe(6);
+  const entries=[201483133,154319938,201483134];
+  const crossing=w.survey.marks.filter(([k,x,z])=>k==='crossing'&&Math.hypot(x-a.island[0],z-a.island[1])<60)
+    .map(([,x,z])=>w.at(x,z).marks.find(o=>o.x===x&&o.z===z&&o.kind==='crossing'));
+  expect(crossing.map(o=>o.road.s.id).sort()).toEqual(entries.sort());
+  for(const mark of crossing){
+    const {left,right,posts}=mark;
+    expect(left+right).toBeGreaterThanOrEqual(7.3);
+    expect(posts).toHaveLength(2);
+    for(const {x,z} of posts)expect(w.inPolygon(x,z,a.outline)).toBe(false);
+  }
+  expect(w.areaName(-917.93,2668.55)).toContain('музей');
+  expect(w.addresses.filter(h=>h.number==='93'&&w.survey.names[h.key]==='улица Ленина').map(h=>h.id).sort())
+    .toEqual([160393863,1349756718].sort());
+  expect(w.placements.filter(o=>o.kind==='museumExhibit')).toHaveLength(4);
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(262);
+});
+
+test('От музея до Кооперативной сохраняются три выезда у мойки и диагональ двора № 105Б', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(201483134),loop=road(201972150),end=main.at(-1),yard=road(201394122)[0];
+  const joins=(a,b)=>a.X===b.x&&a.Z===b.z;
+  expect(main.every((s,i)=>s.width===7.3&&(!i||joins(main[i-1],s)))).toBe(true);
+  expect(joins(main[0],road(201972133)[0])).toBe(true);
+  expect(joins(main[2],loop[0])).toBe(true);
+  expect(joins(loop.at(-1),main[2])).toBe(true);
+  expect(joins(loop[1],road(201972134)[0])).toBe(true);
+  expect(joins(main[4],yard)).toBe(true);
+  expect(joins(end,road(223729668)[0])).toBe(true);
+  expect(road(201972157).at(-1).X).toBe(end.X);
+  expect(road(201972157).at(-1).Z).toBe(end.Z);
+  const node=w.segments.filter(s=>s.level<=3&&(joins(s,road(223729668)[0])||joins(end,s)));
+  expect(node).toHaveLength(3);
+  const mark=w.at(loop.at(-1).X,loop.at(-1).Z).marks
+    .find(o=>o.kind==='crossing'&&o.road.s===main[2]);
+  expect(mark.left+mark.right).toBeCloseTo(7.3,1);
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(279);
+  expect(w.placements.filter(o=>o.kind==='ticketBox')).toHaveLength(1);
+});
+
+test('Южный выезд с кольца ведёт к перекрёстку четырёх направлений у «Околицы»', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const lane=road(154319938),end=lane[0],coop=road(201972157),yard=road(201972160);
+  const arms=s=>w.points.get([s.x,s.z].join(',')).filter(r=>r.level<=3).map(r=>r.id).sort();
+  expect(arms(end)).toEqual([154319938,201972170,364460501,201972157].sort());
+  expect(lane.every(s=>s.width===(s.apron?7.3:9.4))).toBe(true);
+  expect(road(201972170).every(s=>s.width<end.width*.5)).toBe(true);
+  expect(coop.every((s,i)=>!i||coop[i-1].X===s.x&&coop[i-1].Z===s.z)).toBe(true);
+  expect(coop.map(s=>s.level).filter((k,i)=>!i||coop[i-1].level!==k)).toEqual([3,1,3]);
+  expect(w.towns.has(929165420)).toBe(false);
+  for(const id of [929165418,929165419])expect(road(id)).toHaveLength(0);
+  expect(arms(yard[0])).toContain(154319938);
+  expect(arms({x:yard.at(-1).X,z:yard.at(-1).Z})).toContain(154319938);
+  expect(w.towns.get(201394130).number).toBe('10');
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(301);
+});
+
+test('От Новой до Железнодорожной на месте общежитие и два разных пешеходных перехода', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const coil=road(364460501),nova=road(201394133),rail=road(248990797).at(-1),dzer=road(248990141).at(-1);
+  const head=s=>[s.x,s.z],tail=s=>[s.X,s.Z],node=p=>w.points.get(p.join(','));
+  expect(road(364460501).every((s,i)=>s.width===5.84&&(!i||s.x===coil[i-1].X&&s.z===coil[i-1].Z))).toBe(true);
+  expect(node(head(nova[0])).map(s=>s.id).sort()).toEqual([201394133,364460501,364460501]);
+  expect(node(tail(nova.at(-1)))).toHaveLength(1);
+  expect(Math.hypot(nova[0].x-dzer.X,nova[0].z-dzer.Z)).toBeCloseTo(94.87,0);
+  expect(node(tail(dzer)).map(s=>s.id).sort()).toEqual([248990141,364460501,364460501]);
+  expect(tail(rail)).toEqual(head(coil[0]));
+  expect(node(tail(rail))).toHaveLength(2);
+  const home=w.towns.get(201394094);
+  expect([home.number,home.levels]).toEqual(['4',2]);
+  expect(w.placements.some(p=>p.kind==='shopStairs'&&Math.hypot(home.x-p.x,home.z-p.z)<15)).toBe(true);
+  expect(w.towns.has(938797739)).toBe(false);
+  const crossings=[coil[6],dzer].map(s=>w.at(s.x,s.z).marks.find(o=>o.kind==='crossing'&&o.road.s.id===s.id));
+  expect(crossings.map(o=>o.road.s.id)).toEqual([364460501,248990141]);
+  expect(Math.hypot(crossings[0].x-crossings[1].x,crossings[0].z-crossings[1].z)).toBeCloseTo(9.56,0);
+  expect(w.placements.filter(o=>o.kind==='heatMain'&&o.start)).toHaveLength(2);
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(310);
+});
+
+test('Поворот на Железнодорожную сохраняет ширину проезда и два отдельных входа во двор', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=road(938797752),street=road(248990797),join=street.at(-1);
+  const connections=(x,z)=>w.points.get([x,z].join(',')).map(s=>s.id);
+  for(const [x,z] of [[links[0].x,links[0].z],[links.at(-1).X,links.at(-1).Z]])
+    expect(connections(x,z)).toContain(248990797);
+  expect(w.bends.filter(o=>o.x===join.X&&o.z===join.Z)).toHaveLength(2);
+  expect(w.bends.some(o=>o.arc.some(v=>w.contact(v.x,v.z,.11)))).toBe(false);
+  for(const s of street.slice(-5))for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(4*s.d);i++){
+      const d=Math.min(i*.25,s.d),v=w.lanePoint(s,dir>0?d:s.d-d,dir);
+      if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.03)
+        throw Error('Нет проезда на расстоянии '+d+' м от начала участка');
+    }
+  }
+  expect(w.placements.filter(p=>p.kind==='car').length).toBeGreaterThanOrEqual(348);
+  expect(w.placements.filter(p=>p.kind==='railSteps')).toHaveLength(2);
+});
+
+test('За домом № 18 остаётся проход, а через школьную арку можно проехать', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=road(326185106),[gate]=road(1549077488);
+  expect(links.reduce((len,s)=>len+s.d,0)).toBeCloseTo(16.37,1);
+  const connections=(x,z)=>w.points.get([x,z].join(',')).map(s=>s.id);
+  expect(connections(links[0].x,links[0].z)).toContain(258499185);
+  expect(connections(links.at(-1).X,links.at(-1).Z)).toContain(843682443);
+  for(const s of links){
+    expect(s.level).toBe(4);
+    for(let d=0;d<s.d;d+=.17)
+      if(w.contact(s.x+s.dx*d,s.z+s.dz*d,.24))throw Error('Закрыта дорожка за № 18');
+    expect(w.hit(s.x+s.dx*s.d*.5,s.z+s.dz*s.d*.5,Math.atan2(s.dx,s.dz),true)).toBeTruthy();
+  }
+  expect(gate.flags&4).toBe(4);
+  expect(gate.width).toBe(3.8);
+  const ring=w.survey.passages[gate.id].holes[0];
+  let twice=0;
+  for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2)twice+=ring[j]*ring[i+1]-ring[i]*ring[j+1];
+  expect(Math.abs(twice)/2).toBeCloseTo(507,0);
+  expect(w.contact(-514,1393,.5)).toBeFalsy();
+  expect(w.contact(-493,1399,.5)?.kind).toBe('house');
+  for(const s of [gate])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const d=Math.min(i*.1,s.d),v=w.lanePoint(s,dir>0?d:s.d-d,dir);
+      if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.03)
+        throw Error('Препятствие на проезде '+s.id+', '+d+' м');
+    }
+  }
+  const levels=new Map(w.survey.houses.map(h=>[h[0],h[3]]));
+  expect([6089999,6090003,20207158,20207160,13498889,-245].map(id=>levels.get(id))).toEqual([3,1,9,1,5,5]);
+  const rail=road(1004345725).find(s=>s.z>2190&&s.z<2200);
+  for(const dx of [-9,9])expect(w.surface(rail.x,rail.z)-w.surface(rail.x+dx,rail.z)).toBeGreaterThan(1.35);
+  const vehicles=w.placements.filter(p=>p.kind==='car');
+  expect(vehicles.find(o=>o.shape==='bus41').l).toBeCloseTo(7.04,1);
+  expect(vehicles.find(o=>o.shape==='semi').l).toBeCloseTo(16.43,1);
+});
+
+test('Железнодорожная выводит к Пугачёва по косому переезду, дорожка со ступенями остаётся пешеходной', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=(x,z)=>w.points.get([x,z].join(','))?.map(s=>s.id).sort()||[];
+  const [west,east]=road(60228865),[lane]=road(147248697);
+  expect(links(west.x,west.z)).toEqual([147248697,248990797,60228865]);
+  expect(links(east.X,east.Z)).toEqual([44948985,44948985,60228865]);
+  expect(links(-318.24,1822.42)).toEqual([150077291,44948985,44948985]);
+  expect(links(lane.X,lane.Z)).toEqual([147248697,147248697]);
+  expect(west.d+east.d).toBeCloseTo(77.924,2);
+  expect(west.width).toBe(6.85);
+  expect(lane.width).toBe(5.8);
+  const crest=w.surface(east.x,east.z);
+  expect(crest-w.surface(west.x,west.z)).toBeGreaterThan(1.14);
+  expect(crest-w.surface(east.X,east.Z)).toBeGreaterThan(2.27);
+  const boards=w.levelCrossings.filter(t=>t.road.id===60228865||t.road.id===876590394);
+  expect(boards).toHaveLength(2);
+  const walk=boards.find(t=>t.foot),drive=boards.find(t=>!t.foot);
+  expect(walk.half).toBeCloseTo(1.1,1);
+  expect(drive.half).toBeCloseTo(4.62,1);
+  expect(Math.hypot(walk.x-drive.x,walk.z-drive.z)).toBeCloseTo(107.74,1);
+  expect(links(walk.x,walk.z)).toHaveLength(0);
+  expect(links(drive.x,drive.z)).toEqual([60228865,60228865]);
+  for(const s of [...road(876590394),...road(1141197248)]){
+    expect(s.level).toBe(4);
+    let last=w.travelHeight({},s.x,s.z);
+    for(let i=0;i<s.d;i+=.17){
+      const x=s.x+s.dx*i,z=s.z+s.dz*i,y=w.travelHeight({},x,z);
+      if(w.contact(x,z,.24)||Math.abs(y-last)>.142)throw Error('Разрыв подхода к путям на '+i+' м');
+      last=y;
+    }
+  }
+  for(const o of w.levelCrossings){
+    expect(o.track.level).toBe(6);
+    expect(o.foot).toBe(o.road.level>=4);
+    expect(o.half).toBeGreaterThan(o.road.width/2);
+    expect(w.at(o.x,o.z).paint).toContain(o);
+  }
+  const numbers=new Map(w.survey.houses.map(h=>[h[0],h[2]]));
+  expect([numbers.get(201483090),numbers.get(201483091)]).toEqual(['11','12']);
+});
+
+test('Пешеходные дорожки оставляют проход мимо машин, домов и ограждений', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(), paths=w.segments.filter(s=>s.level===4 || s.level===5), ends=new Map();
+  for(const s of paths)for(const key of [s.x+','+s.z,s.X+','+s.Z])ends.set(key,(ends.get(key)||0)+1);
+  // A walkway can meet a facade at an entrance. Never exempt a through
+  // junction, a turn, a free-standing barrier or a car at the end of a path.
+  const entrance=(x,z)=>ends.get(x+','+z)===1 && w.contact(x,z,.31)?.kind==='house';
+  let distance=0;
+  for(const s of paths){
+    distance+=s.d;
+    const steps=Math.ceil(s.d/.22),from=entrance(s.x,s.z),to=entrance(s.X,s.Z);
+    for(let i=0;i<=steps;i++){
+      const d=s.d*i/steps,x=s.x+d*s.dx,z=s.z+d*s.dz,hit=w.contact(x,z,.28);
+      if(!hit)continue;
+      if(hit.kind==='house' && ((from && d<.65) || (to && s.d-d<.65)))continue;
+      throw new Error('Путь '+s.id+' закрыт у '+x.toFixed(2)+', '+z.toFixed(2)+' ('+hit.kind+')');
+    }
+  }
+  expect(distance).toBeGreaterThan(104000);
+});
+
+test('У «Ларисы» два поворота, дальше Парковая и заезд к станции не сливаются', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=(x,z)=>w.points.get([x,z].join(','))?.map(s=>s.id).sort((a,b)=>a-b)||[];
+  const street=road(147248697);
+  const joint=id=>street.find(s=>links(s.x,s.z).includes(id));
+  expect(joint(147248703).atStart-joint(201483120).atStart).toBeCloseTo(48.307,2);
+  expect(joint(-82).atStart-joint(147248700).atStart).toBeCloseTo(16.757,2);
+  expect(joint(201776848).atStart).toBeCloseTo(539.215,2);
+  const last=street.at(-1),yard=road(-82),drive=road(-83);
+  expect(links(last.X,last.Z)).toEqual([147248697]);
+  expect(yard.reduce((sum,s)=>sum+s.d,0)).toBeCloseTo(40.034,2);
+  expect(yard.every(s=>s.flags&64)).toBe(true);
+  expect(links(yard.at(-1).X,yard.at(-1).Z)).toEqual([-82]);
+  expect(links(drive[0].x,drive[0].z)).toEqual([-83,147248700,147248700]);
+  expect(links(drive.at(-1).X,drive.at(-1).Z)).toEqual([-83]);
+  for(const id of [-84,-85]){
+    expect(road(id).every(s=>s.level===4||s.level===5)).toBe(true);
+    for(const s of road(id))expect(links(s.x,s.z)).not.toContain(id);
+  }
+  expect(w.areaName(-266.52,1610.62)).toBe('«Лариса» у Железнодорожной');
+  const ramp=w.placements.find(o=>o.kind==='rampSurface');
+  const c=Math.cos(ramp.a),s=Math.sin(ramp.a);
+  const at=(u,v)=>[ramp.x+u*c+v*s,ramp.z-u*s+v*c];
+  const base=w.travelHeight({},...at(0,0));
+  for(let i=0;i<126;i++){
+    const [x,z]=at(Math.min(0,7.31-i*.1),Math.min(7.31,i*.1));
+    const rise=w.travelHeight({},x,z)-base;
+    if(w.contact(x,z,.28)||Math.abs(rise-.604*Math.min(1,i*.1/6.52))>.018)
+      throw Error('Разрыв пандуса по пути к двери на '+i/10+' м');
+  }
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(399);
+});
+
+test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
+  const w = loadWorld(), span = w.span;
+  const upper = w.segments.filter(s => s.deck != null).sort((a,b) => a.deck - b.deck);
+  expect(upper).toHaveLength(4);
+  for (const dir of [-1,1]) {
+    const list = dir < 0 ? upper.slice().reverse() : upper;
+    const p = {...w.lanePoint(list[0],dir<0 ? list[0].d : 0,dir), ride:true, deck:false};
+    let largest = 0;
+    for (const s of list) {
+      for (let i=1; i<=Math.ceil(s.d); i++) {
+        const d = Math.min(i,s.d), q = w.lanePoint(s,dir<0 ? s.d-d : d,dir);
+        const y = w.travelHeight(p);
+        if (!w.advance(p,q.x-p.x,q.z-p.z,q.a-p.a) || !p.deck) throw Error('Разрыв эстакады '+s.id);
+        largest = Math.max(largest,Math.abs(w.travelHeight(p)-y));
+      }
+    }
+    expect(largest).toBeLessThan(.11);
+    w.advance(p,4*Math.sin(p.a),4*Math.cos(p.a));
+    expect(p.deck).toBe(false);
+  }
+  for (const t of [23.15,72.51,79.68,84.19]) {
+    const x = span.x+span.dx*t, z = span.z+span.dz*t;
+    const road = w.nearest(x,z,undefined,s => s.level<4 && s.deck==null);
+    expect(road.dist).toBeLessThan(.03);
+    const s = road.s, p = {...w.lanePoint(s,road.t-7), ride:true};
+    expect(w.advance(p,s.dx*7,s.dz*7)).toBe(true);
+    expect(p.deck).toBe(false);
+    expect(w.travelHeight({...p,deck:true})-w.travelHeight(p)).toBeGreaterThan(6);
+    expect(w.advance(p,s.dx*7,s.dz*7)).toBe(true);
+    expect(p.deck).toBe(false);
+  }
+  const p = {...w.lanePoint(span,37), ride:true};
+  w.advance(p,10*span.dz,-10*span.dx);
+  expect(p.deck).toBe(true);
+  expect(Math.abs(w.deckAt(p.x,p.z).lat)).toBeLessThan(5.2);
+});
+
+test('Скругления у общих узлов, подъезд к рынку и рельеф под тремя колёсами', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Геометрия не зависит от браузера');
+  const w = loadWorld(), pairs = w.corners.filter(o => o.arms.includes(201483133));
+  expect(pairs.filter(o=>o.arms.includes(1549030969))).toHaveLength(2);
+  expect(pairs.filter(o=>o.arms.includes(160468987))).toHaveLength(2);
+  const colliding=[],disconnected=[];
+  for(const s of w.segments)for(const cut of s.trim||[]){
+    if(cut[0]<0 || cut[1]>s.d || cut[0]>cut[1])throw Error('Наложение кромок '+s.id);
+  }
+  for(const o of w.corners){
+    const arms=w.points.get([o.x,o.z].join(',')).map(s=>s.id);
+    if(!o.arms.every(id=>arms.includes(id)))disconnected.push(o.arms);
+    for(const a of o.arc){
+      if(w.contact(a.x,a.z,.11))colliding.push([a.x,a.z]);
+      if(Math.abs(Math.hypot(a.x-o.u,a.z-o.v)-o.radius)>1e-5)throw Error('Разрыв кромки '+o.arms);
+    }
+  }
+  expect(disconnected).toEqual([]);
+  expect(colliding).toEqual([]);
+  const service=w.segments.filter(s=>s.id===160468992 || s.id===1549030969 || s.id===1106837670);
+  expect(service.length).toBeGreaterThan(7);
+  for(const s of service)for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(2*s.d);i++){
+      const t=Math.min(i*.5,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)throw Error('Перекрыта парковка '+s.id);
+    }
+  }
+  const bumps = w.survey.marks.filter(m=>m[0]==='hump');
+  expect(bumps.length).toBeGreaterThan(5);
+  for(const [,x,z,type] of bumps){
+    const {s}=w.nearest(x,z),a=Math.atan2(s.dx,s.dz);
+    const top=w.trafficRise(x,z);
+    expect(top).toBeCloseTo(type==='table'?.09:.068,4);
+    expect(w.trafficRise(x+s.dz*s.width*.5,z-s.dx*s.width*.5)).toBe(0);
+    for(let i=-40;i<=40;i++){
+      const p={x:x+s.dx*i*.1,z:z+s.dz*i*.1,a};
+      const {y,pitch,roll}=w.bikePlane(p);
+      const at=(d,l)=>{
+        const X=p.x+s.dx*l-s.dz*d,Z=p.z+s.dz*l+s.dx*d;
+        return w.surface(X,Z)+w.trafficRise(X,Z);
+      };
+      for(const [d,l] of [[0,.93],[0,-.81],[1.21,-.24]]){
+        const e=y-Math.tan(pitch)*l-Math.tan(roll)*d/Math.cos(pitch)-at(d,l);
+        if(!Number.isFinite(e)||Math.abs(e)>.01)throw Error('Отрыв колеса от дороги '+s.id);
+      }
+    }
+  }
+});
+
+test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
+  const source=['city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
+  // Glyph metrics and GPU state must not affect texture coordinates.
+  const pen=new Proxy({},{get:()=>()=>pen});
+  const canvas={getContext:()=>pen};
+  const get=vm.compileFunction(source+'\nreturn createStreetPalette(T);',['document','T']);
+  const {slots}=get({createElement:()=>canvas},{CanvasTexture:class{},MeshLambertMaterial:class{}});
+  expect([canvas.width,canvas.height]).toEqual([2048,2048]);
+  const regions=[];
+  for(const [name,[u,v,U,V]] of slots){
+    const l=u*2048-2,r=U*2048+2,b=v*2048-2,t=V*2048+2;
+    if(!(l>=0&&l<r&&r<=2048&&b>=0&&b<t&&t<=2048))throw Error('Размер ячейки '+name);
+    for(const a of regions)if(l<a.r&&a.l<r&&b<a.t&&a.b<t)throw Error('Наложение '+name+' и '+a.name);
+    regions.push({name,l,r,b,t});
+  }
+  const width=name=>(slots.get(name)[2]-slots.get(name)[0])*2048;
+  for(const key of ['prichal','prichalRibbon','lionGate','moPlate120','49'])expect(slots.has(key)).toBe(true);
+  expect(width('03')).toBeLessThan(width('Лариса'));
+  expect(width('Лариса')).toBeLessThan(width('С У П Е Р М А Р К Е Т'));
+});
+
+test('Открыть город из «Мест», найти улицу, сменить транспорт и вернуться', async ({page, isMobile}, testInfo) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const click = async id => isMobile ? page.locator(id).tap() : page.locator(id).click();
+  await page.goto('/index.html', {waitUntil:'domcontentloaded',timeout:90000});
+  await expect(page.locator('html')).toHaveClass(/gameReady/, {timeout:60000});
+  const start = () => page.evaluate(() => hero.position.toArray());
+  const before = await start();
+  await click('#open');
+  await click('#enterStreets');
+  await expect(page.locator('#streetHUD')).toBeVisible();
+  await page.waitForFunction(() => streetMode.scene.ready);
+  await expect(page.locator('#streetName')).toContainText('Ленина');
+  const eye = await page.evaluate(() => {
+    const {scene, world, player:p} = streetMode;
+    return scene.camera.position.y - world.ground(p.x,p.z);
+  });
+  expect(eye).toBeCloseTo(1.75,2);
+  await testInfo.attach('Ленина, 9', {body:await page.screenshot(), contentType:'image/png'});
+  await click('#streetCompass');
+  await page.locator('#streetQuery').fill('аллея славы');
+  await click('#streetResults button:first-child');
+  await expect(page.locator('#streetName')).toHaveText('Аллея Славы');
+  await page.waitForFunction(() => streetMode.scene.ready);
+  await testInfo.attach('Аллея Славы', {body:await page.screenshot(), contentType:'image/png'});
+  await click('#streetCompass');
+  await page.locator('#streetQuery').fill('Ленина, 93');
+  await expect(page.locator('#streetResults button').filter({hasText:'жилой дом'})).toHaveCount(1);
+  await click('#streetResults button:has-text("музей")');
+  await expect(page.locator('#streetName')).toContainText('музей');
+  await page.waitForFunction(()=>streetMode.scene.ready);
+  await page.evaluate(()=>streetMode.go(-906.98,2293.7,1.991));
+  await page.waitForFunction(()=>streetMode.scene.ready);
+  await expect(page.locator('#streetName')).toHaveText('Улица Ленина, 80');
+  await testInfo.attach('Ленина у рынка', {body:await page.screenshot(), contentType:'image/png'});
+  const invalid=await page.evaluate(()=>{
+    let count=0;
+    streetMode.scene.scene.traverse(o=>{
+      if(o.name!=='Поверхность городского квартала')return;
+      const {position,normal,uv}=o.geometry.attributes;
+      if(position.count!==normal.count||position.count!==uv.count||!normal.array.every(Number.isFinite))count++;
+    });
+    return count;
+  });
+  expect(invalid).toBe(0);
+  await page.evaluate(()=>streetMode.go(-2638.5,2444.91,.5171,false,-.022));
+  await page.waitForFunction(()=>streetMode.scene.ready);
+  const badShapes=await page.evaluate(()=>{
+    let count=0;
+    streetMode.scene.scene.traverse(o=>{
+      const position=o.geometry?.attributes.position;
+      if(position&&!position.array.every(Number.isFinite))count++;
+    });
+    return count;
+  });
+  expect(badShapes).toBe(0);
+  await click('#streetCompass');
+  await page.locator('#streetQuery').fill('Богдана Хмельницкого');
+  await click('#streetResults button:first-child');
+  await expect(page.locator('#streetAtlas')).toBeHidden();
+  await expect(page.locator('#streetName')).toContainText('Хмельницкого');
+  await click('#streetRide');
+  await expect(page.locator('#streetRide')).toHaveAttribute('aria-pressed','true');
+  await click('#streetCamera');
+  await expect(page.locator('#streetCamera')).toHaveAttribute('aria-pressed','true');
+  const origin = await page.evaluate(() => [streetMode.player.x,streetMode.player.z]);
+  await page.keyboard.down('w');
+  await page.waitForFunction(([x,z]) => Math.hypot(streetMode.player.x-x,streetMode.player.z-z)>1, origin);
+  await page.keyboard.up('w');
+  await click('#leaveStreets');
+  await expect(page.locator('#streetHUD')).toBeHidden();
+  expect(await start()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('Двор от Железнодорожной, ответвления к гаражам и развилка у школьного поля', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const links=(x,z)=>w.points.get([x,z].join(','))?.map(s=>s.id).sort((a,b)=>a-b)||[];
+  const street=road(201776848),school=road(1549283406),branch=road(-88)[0];
+  expect(links(street.at(-1).X,street.at(-1).Z)).toContain(147248697);
+  expect(links(branch.x,branch.z)).toEqual([-89,-88,201776848,201776848]);
+  expect(school.reduce((sum,s)=>sum+s.d,0)).toBeCloseTo(89.495,2);
+  expect(links(school[0].x,school[0].z)).toEqual([147248700,201483112,1549283405,1549283406]);
+  expect(links(school[1].X,school[1].Z)).toEqual([843682441,1549283406,1549283406]);
+  const end=school.at(-1);
+  expect(links(end.X,end.Z)).toEqual([201776848,201776848,1549283406]);
+  expect([road(-92)[0].x,road(-92)[0].z]).toEqual([end.X,end.Z]);
+  expect(road(-92).every(s=>s.level===5)).toBe(true);
+  for(const id of [-86,-88,-89]){
+    const drive=road(id),last=drive.at(-1);
+    expect(links(last.X,last.Z)).toEqual([id]);
+    expect(drive.every(s=>s.level===2)).toBe(true);
+  }
+  expect(road(-86).every(s=>s.flags&64)).toBe(true);
+  expect(links(road(-86)[0].x,road(-86)[0].z)).toEqual([-86,201776848,201776848]);
+  expect(w.towns.get(201776756).number).toBe('11');
+  for(const shape of ['trailer','yardTruck']){
+    const vehicle=w.placements.find(o=>o.shape===shape);
+    expect(w.contact(vehicle.x,vehicle.z,.27)?.kind).toBe('car');
+  }
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(430);
+});
+
+test('Парковая огибает каток, к Мичурина есть две калитки и нет сквозного пути через сад', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const a=s=>[s.x,s.z],b=s=>[s.X,s.Z],node=p=>w.points.get(p.join(',')).map(s=>s.id);
+  const bend=road(1549283405),lane=road(201483112),t=b(bend.at(-1)),nursery=road(1549283401);
+  expect(a(bend[0])).toEqual(b(lane.at(-1)));
+  expect(node(a(lane[0]))).toEqual(expect.arrayContaining([147248703,201483112]));
+  expect(node(t)).toEqual(expect.arrayContaining([60228845,1549283405]));
+  expect(Math.hypot(nursery.at(-1).X-t[0],nursery.at(-1).Z-t[1])).toBeCloseTo(3.932,1);
+  expect(node(a(nursery[0]))).toEqual([1549283401]);
+  expect(node(b(road(-103).at(-1)))).toEqual([-103]);
+  expect([...nursery,...road(-103)].every(s=>s.flags&64)).toBe(true);
+  for(const s of [...bend,...lane,...road(147248703)])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(4*s.d);i++){
+      const d=Math.min(i*.25,s.d),v=w.lanePoint(s,dir>0?d:s.d-d,dir);
+      if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.03)
+        throw Error('Нет проезда на дороге '+s.id+' в '+d+' м от начала участка');
+    }
+  }
+  const sidewalk=road(1547887448).map(a),walk=road(-100);
+  expect(node(a(road(-97)[0]))).toEqual([1549283406,1549283406]);
+  expect(b(road(-98).at(-1))).toEqual(b(road(-94).at(-1)));
+  expect(a(road(1548786229)[0])).not.toEqual(a(road(-104)[0]));
+  for(const id of [1548786229,-104]){
+    const way=road(id);
+    expect(sidewalk).toContainEqual(a(way[0]));
+    expect(b(way.at(-1))).toEqual(a(walk[0]));
+    expect(way.every(s=>s.level===4)).toBe(true);
+    for(const s of way)for(let t=0;t<s.d;t+=.1)
+      if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.38))throw Error('Закрыта калитка на пути '+id);
+  }
+  expect(w.contact(-561.256,1388.919,.24)?.kind).toBe('rail');
+  expect(w.placements.filter(o=>o.kind==='iceGoal')).toHaveLength(2);
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(432);
+});
+
+test('У «Юности» ворота отделены от калитки, проезд под навесы не выводит на поле', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const a=s=>[s.x,s.z],b=s=>[s.X,s.Z],node=p=>w.points.get(p.join(',')).map(s=>s.id);
+  const entrance=road(1004345794),inside=road(-105),lane=road(201972137);
+  expect(node(a(lane[0]))).toContain(60228845);
+  expect(b(lane.at(-1))).toEqual(a(road(938767957)[0]));
+  expect(node(b(entrance.at(-1)))).toContain(60228845);
+  expect(node(a(entrance[0]))).toEqual([1004345794]);
+  expect(node(b(inside.at(-1)))).toEqual([-105]);
+  const gap=Math.hypot(entrance[0].x-inside.at(-1).X,entrance[0].z-inside.at(-1).Z);
+  expect(gap).toBeGreaterThan((entrance[0].width+inside.at(-1).width)/2+.2);
+  expect(gap).toBeLessThan(4.7);
+  const gate=w.placements.find(o=>o.kind==='stadiumGate');
+  expect(w.contact(gate.x,gate.z,.18)?.kind).toBe('rail');
+  expect(road(1549030975).map(a)).toContainEqual(a(entrance[0]));
+  expect(road(1548047979).map(a)).toContainEqual(b(road(-106)[0]));
+  const path=road(1548047979).find(s=>s.d>11&&Math.hypot(gate.x-s.X,gate.z-s.Z)<4.2);
+  expect(path.level).toBe(4);
+  for(let i=0;i<path.d;i+=.09)
+    if(w.contact(path.x+path.dx*i,path.z+path.dz*i,.41))throw Error('Калитка перекрыта');
+  const stands=w.placements.filter(o=>o.kind==='yunostStand');
+  expect(stands).toHaveLength(11);
+  expect(stands.reduce((s,o)=>s+o.n*7+Number(o.extra),0)).toBe(1500);
+  expect(stands.map(o=>o.red?'r':'y').join('')).toBe('ryryryyrryy');
+  const goals=w.placements.filter(o=>o.kind==='matchGoal');
+  expect(goals).toHaveLength(2);
+  expect(Math.hypot(goals[0].x-goals[1].x,goals[0].z-goals[1].z)).toBeCloseTo(98.82,2);
+  for(const s of stands){
+    const p={x:s.x,z:s.z};
+    expect(w.travelHeight(p)-w.ground(p.x,p.z)).toBeGreaterThan(1.3);
+    expect(w.ground(p.x,p.z)).toBeCloseTo(w.ground(goals[0].x,goals[0].z),3);
+  }
+  expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(441);
+});
+
+test('Петля двора на Мичурина, 7 и узкая тропа от пятиэтажки к частным домам', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const a=s=>[s.x,s.z],b=s=>[s.X,s.Z],node=p=>w.points.get(p.join(',')).map(s=>s.id);
+  const drive=road(201972128),east=road(201972140),south=road(201972156),back=road(1135453433);
+  const passage=road(823576265),lane=road(823576264);
+  expect(node(a(drive[0]))).toContain(154319945);
+  expect(b(drive.at(-1))).toEqual(a(passage[0]));
+  expect(a(back[0])).toEqual(a(passage[0]));
+  expect(node(b(passage.at(-1)))).toContain(60228843);
+  expect(b(back.at(-1))).toEqual(a(east[0]));
+  expect(b(east.at(-1))).toEqual(b(lane.at(-1)));
+  expect(b(east.at(-1))).toEqual(a(south[0]));
+  expect(node(a(lane[0]))).toContain(201776849);
+  expect(drive.map(a)).toContainEqual(b(south.at(-1)));
+  expect(south.reduce((sum,s)=>sum+s.d,0)).toBeCloseTo(42.07,1);
+  expect(road(1135453431).every(s=>s.level===4)).toBe(true);
+  for(const s of [...drive,...back,...passage,...east,...south,...lane]){
+    expect(s.level).toBe(2);
+    for(const dir of [1,-1]){
+      const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+      for(let j=1;j<=Math.ceil(4*s.d);j++){
+        const d=Math.min(s.d,j/4),goal=w.lanePoint(s,dir>0?d:s.d-d,dir);
+        if(!w.advance(p,goal.x-p.x,goal.z-p.z,0)||Math.hypot(p.x-goal.x,p.z-goal.z)>.035)
+          throw Error('Мотоцикл застрял у дома № 7, участок '+s.id);
+      }
+    }
+  }
+  const verge=road(-110);
+  expect(road(1549300479).map(a)).toContainEqual(a(verge[0]));
+  expect(node(b(verge.at(-1)))).toContain(201776849);
+  expect(verge.every(s=>s.level===5&&s.width<1)).toBe(true);
+  for(const s of verge)for(let t=0;t<s.d;t+=.1)
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыта тропа вдоль Мичурина');
+  const gates=w.placements.filter(o=>o.kind==='michurinaFence'&&o.mode==='gate');
+  const cottages=gates.filter(o=>o.z>1580&&o.z<1740&&o.x> -635&&o.x< -590);
+  expect(cottages.filter(o=>!o.plate)).toHaveLength(8);
+  for(const gate of gates)expect(w.contact(gate.x,gate.z,.16)?.kind).toBe('rail');
+  expect(w.survey.houses.filter(([id])=>id<=-268&&id>=-279)).toHaveLength(12);
+});
+test('Поворот на Володарского, знаки у садика и отдельные входы с Мичурина', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const named=w.byName.get('улица Володарского'),inner=road(823576264)[0];
+  const distance=list=>list.reduce((d,s)=>d+s.d,0);
+  expect(named.map(s=>s.id)).toEqual([201776849,201776849,823576264]);
+  expect(distance(named.slice(0,2))).toBeCloseTo(85.53,1);
+  expect(inner.d).toBeCloseTo(172.07,1);
+  expect(a(named[0])).toEqual(a(inner));
+  expect(road(201776849).find(s=>!s.name&&s.X===inner.x&&s.Z===inner.z)).toBeDefined();
+  const along=road(60228845),k=along.findIndex(s=>s.x===named[1].X&&s.z===named[1].Z);
+  expect(k).toBeGreaterThan(0);
+  expect(along[k].d).toBeCloseTo(5.8,1);
+  const traffic=b(along[k]),cross=road(-111);
+  expect(b(cross[0])).toEqual(traffic);
+  const mark=w.at(...traffic).marks.find(o=>o.kind==='crossing'&&o.x===traffic[0]&&o.z===traffic[1]);
+  expect(mark.posts).toHaveLength(2);
+  for(const post of mark.posts){
+    const road=w.nearest(post.x,post.z,undefined,s=>s.level<=3);
+    expect(road.dist).toBeGreaterThan(road.s.width/2+.24);
+  }
+  const sidewalk=road(1549030975).map(a),front=road(-112),back=road(-113);
+  for(const p of [b(cross.at(-1)),a(front[0]),b(front.at(-1))])expect(sidewalk).toContainEqual(p);
+  expect(front.map(a)).toEqual(expect.arrayContaining([a(back[0]),b(back.at(-1))]));
+  for(const s of [...front,...back,...cross])for(let t=0;t<s.d;t+=.1){
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.358))throw Error('Закрыта калитка или дорожка к детсаду');
+  }
+  for(const id of [-289,-290]){
+    const p=w.survey.houses.find(h=>h[0]===id)[5],x=(p[0]+p[4])/2,z=(p[1]+p[5])/2;
+    expect(w.contact(x,z,.32)).toBeFalsy();
+    const i=id===-289?6:2,j=(i+2)%8;
+    expect(w.contact((p[i]+p[j])/2,(p[i+1]+p[j+1])/2,.32)).toBeFalsy();
+  }
+  const gates=w.placements.filter(o=>o.kind==='michurinaFence'&&o.plate);
+  expect(gates.map(g=>g.plate)).toEqual(['39','41']);
+  for(const gate of gates){
+    const loc=w.nearest(gate.x,gate.z,undefined,s=>s.id===60228845);
+    expect(w.numberAt(loc.x,loc.z,gate.a+Math.PI,loc.s)).toBe(gate.plate);
+  }
+  const parked=w.placements.filter(o=>o.kind==='car'&&o.shape==='wagon'&&o.roofRails);
+  expect(parked.filter(o=>w.nearest(o.x,o.z,undefined,s=>s.level<=3).s.id===60228845)).toHaveLength(1);
+});
+
+test('Оба выезда на Фрунзе, узкая полоса у торца и проход от лавки на Мичурина', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(60228845),tiny=road(1549030973),outer=road(60228869),cross=road(201483118);
+  const link=outer.find(s=>s.x===main.at(-1).X&&s.z===main.at(-1).Z);
+  expect(link.d).toBeCloseTo(6.44,2);
+  expect(b(link)).toEqual(a(tiny[0]));
+  expect(tiny).toHaveLength(2);
+  expect(tiny[0].d+tiny[1].d).toBeCloseTo(30.86,2);
+  expect(tiny.every(s=>s.kerbed&&s.width===3.97)).toBe(true);
+  expect(b(tiny[1])).toEqual(b(cross[0]));
+  expect(a(cross[0])).toEqual(a(main.at(-2)));
+  expect(cross[0].d).toBeCloseTo(7.66,2);
+  const bends=(id,other)=>w.corners.filter(c=>c.arms.includes(id)&&c.arms.includes(other)&&c.painted);
+  expect(bends(tiny[0].id,link.id).length).toBeGreaterThan(0);
+  expect(bends(main[0].id,link.id)).toHaveLength(2);
+  expect(bends(tiny[0].id,cross[0].id)).toHaveLength(2);
+  for(const s of [...tiny,cross[0]])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const t=Math.min(i*.1,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)
+        throw Error('Коляска не прошла мимо припаркованного седана '+s.id+' / '+dir+' / '+t);
+    }
+  }
+  const opposite=w.placements.filter(o=>o.kind==='michurinaFence'&&o.mode==='gate'&&o.z>1970&&o.z<1980&&o.x> -580&&o.x< -555);
+  expect(opposite).toHaveLength(2);
+  for(const gate of opposite)expect(w.contact(gate.x,gate.z,.16)?.kind).toBe('rail');
+  expect(b(road(1549030975).at(-1))).toEqual(a(road(-114)[0]));
+  expect(b(road(-114).at(-1))).toEqual(b(cross[1]));
+  for(const [id,from,to] of [[-115,154319942,270221545],[-116,201483110,154319942]]){
+    const path=road(id);
+    expect(road(from).map(a)).toContainEqual(a(path[0]));
+    expect(road(to).map(a)).toContainEqual(b(path.at(-1)));
+  }
+  for(const id of [-114,-115,-116])for(const s of road(id))for(let t=0;t<s.d;t+=.1){
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыта тропа у лавки '+id+' / '+t);
+  }
+});
+
+test('Фрунзе у бани и пиццерии сохраняет обе петли и единственный въезд в старые сады', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=nodes(road(60228869)),east=road(154319945),west=road(160393868),rear=road(201483107);
+  expect(main).toContainEqual(a(east[0]));
+  expect(main).toContainEqual(a(west[0]));
+  expect(a(east[0])).not.toEqual(a(west[0]));
+  expect(a(rear[0])).toEqual(a(west[5]));
+  expect(b(rear.at(-1))).toEqual(a(east[5]));
+  expect(rear.reduce((d,s)=>d+s.d,0)).toBeCloseTo(63.01,2);
+  expect(w.survey.houses.some(h=>h[0]===154319943)).toBe(true);
+  expect(w.survey.houses.some(h=>h[0]===1239282315)).toBe(false);
+
+  const first=road(201972142),second=road(201972159).slice(-2);
+  expect(a(first[0])).toEqual(a(second[0]));
+  expect(main).toContainEqual(b(first.at(-1)));
+  expect(main).toContainEqual(b(second.at(-1)));
+  expect(b(first.at(-1))).not.toEqual(b(second.at(-1)));
+  const dirt=road(-119),spur=road(-120);
+  expect(nodes(dirt).filter(p=>main.some(q=>p[0]===q[0]&&p[1]===q[1]))).toEqual([a(dirt[0])]);
+  expect(nodes(dirt)).toContainEqual(a(spur[0]));
+  expect(dirt.every(s=>s.level===3&&s.width<3)).toBe(true);
+  for(const s of [...dirt,...spur,...first,...second,...rear,...road(-121)])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const t=Math.min(i*.1,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)
+        throw Error('Закрыт узкий проезд у бани или кафе '+s.id+' / '+dir+' / '+t);
+    }
+  }
+  const landing=w.placements.find(o=>o.kind==='frSpaWalls'),end=b(road(-117).at(-1));
+  expect(Math.hypot(landing.x-end[0],landing.z-end[1])).toBeLessThan(.24);
+  const rise=t=>w.travelHeight({},landing.x+t*Math.sin(landing.a),landing.z+t*Math.cos(landing.a));
+  expect(rise(1.1)-rise(-.08)).toBeCloseTo(.302,2);
+  expect(rise(5.3)-rise(-.08)).toBeCloseTo(1.51,2);
+  expect(w.placements.filter(o=>o.kind==='car'&&o.taxi)).toHaveLength(2);
+  for(const id of [-117,-118,-122,-123,-124,-125])for(const s of road(id))for(let t=0;t<s.d;t+=.1){
+    if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))throw Error('Закрыт подход на Фрунзе '+id+' / '+t);
+  }
+});
+
+test('У проходной два въезда на одну стоянку, за ЗАГСом отдельный двор, к дверям ведут дорожки', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=nodes(road(60228869)),west=road(147248698),east=road(938767971);
+  expect(main).toContainEqual(b(west.at(-1)));
+  expect(main).toContainEqual(a(east[0]));
+  expect(a(east[0])).not.toEqual(b(west.at(-1)));
+  expect(a(west[0])).toEqual(b(east.at(-1)));
+  expect(a(west[0])).toEqual(a(road(938767970)[0]));
+  expect(road(938767970).every(s=>s.flags&64)).toBe(true);
+  expect(nodes(east)).toContainEqual(a(road(-126)[0]));
+  const yard=road(201972158),walk=nodes(road(929170941));
+  expect(walk).toContainEqual(a(yard.at(-1)));
+  expect(main).toContainEqual(b(yard.at(-1)));
+  expect(main).toContainEqual(a(road(-127)[0]));
+  expect(walk).toContainEqual(b(road(-127).at(-1)));
+  for(const id of [-128,-129,-130])expect(walk).toContainEqual(a(road(id)[0]));
+  expect(nodes(road(270221545))).toContainEqual(b(road(-130).at(-1)));
+  for(const id of [-127,-128,-129,-130])for(const s of road(id)){
+    expect(s.level).toBeGreaterThanOrEqual(4);
+    for(let t=0;t<s.d;t+=.1)if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))
+      throw Error('Закрыт подход у ЗАГСа '+id+' / '+t);
+  }
+  const end=b(road(-129).at(-1)),landing=w.placements.find(o=>o.kind==='shopStairs'&&Math.hypot(o.x-end[0],o.z-end[1])<.15);
+  expect(landing.counts).toEqual([4,1,3,1]);
+  const level=t=>w.travelHeight({},landing.x+t*Math.sin(landing.a),landing.z+t*Math.cos(landing.a));
+  expect(level(1.751)-level(-.07)).toBeCloseTo(.614,2);
+  expect(level(3.126)-level(-.07)).toBeCloseTo(1.041,2);
+  const contact=t=>w.contact(landing.x+t*Math.sin(landing.a),landing.z+t*Math.cos(landing.a),.31);
+  for(let t=0;t<=3.17;t+=.05)expect(contact(t)).toBeFalsy();
+  expect(contact(3.36)).toBeTruthy();
+  for(const s of [...west,...east,...yard,...road(-126)])for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let i=1;i<=Math.ceil(10*s.d);i++){
+      const t=Math.min(i*.1,s.d),q=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!q||!w.advance(p,q.x-p.x,q.z-p.z,0)||Math.hypot(p.x-q.x,p.z-q.z)>.02)
+        throw Error('Нет проезда между машинами у ЗАГСа или завода '+s.id+' / '+dir+' / '+t);
+    }
+  }
+});
+
+test('Оба смещения на Фрунзе, съезды в сторону леса и проход вдоль гаражей', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=nodes(road(201483133)),east=a(road(60228869)[0]),west=road(60228853);
+  expect(main).toContainEqual(east);
+  expect(main).toContainEqual(a(west[0]));
+  expect(Math.hypot(west[0].x-east[0],west[0].z-east[1])).toBeCloseTo(17.33,1);
+  const bend=road(867289121)[0],down=road(457326478),track=road(519137507);
+  expect(a(bend)).toEqual(b(west.at(-1)));
+  expect(a(bend)).toEqual(b(down.at(-1)));
+  expect(b(bend)).toEqual(b(track.at(-1)));
+  expect(bend.d).toBeCloseTo(19.04,1);
+  expect(w.ground(...a(bend))-w.ground(...a(down[0]))).toBeGreaterThan(4);
+  expect(down.every(s=>s.level===1)).toBe(true);
+  expect(track.every(s=>s.level===3)).toBe(true);
+  expect(nodes(road(992753203))).toContainEqual(a(road(-131)[0]));
+  for(const id of [-131,992753204,992753203,849929907])for(const s of road(id)){
+    for(let t=0;t<s.d;t+=.1)if(w.contact(s.x+s.dx*t,s.z+s.dz*t,.31))
+      throw Error('Перекрыта дорожка на Фрунзе '+id+' / '+t);
+  }
+  for(let id=-132;id>=-142;id--){
+    const entry=road(id),walk=nodes(road(id>=-136?-131:992753204));
+    expect(nodes(west)).toContainEqual(a(entry[0]));
+    expect(walk).toContainEqual(b(entry[0]));
+    expect(entry.every(s=>s.level===3&&(s.flags&64))).toBe(true);
+    for(const s of entry)for(const dir of [-1,1]){
+      const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+      for(let j=1;j<=Math.ceil(10*s.d);j++){
+        const t=Math.min(j*.1,s.d),v=w.lanePoint(s,dir>0?t:s.d-t,dir);
+        if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.02)
+          throw Error('Нет проезда перед воротами на Фрунзе '+id+' / '+dir+' / '+t);
+      }
+    }
+  }
+  const parked=w.placements.filter(o=>o.kind==='car'&&o.shape==='wagon'&&o.roofRails);
+  expect(parked.filter(o=>w.nearest(o.x,o.z,undefined,s=>s.level<=3).s.id===60228853)).toHaveLength(1);
+  const car=w.placements.find(o=>o.shape==='tipper');
+  expect(car.l).toBeGreaterThan(8);
+  expect(w.contact(car.x,car.z,.31)).toBeTruthy();
+});
+
+test('Поворот Мочалина в бору, три подъезда к ограде и две разные развилки', async ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=road(867289121),walk=road(810112722),branch=road(992753206);
+  expect(main.every(s=>s.openVerge&&s.width>5.5)).toBe(true);
+  for(const id of [-143,-144,-146,-147,-148])expect(nodes(main)).toContainEqual(a(road(id)[0]));
+  expect(nodes(walk)).toContainEqual(b(road(-143)[0]));
+  expect(b(road(-144)[1])).toEqual(a(road(-145)[0]));
+  const last=b(main.at(-1)),shared=b(branch[0]);
+  expect(a(road(867289120)[0])).toEqual(last);
+  expect(a(branch[0])).toEqual(last);
+  expect(b(walk.at(-1))).toEqual(shared);
+  expect(a(road(992753205)[0])).toEqual(shared);
+  expect(a(road(270221503)[0])).toEqual(shared);
+  expect(road(270221503)[0].width).toBeLessThan(3.5);
+  expect(nodes(walk)).toContainEqual(a(road(519137503)[0]));
+  const lastNodes=[-145,-146,-147,-148].map(id=>b(road(id).at(-1)));
+  for(const p of lastNodes)expect(w.points.get(p.join(','))).toHaveLength(1);
+  // A full traversal on both approaches (including the narrow, unmarked arm).
+  for(const id of [867289121,867289120,992753206,270221503,-143,-144,-145,-146,-147,-148]){
+    for(const s of road(id))for(const dir of [-1,1]){
+      const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+      for(let j=1;j<=Math.ceil(10*s.d);j++){
+        const t=Math.min(j*.1,s.d),v=w.lanePoint(s,dir>0?t:s.d-t,dir);
+        if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.02)
+          throw Error('Нет проезда в бору '+id+' / '+dir+' / '+t);
+      }
+    }
+  }
+  for(const s of walk.concat(road(992753205)))for(let t=0;t<s.d;t+=.1)
+    if(w.contact(s.x+t*s.dx,s.z+t*s.dz,.31))throw Error('Закрыт тротуар '+s.id+' / '+t);
+  const parked=w.placements.filter(o=>o.kind==='car'&&w.nearest(o.x,o.z)?.s.id===-146);
+  expect(parked).toHaveLength(1);
+  expect(parked[0].shape).toBe('jeep');
+  expect(w.placements.filter(o=>o.kind==='borSign')).toHaveLength(2);
+});
+
+test('У Литвиновой асфальт и колея входят в бор раздельно, сквозной связи для машин нет', async ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(325356394),old=road(537907199),near=road(806174172);
+  const drive=near.filter(s=>s.level===3),path=near.filter(s=>s.level===5);
+  expect(b(old.at(-1))).toEqual(a(main[0]));
+  expect(old.every(s=>s.openVerge&&s.width<4&&s.level===2)).toBe(true);
+  expect(main.map(a)).toContainEqual(a(drive[0]));
+  expect(b(drive.at(-1))).toEqual(a(path[0]));
+  expect(w.points.get(a(path[0]).join(','))).toHaveLength(1);
+  expect(b(path.at(-1))).toEqual(a(old[0]));
+  expect(path.map(a)).toContainEqual(a(road(537907198)[0]));
+  expect(a(road(537907200)[0])).toEqual(a(old[0]));
+  expect(road(1004345741).every(s=>s.level===3)).toBe(true);
+  expect(main.map(a)).toContainEqual(a(road(1004345741)[0]));
+  const lanes=main.filter(s=>s.atStart<230).concat(old,drive,road(1004345741));
+  for(const s of lanes)for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let j=1;j<=Math.ceil(10*s.d);j++){
+      const t=Math.min(j*.1,s.d),v=w.lanePoint(s,dir>0?t:s.d-t,dir);
+      if(!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.02)
+        throw Error('Нет проезда у Литвиновой '+s.id+' / '+t);
+    }
+  }
+  for(const s of path.concat(road(537907198),road(537907197)))for(let t=0;t<s.d;t+=.1)
+    if(w.contact(s.x+t*s.dx,s.z+t*s.dz,.31))throw Error('Закрыта тропа '+s.id+' / '+t);
+});
+
+test('У «1 Мая» тропа пересекает тротуар, ворота и Шишкина выходят к разным переходам', async ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(325356394),walk=road(992753205),path=road(519137490);
+  const entry=road(1004345738),spur=road(-149),shishkina=road(519137488);
+  expect(main.map(a)).toContainEqual(a(shishkina[0]));
+  expect(shishkina[0].level).toBe(3);
+  expect(b(walk.at(-1))).toEqual(b(shishkina[0]));
+  expect(walk.map(a)).toContainEqual(b(path[0]));
+  expect(walk.map(a)).toContainEqual(a(spur[0]));
+  expect(b(spur[0])).toEqual(a(entry[0]));
+  expect(main.map(a)).toContainEqual(a(entry[0]));
+  const loc=p=>main.find(s=>s.x===p[0]&&s.z===p[1]).atStart;
+  expect(loc(a(path[0]))-loc(a(entry[0]))).toBeCloseTo(18.9,0);
+  expect(loc(a(shishkina[0]))-loc(a(path[0]))).toBeGreaterThan(66);
+  const signs=main.flatMap(s=>w.at(s.x,s.z).marks.filter(t=>
+    t.x===s.x&&t.z===s.z&&t.kind==='crossing'&&t.posts.some(o=>o.attached)));
+  expect(signs).toHaveLength(2);
+  expect(a(signs[0])).toEqual(a(entry[0]));
+  expect(loc(a(signs[1]))-loc(a(shishkina[0]))).toBeGreaterThan(29);
+  for(const z of signs){
+    const mount=z.posts.find(o=>o.attached);
+    expect(w.placements.some(p=>p.kind==='borPole'&&Math.hypot(p.x-mount.x,p.z-mount.z)<.2)).toBe(true);
+    expect(z.left+z.right).toBeCloseTo(z.road.s.width,2);
+  }
+  const carPark=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-signs[0].x,o.z-signs[0].z)<52);
+  expect(carPark).toHaveLength(10);
+  expect(w.placements.filter(o=>o.kind==='mayGate'&&o.open)).toHaveLength(2);
+  for(const s of path.concat(walk,spur))for(let u=0;u<s.d;u+=.18){
+    if(w.contact(s.x+s.dx*u,s.z+s.dz*u,.31))throw Error('Закрыта пешая связь у санатория '+s.id);
+  }
+  for(const s of entry.concat(shishkina.slice(0,3)))for(const dir of [-1,1]){
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let k=1;k<=Math.ceil(s.d*10);k++){
+      const u=Math.min(s.d,k*.1),target=w.lanePoint(s,dir>0?u:s.d-u,dir);
+      if(!w.advance(p,target.x-p.x,target.z-p.z,0)||Math.hypot(p.x-target.x,p.z-target.z)>.02)
+        throw Error('Нет проезда у санатория '+s.id+' / '+u);
+    }
+  }
+  const slope=w.placements.find(o=>o.kind==='maySlope'),c=Math.cos(slope.a),s=Math.sin(slope.a);
+  const rise=l=>w.travelHeight({},slope.x+c*l,slope.z-s*l);
+  expect(rise(0)-w.ground(slope.x,slope.z)).toBeCloseTo(1.654,2);
+  expect(rise(slope.run-.01)-w.ground(...slope.lo)).toBeLessThan(.06);
+  for(let i=1;i<=29;i++)expect(rise(i*.5)).toBeLessThan(rise((i-1)*.5));
+});
+
+test('У мастерской на Мочалина два въезда, объезд прицепа и отдельный тротуар', async ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const main=road(325356394),walk=road(-150),entry=road(1004345739),lane=road(1004345740);
+  const station=s=>main.find(t=>t.x===s.x&&t.z===s.z).atStart;
+  expect(station(lane[0])-station(entry[0])).toBeCloseTo(38.5,0);
+  expect(entry[0].d).toBeCloseTo(26.4,0);
+  expect(b(entry.at(-1))).toEqual(a(lane[2]));
+  expect(a(walk[0])).toEqual(b(lane[0]));
+  const parked=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-lane[2].x,o.z-lane[2].z)<44);
+  expect(parked).toHaveLength(9);
+  expect(parked.filter(o=>o.raisedHood)).toHaveLength(1);
+  expect(parked.find(o=>o.shape==='sleeper').l).toBeGreaterThan(18);
+  for(const car of parked){
+    const floor=w.carPlane(car);
+    expect(floor.warp).toBeLessThan(.026);
+    expect(Math.hypot(floor.dx,floor.dz)).toBeLessThan(.08);
+  }
+  for(const s of walk){
+    expect(s.level).toBe(4);
+    for(let i=0;i<s.d;i+=.14)if(w.contact(s.x+s.dx*i,s.z+s.dz*i,.32))
+      throw Error('Закрыт тротуар за мастерской');
+  }
+  for(const s of entry.concat(lane))for(const dir of [-1,1]){
+    expect(s.level).toBe(3);
+    const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+    for(let k=1;k<=Math.ceil(s.d*10);k++){
+      const u=Math.min(s.d,k*.1),target=w.lanePoint(s,dir>0?u:s.d-u,dir);
+      if(!w.advance(p,target.x-p.x,target.z-p.z,0)||Math.hypot(p.x-target.x,p.z-target.z)>.02)
+        throw Error('Нет проезда от ворот '+s.id+' / '+u);
+    }
+  }
+});
+
+test('У «Кур гриль» есть проход через дверь, светлая пристройка и пандус', ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome','Общая геометрия обоих браузеров');
+  const {world:w,grill:g}=loadModel(), {point,a}=g;
+  const visitor=(u,t)=>{
+    const [x,z]=point(u,t);
+    return {x,z,a:a-Math.PI,ride:false};
+  };
+  const walls=[[-6,1],[-.83,2.38],[.11,0],[2.43,.6],[2.99,0],[0,-3.3],[2.7,1.67],[-1.42,.52]];
+  for(const p of walls)expect(w.hit(...point(...p),a,false)).toBeTruthy();
+  expect(w.hit(...point(1.73,0),a,true)).toBeTruthy();
+  const floor=w.ground(...point(0,0));
+  for(const [t,h] of [[8.48,0],[7.88,.086],[7.28,.172],[1.37,.172],[0,.204],[-.51,.228]]){
+    expect(w.travelHeight(visitor(1.72,t))-floor).toBeCloseTo(h,3);
+  }
+  const p=visitor(1.73,11.4);
+  function step(walker,x,z){
+    expect(w.advance(walker,x-walker.x,z-walker.z)).toBe(true);
+    expect(Math.hypot(walker.x-x,walker.z-z)).toBeLessThan(.015);
+  }
+  for(const pos of [[1.73,-1.05],[-2.49,-1.05],[-2.49,1.012],[-.1,1.012],[1.73,1.012],[1.73,10.32]]){
+    step(p,...point(...pos));
+  }
+  for(const [u,t] of [[3.49,11.41],[-4.7,3.8],[3.25,.78],[.12,.76],[2.09,2.81],[-2.75,2.23],[2.6,-2.36]]){
+    const who=visitor(u,t);
+    const out=g.indoor(u,t),path=g.route(w,who,out);
+    expect(path.length).toBeGreaterThan(1);
+    for(const [x,z] of path)step(who,x,z);
+    expect(g.indoor(...g.local(who.x,who.z))).toBe(!out);
+  }
+});
+
+test('«Куры гриль» продают девять сочетаний порции и маринада без повторного подарка', ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome','Общий кошелёк обоих браузеров');
+  const js=readFileSync(join(__dirname,'../src/city-shop.js'),'utf8');
+  const shop=vm.compileFunction(js+'\nreturn grillMenu')();
+  const purse={coins:17,burger:1,chicken:1};
+  let saved;
+  const save=()=>saved=JSON.stringify(purse);
+  expect(shop.visit(purse,save)).toBe(4);
+  for(const item of shop.recipes){
+    expect(shop.purchase(purse,save,item.key,1).total).toBe(item.price);
+    expect(item.price).toBe([1,2,4][item.cut]);
+  }
+  const stock=shop.list(purse);
+  expect(stock).toHaveLength(9);
+  expect(new Set(stock.map(x=>x.key)).size).toBe(9);
+  expect(purse.coins).toBe(0);
+  expect(purse.chicken).toBe(1);
+  expect(purse.burger).toBe(1);
+  const loaded={coins:0};
+  shop.restore(loaded,JSON.parse(saved));
+  expect(shop.visit(loaded,save)).toBe(0);
+  expect(shop.list(loaded)).toEqual(stock);
+  const before=JSON.stringify(purse);
+  for(const q of [-1,0,1.5,NaN,10,1])expect(shop.purchase(purse,save,stock[0].key,q)).toBe(null);
+  expect(shop.purchase(purse,save,'chicken',1)).toBe(null);
+  expect(JSON.stringify(purse)).toBe(before);
+  expect(saved).toBe(before);
+});
+
+test('У Фрунзе зайти за курицей, оплатить, выйти и открыть покупку в квестах', async ({page,isMobile},testInfo)=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const click=async selector=>isMobile?page.locator(selector).tap():page.locator(selector).click();
+  const stock=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('shebekino.food.v1')));
+  await page.goto('/index.html#grill',{waitUntil:'domcontentloaded',timeout:90000});
+  await expect(page.locator('#grillOrder')).toBeVisible({timeout:60000});
+  await page.waitForFunction(()=>streetMode.scene?.ready);
+  await testInfo.attach('Вход со стороны Мичурина',{body:await page.screenshot(),contentType:'image/png'});
+  if(isMobile)await click('#grillOrder');
+  else await page.keyboard.press('f');
+  await expect(page.locator('#grillLeave')).toBeVisible({timeout:45000});
+  await expect(page.locator('#streetName')).toHaveText('Куры гриль');
+  const atCounter=await page.evaluate(()=>{
+    const p=streetMode.player;
+    return streetGrill.local(p.x,p.z);
+  });
+  expect(atCounter[1]).toBeCloseTo(-1.046,1);
+  await click('#grillOrder');
+  await expect(page.locator('#grillBonus')).toContainText('4 монеты');
+  await click('#grillCuts button:nth-child(2)');
+  await click('#grillSpices button:nth-child(2)');
+  await click('#grillMore');await click('#grillMore');
+  await expect(page.locator('#grillPay')).toBeDisabled();
+  await click('#grillLess');await click('#grillLess');
+  await expect(page.locator('#grillPay')).toHaveText('Купить за 2 монеты');
+  await testInfo.attach('Порции и маринады',{body:await page.screenshot(),contentType:'image/png'});
+  await click('#grillPay');
+  await expect(page.locator('#grillMeal')).toHaveText('Половинка × 1');
+  await expect(page.locator('#grillMarinade')).toHaveText('Чесночный маринад');
+  expect(await stock()).toMatchObject({grillVisit:true,grilled11:1,coins:2});
+  await click('#grillAgain');
+  await expect(page.locator('#grillBonus')).toBeHidden();
+  if(isMobile)await click('#grillCancel');else await page.keyboard.press('Escape');
+  await click('#grillLeave');
+  await expect(page.locator('#grillOrder')).toContainText('Войти',{timeout:45000});
+  await expect(page.locator('#grillOrder')).toBeVisible({timeout:45000});
+  await expect(page.locator('#grillLeave')).toBeHidden();
+  await page.goto('/index.html?reload=1',{waitUntil:'domcontentloaded',timeout:90000});
+  await expect(page.locator('html')).toHaveClass(/gameReady/,{timeout:60000});
+  await page.keyboard.press('b');
+  await click('#chronicle [data-menu="pack"]');
+  await expect(page.locator('[data-meal="grilled11"]')).toContainText('Половинка с чесноком × 1');
+  await click('#chronicle .dismiss');
+  await click('#open');
+  await page.locator('#placeSearch').fill('куры гриль');
+  await click('button[data-place="frunze-grill"]');
+  await expect(page.locator('#grillOrder')).toBeVisible({timeout:45000});
+  await click('#grillOrder');
+  await expect(page.locator('#grillLeave')).toBeVisible({timeout:45000});
+  await click('#grillOrder');
+  await expect(page.locator('#grillBonus')).toBeHidden();
+  await expect(page.locator('#grillBalance')).toHaveText('2 монеты');
+  expect(errors).toEqual([]);
+});
+
+test('Титовка. Три коротких подъезда к дворам пересекают дорожку, машины оставляют проход', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Одна и та же карта в обоих браузерах');
+  const w=loadWorld(),ends=s=>[[s.x,s.z],[s.X,s.Z]],road=id=>w.segments.filter(s=>s.id===id);
+  const links=id=>road(id).flatMap(ends),walk=links(-150),line=links(325356394);
+  const drives=[-151,-152,-153].map(road);
+  for(const drive of drives){
+    const [[x,z],joint]=ends(drive[0]);
+    expect(line).toContainEqual([x,z]);
+    expect(walk).toContainEqual(joint);
+    expect(drive[0].d).toBeGreaterThan(6.1);
+    expect(drive[0].d).toBeLessThan(7.5);
+    for(const s of drive){
+      expect(s.level).toBe(3);
+      for(const dir of [-1,1]){
+        const end=dir>0?0:s.d;
+        const p={...w.lanePoint(s,end,dir),ride:true};
+        for(let k=1;k<=Math.ceil(s.d*10);k++){
+          const goal=w.lanePoint(s,end+dir*Math.min(k/10,s.d),dir);
+          w.advance(p,goal.x-p.x,goal.z-p.z,0);
+          if(Math.hypot(p.x-goal.x,p.z-goal.z)>.02)throw Error('Закрыт подъезд '+s.id);
+        }
+      }
+    }
+  }
+  const alert=w.placements.find(o=>o.bends);
+  const {s}=w.nearest(alert.x,alert.z);
+  expect(s.id).toBe(325356394);
+  expect(Math.sin(alert.a)*s.dx+Math.cos(alert.a)*s.dz).toBeGreaterThan(.97);
+  const autos=w.placements.filter(o=>o.kind==='car');
+  const near=(p,r)=>autos.filter(o=>Math.hypot(p.x-o.x,p.z-o.z)<r);
+  const parked=near(alert,37).concat(drives.flatMap(([p])=>near(p,27)));
+  const unique=[...new Set(parked)];
+  expect(unique).toHaveLength(10);
+  expect(unique.filter(o=>o.shape==='boxVan')).toHaveLength(1);
+  for(const o of unique){
+    const plane=w.carPlane(o);
+    expect(plane.warp).toBeLessThan(.027);
+    expect(Math.hypot(plane.dx,plane.dz)).toBeLessThan(.108);
+  }
+});
+
+test('У берега в Титовке. Сквозная дорожка, стройка и площадка напротив домов № 36 и 42', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const w=loadWorld(),road=id=>w.segments.filter(s=>s.id===id);
+  const pts=way=>way.flatMap(s=>[[s.x,s.z],[s.X,s.Z]]);
+  const street=road(325356394),walk=road(-150),lot=road(-154),spur=road(-155);
+  expect(walk.every(s=>s.level===4)).toBe(true);
+  expect(walk.reduce((d,s)=>d+s.d,0)).toBeGreaterThan(410);
+  for(const [a,b] of [[walk,walk.slice(1)],[lot,lot.slice(1)],[spur,spur.slice(1)]]){
+    expect(b.every((s,i)=>s.x===a[i].X&&s.z===a[i].Z)).toBe(true);
+  }
+  expect(lot.concat(spur).every(s=>s.level===3&&(s.flags&64))).toBe(true);
+  for(const p of [pts(lot)[0],pts(lot).at(-1)])expect(pts(street)).toContainEqual(p);
+  expect(pts(lot)).toContainEqual(pts(spur)[0]);
+  const crosses=way=>new Set(pts(way).filter(([x,z])=>walk.some(s=>s.x===x&&s.z===z)).map(String));
+  expect(crosses(lot).size).toBe(2);
+  expect(crosses(road(446901341)).size).toBe(1);
+  const fixtures=kind=>w.placements.filter(o=>o.kind==='titMeadow'+kind);
+  for(const [key,count] of Object.entries({Swing:1,Slide:1,Balance:1,Bars:1,Bench:2,Hoop:5,Sandpit:1,Foot:6})){
+    const parts=fixtures(key);
+    expect(parts).toHaveLength(count);
+    expect(parts.every(o=>w.hit(o.x,o.z,o.a,false))).toBe(true);
+  }
+  for(const [id,no] of [[-415,'36'],[-421,'42']]){
+    const home=w.addresses.find(o=>o.id===id);
+    expect(home.number).toBe(no);
+    expect(home.key).toBe(street[0].key);
+  }
+  const plates=w.placements.filter(o=>o.plate==='meadow42');
+  expect(plates).toHaveLength(1);
+  const [plate]=plates;
+  expect(plate).toMatchObject({kind:'svcSheet',address:-421});
+  const boxes=w.placements.filter(o=>o.kind==='svcSheet'&&o.mailbox&&Math.hypot(o.x-plate.x,o.z-plate.z)<150);
+  expect(boxes).toHaveLength(2);
+  expect(boxes.every(o=>Math.abs(o.mailOffset)+.19<o.step/2)).toBe(true);
+  const shade=fixtures('Sandpit')[0],turn=lot.at(-1);
+  expect(Math.hypot(shade.x-plate.x,shade.z-plate.z)).toBeLessThan(42);
+  const cars=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-turn.X,o.z-turn.Z)<32);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['hatch','saloon']);
+  expect(cars.find(o=>o.shape==='saloon').sunStrip).toBe(true);
+  expect(cars.every(o=>w.carPlane(o).warp<.02)).toBe(true);
+  const gate=w.placements.find(o=>o.kind==='titYardLozenges');
+  const pump=w.placements.find(o=>o.kind==='titYardPump');
+  expect(w.hit(pump.x,pump.z,pump.a,false)).toBeTruthy();
+  expect(w.hit(gate.x,gate.z,gate.a,true)).toBeTruthy();
+  for(let dist=3;dist<=13;dist+=.5){
+    expect(w.hit(gate.x+dist*Math.sin(gate.a),gate.z+dist*Math.cos(gate.a),gate.a,true)).toBeFalsy();
+  }
+  const verge=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-gate.x,o.z-gate.z)<51);
+  expect(verge.map(o=>o.shape)).toEqual(['hatch']);
+  expect(w.carPlane(verge[0]).warp).toBeLessThan(.02);
+});
+
+test('Тихвинский храм. Оба крыльца, подходы к остановкам и переход через Мочалина', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel(),home=id=>w.addresses.find(o=>o.id===id);
+  const road=id=>w.segments.filter(s=>s.id===id);
+  const fixtures=kind=>w.placements.filter(o=>o.kind==='titTemple'+kind);
+  const local=(o,u,v)=>[o.x+Math.cos(o.a)*u+Math.sin(o.a)*v,o.z-Math.sin(o.a)*u+Math.cos(o.a)*v];
+  const touch=pt=>w.hit(...pt,0,false)?.kind;
+  const church=detail.buildings.get(-441),shop=detail.buildings.get(589793976);
+  expect(home(-441).number).toBe('33');
+  expect(home(-447).number).toBe('64');
+  expect(fixtures('BlueGate')[0].address).toBe(-447);
+  expect(home(589793976).number).toBe('33А');
+  const base=w.ground(church.x,church.z);
+  expect(touch(local(church,0,0))).toBe('house');
+  for(const [x,z,u,v] of [[6.84,-8.52,2.47,-8.52],[-6.84,-8.52,-2.47,-8.52],[14.75,0,9.91,0]]){
+    let prev=0;
+    for(let i=0;i<=24;i++){
+      const pt=local(church,x+(u-x)*i/24,z+(v-z)*i/24);
+      expect(touch(pt)).toBeFalsy();
+      const h=w.travelHeight({x:pt[0],z:pt[1]})-base;
+      expect(Math.abs(h-prev)).toBeLessThan(.16);
+      prev=h;
+    }
+    expect(prev).toBeCloseTo(2.65,2);
+  }
+  expect(fixtures('BellPier')).toHaveLength(2);
+  const bell=fixtures('Bells')[0],stop=fixtures('Stop')[0];
+  expect(touch([bell.x,bell.z])).toBeFalsy();
+  for(let t=0;t<=20;t++){
+    expect(touch(local(stop,0,2.3-.098*t))).toBeFalsy();
+    expect(touch(local(shop,.34,5.86-.21*t))).toBeFalsy();
+  }
+  expect(touch(local(stop,0,-.44))).toBe('rail');
+  expect(touch(local(shop,0,.91))).toBe('house');
+  for(const x of [-4,4])expect(touch(local(shop,x,2.1))).toBe('house');
+  const pts=id=>road(id).flatMap(s=>[[s.x,s.z],[s.X,s.Z]]);
+  for(const [a,b] of [[-150,-156],[-156,-157],[-156,-158],[-157,-159],[-157,325356394],[519137516,877936690]]){
+    expect(pts(a).some(([x,z])=>pts(b).some(([u,v])=>x===u&&z===v))).toBe(true);
+  }
+  for(const id of [519137516,877936690])expect(road(id).every(s=>s.width===3.45)).toBe(true);
+  const cars=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-stop.x,o.z-stop.z)<43);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','hatch','saloon','wagon']);
+  for(const o of cars){
+    const plane=w.carPlane(o);
+    expect(plane.warp).toBeLessThan(.023);
+    expect(Math.hypot(plane.dx,plane.dz)).toBeLessThan(.09);
+  }
+});
+
+test('За Тихвинским храмом свободны тротуар и съезды к припаркованным машинам', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w}=loadModel(), path=w.segments.filter(s=>s.id===-160);
+  expect(path.reduce((d,s)=>d+s.d,0)).toBeCloseTo(167.75,1);
+  expect(path.every(s=>s.level===4&&s.width===1.18)).toBe(true);
+  for(const id of [-157,877936690]){
+    const nodes=new Set(w.segments.filter(s=>s.id===id).flatMap(s=>[[s.x,s.z],[s.X,s.Z]].map(p=>p.join())));
+    expect(path.some(s=>nodes.has([s.x,s.z].join())||nodes.has([s.X,s.Z].join()))).toBe(true);
+  }
+  let blocked=0;
+  for(const s of path)for(let j=0;j<=Math.ceil(s.d*4);j++){
+    const t=Math.min(j*.25,s.d);
+    if(w.hit(s.x+s.dx*t,s.z+s.dz*t,.28,false))blocked++;
+  }
+  expect(blocked).toBe(0);
+  const niva=w.placements.find(o=>o.compact4x4);
+  const cars=w.placements.filter(o=>o.kind==='car'&&Math.hypot(o.x-niva.x,o.z-niva.z)<84);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','hatch','hatch','hatch','jeep','saloon','saloon']);
+  for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.003);
+  const stacks=w.placements.filter(o=>o.kind==='titWestBlocks'&&o.count===2&&Math.hypot(o.x-niva.x,o.z-niva.z)<84);
+  expect(stacks).toHaveLength(3);
+  for(const o of stacks)expect(w.hit(o.x,o.z,0,false).kind).toBe('rail');
+});
+
+test('Мочалина, 49 и два поворота у «Пивного причала»', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel(),way=id=>w.segments.filter(s=>s.id===id);
+  expect(w.addresses.find(o=>o.id===-481).number).toBe('49');
+  const path=way(-161),prev=way(-160).at(-1);
+  expect([path[0].x,path[0].z]).toEqual([prev.X,prev.Z]);
+  expect(path.reduce((d,s)=>d+s.d,0)).toBeCloseTo(46.84,1);
+  let blocked=0;
+  for(const s of path)for(let t=0;t<s.d;t+=.25){
+    if(w.hit(s.x+s.dx*t,s.z+s.dz*t,0,false,.04))blocked++;
+  }
+  expect(blocked).toBe(0);
+  // Joining both arms at a single crossroads would move the west exit
+  // into the front garden and the crosswalk into the side road.
+  const a=way(589793983)[0],b=way(446901343).at(-1);
+  const mid=way(325356394).find(s=>s.x===a.x&&s.z===a.z&&s.X===b.X&&s.Z===b.Z);
+  expect(mid.d).toBeCloseTo(17.88,1);
+  const mark=w.at(mid.x,mid.z).marks.find(o=>o.kind==='crossing'&&o.road.s===mid);
+  expect(mark.road.t).toBeGreaterThan(4);
+  expect(mark.road.t).toBeLessThan(mid.d-4);
+  for(const s of [...way(589793983),...way(446901343)]){
+    expect(s.level).toBe(3);
+    const heading=Math.atan2(s.dx,s.dz);
+    for(let t=0;t<s.d;t+=.33){
+      for(const a of [heading,heading+Math.PI]){
+        if(w.hit(s.x+s.dx*t,s.z+s.dz*t,a,true,.09))blocked++;
+      }
+    }
+  }
+  expect(blocked).toBe(0);
+  const store=w.addresses.find(o=>o.id===1442790175);
+  expect(store.number).toBe('120');
+  expect(store.key).toBe(w.addresses.find(o=>o.id===-481).key);
+  const [x,z]=detail.buildings.get(1442790175).sill;
+  const stair=w.placements.find(o=>o.kind==='shopStairs'&&Math.hypot(o.x-x,o.z-z)<12);
+  const point=(u,t)=>[stair.x+Math.sin(stair.a)*t+Math.cos(stair.a)*u,
+    stair.z+Math.cos(stair.a)*t-Math.sin(stair.a)*u];
+  const base=w.ground(stair.x,stair.z);
+  expect(stair.counts).toEqual([3,1]);
+  for(let j=0;j<=24;j++){
+    const [x,z]=point(0,j/10);
+    expect(w.hit(x,z,0,false)).toBeFalsy();
+    expect(w.travelHeight({x,z})-base).toBeCloseTo(.521*Math.min(1,j/10.26),3);
+  }
+  for(const d of [-1,1])expect(w.hit(...point(d*.823,1.41),0,false).kind).toBe('rail');
+  expect(w.hit(...point(0,2.899),0,false).kind).toBe('house');
+  const cars=w.placements.filter(o=>o.prichal||o.orchardRack||o.villageVan||o.orchardRed);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','saloon','saloon','van','van','wagon']);
+  for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.003);
+});
+
+test('Арки, дома Мочалина 59–63 и две независимые дорожки у палисадников', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel(),way=id=>w.segments.filter(s=>s.id===id);
+  const corners=[-496,-497,-498].map(id=>detail.buildings.get(id));
+  expect(corners.map(m=>m.archWing)).toEqual(['core','porch','annex']);
+  for(const m of corners)expect(m.sill).toEqual(corners[0].sill);
+  const street=w.addresses.find(o=>o.id===-481).key;
+  for(const [id,n] of [[-508,'59'],[-512,'61'],[-515,'63']]){
+    expect(w.addresses.find(o=>o.id===id)).toMatchObject({key:street,number:n});
+    expect(detail.buildings.get(id).front).toBe(3);
+  }
+  expect(w.placements.find(o=>o.enamel==='63').kind).toBe('titWestGate');
+  for(const [id,level,width,len] of [[-162,4,1.24,100.139],[-163,5,.84,49.491]]){
+    const path=way(id);
+    expect(path.every(s=>s.level===level&&s.width===width)).toBe(true);
+    expect(path.reduce((d,s)=>d+s.d,0)).toBeCloseTo(len,1);
+    let blocked=0,maxChange=0;
+    for(const s of path)for(let t=0;t<s.d;t+=.25)for(const off of [-.224,0,.224]){
+      const x=s.x+s.dx*t-s.dz*off,z=s.z+s.dz*t+s.dx*off;
+      if(w.hit(x,z,0,false,.04))blocked++;
+      maxChange=Math.max(maxChange,Math.abs(w.surface(x,z)-w.surface(x+s.dx*.15,z+s.dz*.15)));
+    }
+    expect(blocked).toBe(0);
+    expect(maxChange).toBeLessThan(.015);
+  }
+  const walk=way(-162);
+  const cars=w.placements.filter(o=>o.kind==='car'&&walk.some(s=>Math.hypot(s.x-o.x,s.z-o.z)<10));
+  expect(cars.map(o=>o.shape).sort()).toEqual(['classic','hatch','wagon']);
+  for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.003);
+  const pallets=w.placements.filter(o=>o.kind==='titWestPallet');
+  expect(pallets).toHaveLength(2);
+  for(const o of pallets)expect(w.hit(o.x,o.z,0,false).kind).toBe('rail');
+});
+
+test('Мочалина, 144. Общий перекрёсток 2013 года, остановка и две лестницы «Айсберга»', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel(),way=id=>w.segments.filter(s=>s.id===id);
+  const a=way(325356394).at(-1),b=way(1004345731)[0],c=way(146623628).at(-1),d=way(1004345735)[0];
+  expect([a.X,a.Z]).toEqual([b.x,b.z]);
+  expect([c.X,c.Z]).toEqual([d.x,d.z]);
+  expect([b.x,b.z]).toEqual([d.x,d.z]);
+  expect(w.points.get(b.x+','+b.z)).toHaveLength(4);
+  const id=929165429,market=detail.buildings.get(id);
+  expect(market).toMatchObject({front:0,wrap:3,iceberg:true,ridge:0});
+  for(const [house,n] of [[-518,'134'],[-523,'138'],[-527,'65'],[-533,'140'],[id,'144']])
+    expect(w.addresses.find(o=>o.id===house)).toMatchObject({key:a.key,number:n});
+  expect(detail.buildings.get(-541).floors).toBe(2);
+  for(const wing of [-539,-540,-542,-543])expect(detail.buildings.get(wing).floors).toBe(1);
+  const path=way(-164).concat(way(-165));
+  expect(path.reduce((d,s)=>d+s.d,0)).toBeCloseTo(88.292,2);
+  let blocked=0;
+  for(const [j,s] of path.entries()){
+    if(j)expect([s.x,s.z]).toEqual([path[j-1].X,path[j-1].Z]);
+    for(let i=0;i<s.d;i+=.149)for(const off of [-.311,0,.311]){
+      if(w.hit(s.x+s.dx*i-s.dz*off,s.z+s.dz*i+s.dx*off,0,false,.048))blocked++;
+    }
+  }
+  expect(blocked).toBe(0);
+  const near=o=>Math.hypot(o.x-market.sill[0],o.z-market.sill[1])<36;
+  const side=(x,z)=>c.dx*(z-c.Z)-c.dz*(x-c.X);
+  const cars=w.placements.filter(o=>o.kind==='car'&&near(o)&&side(o.x,o.z)*side(...market.sill)>0);
+  expect(cars.map(o=>o.shape).sort()).toEqual(['jeep','saloon','semi']);
+  expect(cars.find(o=>o.coldStore)).toMatchObject({shape:'semi',l:16.43});
+  for(const o of cars)expect(w.carPlane(o).warp).toBeLessThan(.011);
+  const stop=w.placements.find(o=>o.kind==='titWestBusArc'&&near(o));
+  const local=(o,u,v)=>({x:o.x+Math.cos(o.a)*u+Math.sin(o.a)*v,z:o.z-Math.sin(o.a)*u+Math.cos(o.a)*v});
+  const free=p=>!w.hit(p.x,p.z,0,false);
+  expect(free(local(stop,0,-.52))).toBe(false);
+  for(let i=.033;i<2.6;i+=.102)expect(free(local(stop,0,i))).toBe(true);
+  const stair=detail.stairs.find(near);
+  expect(stair.profile.map(t=>t[1])).toEqual([0,.615,.615,0]);
+  const base=w.ground(...stair.anchor);
+  for(let i=0;i<=10.52;i+=.084){
+    const p=local(stair,-.61,i);
+    expect(free(p)).toBe(true);
+    expect(w.travelHeight(p)-base).toBeCloseTo(.615*Math.min(1,i/1.381,(10.52-i)/1.381),2);
+  }
+  expect(free(local(stair,-1.29,5.26))).toBe(false);
+});
+
+test('За объездной. Мочалина без бордюра, стоянка и доступный павильон «Титовка»', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const way=w.segments.filter(s=>s.id===1004345731);
+  expect(way.reduce((n,s)=>n+s.d,0)).toBeCloseTo(783.834,2);
+  expect(way.every(s=>s.openVerge&&s.width===5.8)).toBe(true);
+  for(const [house,front,tit] of [[-544,1,'wineVerge'],[-548,1,'blueLedges'],[-556,1,'chocolateBand'],
+    [-566,3,'looseBlock'],[-568,1,'noticeWall'],[-570,1,'forestLoft']])
+    expect(detail.buildings.get(house)).toMatchObject({front,tit});
+  expect(detail.buildings.get(-566).floors).toBe(2);
+  for(const s of way.slice(0,6)){
+    for(let i=0;i<s.d;i+=.337)for(const d of [-1,1]){
+      expect(w.hit(s.x+s.dx*i-s.dz*d*1.21,s.z+s.dz*i+s.dx*d*1.21,
+        Math.atan2(s.dx,s.dz)+(d===1?0:Math.PI),true,.138)).toBeFalsy();
+    }
+  }
+  const car=w.placements.find(o=>o.byBanner);
+  expect(car.shape).toBe('saloon');
+  expect(w.carPlane(car).warp).toBeLessThan(.011);
+  expect(w.hit(car.x,car.z,0,false)).toBeTruthy();
+  const stop=w.placements.find(o=>o.kind==='titWestSquares');
+  const node=w.survey.marks.find(([kind,x,z])=>kind==='bus_stop'&&Math.hypot(x-stop.x,z-stop.z)<.03);
+  expect(node[3]).toBe('Титовка');
+  expect(w.areaName(stop.x,stop.z)).toBe('Остановка «Титовка»');
+  const local=(u,v)=>[stop.x+Math.cos(stop.a)*u+Math.sin(stop.a)*v,
+    stop.z-Math.sin(stop.a)*u+Math.cos(stop.a)*v];
+  const base=w.ground(stop.x,stop.z);
+  for(let i=-.81;i<3.96;i+=.121)for(const x of [-1.5,0,1.51]){
+    const p=local(x,i);
+    expect(w.hit(...p,0,false,.042)).toBeFalsy();
+    expect(w.ground(...p)).toBeCloseTo(base,3);
+  }
+  for(const [x,z] of [[-2.576,1.33],[-2.228,0],[.27,-1.516],[2.414,.2],[2.671,1.25]])
+    expect(w.hit(...local(x,z),0,false)).toBeTruthy();
+});
+
+test('Мочалина, 81. Стоянки, ограда и боковая коляска в воротах и под переходом', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  expect(detail.buildings.get(-586)).toMatchObject({front:3,tit:'tripleVent'});
+  const p=point(1065.78,13.186),way=w.nearest(...p).s;
+  expect(w.numberAt(...p,a,way)).toBe('81');
+  expect(w.numberAt(...p,a+Math.PI,way)).not.toBe('81');
+  for(const [x,z,flag] of [[1086.529,19.015,'plumbingVan'],[1111.998,2.077,'spareCover'],[1123.227,4.744,'smallHatch']]){
+    const [u,v]=point(x,z);
+    const car=w.placements.find(o=>o[flag]&&Math.hypot(u-o.x,v-o.z)<.02);
+    expect(car).toBeTruthy();
+    expect(w.carPlane(car).warp).toBeLessThan(.011);
+    expect(w.hit(u,v,0,false)).toBeTruthy();
+  }
+  for(const [x,z] of [[1091.4,22.341],[1095.35,22.43],[1076.405,21.5],[1083,21.88]]){
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  }
+  // The path describes the bike, not the combined envelope. When returning,
+  // keep the sidecar over the same ground on the other side of the rider.
+  const drives=[[1097.248,17.74,1102.716,43.27,.51],[1090.012,42.128,1088.86,53.151,.181],
+    [1071.465,37.971,1073.439,16.56,.51],[1055.872,36.033,1058.037,15.48,.51]];
+  for(const [x,z,u,v,margin] of drives)for(const reverse of [false,true])for(const offset of [-margin,0,margin]){
+    const dx=offset+(reverse?Math.sign(z-v)*.667:0);
+    const [start,end]=[point(x+dx,z),point(u+dx,v)];
+    const [[sx,sz],[tx,tz]]=reverse?[end,start]:[start,end];
+    const rider={x:sx,z:sz,a:Math.atan2(tx-sx,tz-sz),ride:true};
+    for(let i=0;i<=140;i++){
+      const t=i/140;
+      expect(w.hit(sx+(tx-sx)*t,sz+(tz-sz)*t,rider.a,true,.12)).toBeFalsy();
+    }
+    w.advance(rider,tx-sx,tz-sz);
+    expect(Math.hypot(tx-rider.x,tz-rider.z)).toBeLessThan(.003);
+  }
+});
+
+// When turned around the wheels and sidecar swap sides. Use the same
+// 1.72 m envelope on the lane, with its two offsets, 1.30 and 0.42 m.
+// After driving each line, back out along it with the steering unchanged.
+function checkGardenDrives(w,point,drives){
+  for(const [x,z,u,v,margin] of drives)for(const reverse of [false,true])for(const offset of [-margin,0,margin]){
+    const dx=offset+(reverse?Math.sign(z-v)*.88:0);
+    const [start,end]=[point(x+dx,z),point(u+dx,v)];
+    const [[sx,sz],[tx,tz]]=reverse?[end,start]:[start,end];
+    const rider={x:sx,z:sz,a:Math.atan2(tx-sx,tz-sz),ride:true};
+    for(let i=0;i<=140;i++){
+      const t=i/140;
+      const hit=w.hit(sx+(tx-sx)*t,sz+(tz-sz)*t,rider.a,true,.12);
+      if(hit)throw new Error(`Въезд ${x}, ${z}, смещение ${dx}, шаг ${i} — ${hit.kind}`);
+    }
+    w.advance(rider,tx-sx,tz-sz);
+    expect(Math.hypot(tx-rider.x,tz-rider.z)).toBeLessThan(.003);
+    w.advance(rider,sx-tx,sz-tz);
+    expect(Math.hypot(sx-rider.x,sz-rider.z)).toBeLessThan(.003);
+  }
+}
+
+test('Мочалина, 172. Заезды между шинами, под навес и к воротам в обе стороны', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  const site=point(1187,42);
+  const pallets=w.placements.filter(o=>o.kind==='titWestBlocks'&&Math.hypot(o.x-site[0],o.z-site[1])<7);
+  expect(pallets.map(o=>o.count)).toEqual([2,1,1,2,1,1]);
+  for(const stack of pallets)expect(w.hit(stack.x,stack.z,0,false).kind).toBe('rail');
+  expect(detail.buildings.get(-598)).toMatchObject({front:1,tit:'ochrePipes'});
+  const p=point(1157.997,18.936),way=w.nearest(...p).s;
+  expect(w.numberAt(...p,a+Math.PI,way)).toBe('172');
+  expect(w.numberAt(...p,a,way)).not.toBe('172');
+  for(const [x,z,flag] of [[1197.417,18.783,'byTyres'],[1202.047,17.793,'roundBack'],[1160.541,44.627,'orchardSide']]){
+    const [u,v]=point(x,z);
+    const car=w.placements.find(o=>o[flag]&&Math.hypot(u-o.x,v-o.z)<.02);
+    expect(car).toBeTruthy();
+    expect(w.carPlane(car).warp).toBeLessThan(.011);
+    expect(w.hit(u,v,0,false)).toBeTruthy();
+  }
+  for(const [x,z] of [[1141.488,10.813],[1162.634,6.685],[1166.959,6.669],[1199.154,11.826],[1199.724,42.381]]){
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  }
+  const drives=[
+    [1163.543,22.424,1164.221,6.052,0.523],
+    [1198.113,31.42,1198.263,51.58,0.135],
+    [1177.733,28.021,1180.91,48.842,0.337],
+    [1170.764,29.073,1176.127,48.393,0.542],
+    [1178.174,24.328,1178.701,8.107,0.546],
+    [1147.116,18.963,1146.152,5.374,0.284],
+    [1205.696,33.487,1202.803,43.014,0.436],
+    [1192.744,24.561,1193.702,10.914,0.415]
+  ];
+  checkGardenDrives(w,point,drives);
+});
+
+test('Мочалина, 97 и 184. Калитки, проезд мимо седанов и опоры для лозы', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  const p=point(1233.418,38.72),t=point(1265.46,42.5),way=w.nearest(...p).s;
+  expect(w.numberAt(...p,a,way)).toBe('97');
+  expect(w.numberAt(...t,a+Math.PI,way)).toBe('184');
+  expect(detail.buildings.get(-633)).toMatchObject({front:3,tit:'blueLoggia'});
+  expect(detail.buildings.get(-628)).toMatchObject({front:1,tit:'creamLintels'});
+  const cars=w.placements.filter(o=>o.vineYard);
+  expect(cars).toHaveLength(8);
+  expect(cars.filter(o=>o.vineSedan)).toHaveLength(2);
+  for(const o of cars){
+    expect(w.carPlane(o).warp).toBeLessThan(.011);
+    expect(w.hit(o.x,o.z,0,false)).toBeTruthy();
+  }
+  for(const [x,z] of [[1233.541,47.253],[1265.568,30.526],[1221.856,27.031],[1224.192,48.119],[1230.81,49.286],
+    [1273.001,49.95],[1270.721,60.639]]){
+    expect(w.hit(...point(x,z),0,false)?.kind).toBe('rail');
+  }
+  expect(w.hit(...point(1227.501,48.742),0,false)).toBeFalsy();
+  // Include both tracks around the parked silver saloon, the line
+  // past the garden wall and the shoulders either side of the pump.
+  const drives=[
+    [1235.013,36.662,1240.13,21.161,0.3],
+    [1237.395,41.14,1239.661,52.8,0.47],
+    [1264.827,42.81,1265.262,32.477,0.371],
+    [1254.878,40.427,1258.661,50.103,0.341],
+    [1249.391,41.086,1247.232,55.139,0.181],
+    [1233.848,39.717,1233.298,45.248,0.433],
+    [1243.682,40.448,1244.278,64.673,0.129],
+    [1221.89,34.347,1219.471,46.116,0.295],
+    [1291.173,43.193,1290.616,31.185,0.224],
+    [1239.922,34.99,1242.605,14.334,0.26],
+    [1224.112,35.077,1223.028,20.44,0.28]
+  ];
+  checkGardenDrives(w,point,drives);
+});

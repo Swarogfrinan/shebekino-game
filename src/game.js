@@ -20189,7 +20189,7 @@ const stops=[
  {id:'leninKosmos',name:'Кинотеатр «Космос»',address:'Улица Ленина · остановка и площадь, 2013 год',...(()=>{const p=leninAt(90.8,-1.30),q=kosmosFront;return {x:p.x,z:p.z,yaw:Math.atan2(p.x-q.x,p.z-q.z),pitch:.04,zoom:2.9}})()},
  {id:'leninFreedom',name:'Ленина у Свободы',address:'Прогулка к супермаркету «Айсберг» на Луговой',...(()=>{const p=leninAt(68.9,-1.80),q=leninAt(77);return {x:p.x,z:p.z,yaw:Math.atan2(p.x-q.x,p.z-q.z),pitch:.035,zoom:3.2}})()},
  {id:'cartridges',name:'Заправка картриджей',address:'Карла Маркса, 7 · белая Nissan Serena у входа в кабинет',...serviceLanding,yaw:serviceFacade.angle,pitch:-.075,zoom:4.7},
- {id:'grill',name:'Куры гриль',address:'Киоск у музея · курица с вертела',...grillArrival,pitch:.10,zoom:4.4},
+ {id:'grill',name:'Киоск у музея',address:'Курица с вертела · 4 монеты',...grillArrival,pitch:.10,zoom:4.4},
  {id:'schoolFour',name:'МБОУ СОШ № 4',address:'Ленина, 19 · серая школа с синей крышей',...doorView(schoolPortal,-.83,5.67,-.146),pitch:-.212,zoom:2.59},
  {id:'parish',name:'Храм «Всех скорбящих Радость»',address:'Ленина, 60А · храм и церковная лестница',...doorView(parishSite,0,parishWalkLength),yaw:parishSite.angle,pitch:-.38,zoom:13.8},
  {id:'likeFlor',name:'LikeFlor',address:'Цветочный магазин · Московская, 21',x:-161.5,z:-8.65,yaw:.05,pitch:-.09,zoom:4.85},
@@ -20280,7 +20280,7 @@ function placeType(s){
  if(['likeFlor','flowers13','fasol','postal17','shibeko'].includes(s.id))return 'Заведения';
  if(['khimik','forestGate','duelGlade'].includes(s.id))return 'Парк и дворы';
  if(/^(paz|motorbike)/.test(s.id||''))return 'Транспорт';
- if(/^(ozon|wb)/.test(s.id||'')||/дяд|бургер|^айсберг$|гриль|картридж/i.test(s.name))return 'Заведения';
+ if(s.id==='grill'||/^(ozon|wb)/.test(s.id||'')||/дяд|бургер|^айсберг$|гриль|картридж/i.test(s.name))return 'Заведения';
  if(/нежегол|набережн|двор|горки|сквер|входа в парк/i.test(s.name))return 'Парк и дворы';
  return 'Город'
 }
@@ -20345,6 +20345,13 @@ for(const [i,s] of stops.entries()){
   view.focus({preventScroll:true})
  };
  registerPlace(b,s.name,s.address,placeType(s),searchHints(s))
+}
+{
+ const b=document.createElement('button');b.type='button';b.className='stop';b.dataset.place='frunze-grill';
+ const title=document.createElement('span'),address=document.createElement('small');
+ title.textContent='Куры гриль';address.textContent='Фрунзе и Мичурина · магазин с входом · 1:1';
+ b.append(title,address);b.onclick=()=>streetMode.visitGrill();
+ registerPlace(b,title.textContent,address.textContent,'Заведения','гриль кура курица курицу фрунзе еда окорочок')
 }
 for(const id of ['walk','walkBack']){
  const b=document.getElementById(id);registerPlace(b,b.firstChild.textContent,b.querySelector('small').textContent,'Город','маршрут пешком прогулка дк')
@@ -25328,6 +25335,7 @@ let purse={coins:0,burger:0,chicken:0};
 try{
  const saved=JSON.parse(localStorage.getItem(purseKey));
  if(saved&&Object.keys(purse).every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))purse={coins:saved.coins,burger:saved.burger,chicken:saved.chicken,visits:saved.visits,parcel:saved.parcel,job:saved.job,step:saved.step,jobs:saved.jobs,chapters:saved.chapters,gear:saved.gear,worn:saved.worn,tracked:saved.tracked,trails:saved.trails,accepted:saved.accepted,charm:saved.charm}
+ grillMenu.restore(purse,saved);
 }catch{}
 function savePurse(){try{localStorage.setItem(purseKey,JSON.stringify(purse))}catch{}}
 const finishedVisits=new Set((Array.isArray(purse.visits)?purse.visits:[]).filter(id=>neighboursById.has(id)));
@@ -25660,17 +25668,21 @@ function nearbyShop(){
  if(!didBoot()||dialog.open||photoActive||riding||driver.mounted||busJourney.aboard||battle.foe||battle.faint)return null;
  return foodShops.find(shop=>Math.hypot(hero.position.x-shop.x,hero.position.z-shop.z)<3.15)||null
 }
+function provisions(){return [...foodShops.slice(0,2),...grillMenu.list(purse)]}
 function battleMeal(){
  if(!battle.foe||battle.hp>=healthLimit()||battle.hp<=0||battle.faint||dialog.open||photoActive)return null;
- return (healthLimit()-battle.hp>2&&purse.chicken?foodShops[1]:null)||foodShops.find(shop=>purse[shop.key])||null
+ const missing=healthLimit()-battle.hp;
+ const meals=provisions().filter(f=>purse[f.key]);
+ // Use as much healing as needed, then prefer the smaller portion.
+ return meals.sort((a,b)=>Math.min(b.hp,missing)-Math.min(a.hp,missing)||a.hp-b.hp)[0]||null
 }
 let lastCounter='';
 function updateFoodCounter(){
  const shop=nearbyShop(),meal=shop?null:battleMeal(),item=shop||meal;
- const stamp=item?[shop?'shop':'meal',item.key,purse.coins,purse.burger,purse.chicken,battle.hp].join('/'):'';
+ const stamp=item?[shop?'shop':'meal',item.key,purse[item.key],purse.coins,purse.burger,purse.chicken,battle.hp].join('/'):'';
  if(stamp===lastCounter)return;lastCounter=stamp;counterButton.hidden=!item;
  if(!item)return;
- counterTitle.textContent=shop?shop.buy+' · '+shop.price+' мон.':(meal.key==='burger'?'Съесть бургер':'Съесть курицу')+' · +'+Math.min(healthLimit()-battle.hp,meal.hp)+' здоровья';
+ counterTitle.textContent=shop?shop.buy+' · '+shop.price+' мон.':'Съесть · '+meal.item+' · +'+Math.min(healthLimit()-battle.hp,meal.hp)+' здоровья';
  counterMeta.textContent=shop?'Кошелёк '+purse.coins+' · Бургеры '+purse.burger+' · Курица '+purse.chicken:'В сумке '+purse[meal.key];
  counterButton.setAttribute('aria-disabled',String(!!shop&&purse.coins<shop.price))
 }
@@ -26235,7 +26247,7 @@ function resolveWorldAction() {
  if(screenView||sofaView)return exclusive('office-back',screenView?'Отойти от MacBook':'Отойти от дивана',()=>{screenView=sofaView=false;dirty=true});
  if(battle.foe) {
   const meal=battleMeal();
-  return meal?exclusive('meal',meal.key==='burger'?'Съесть бургер':'Съесть курицу',orderFood):null;
+  return meal?exclusive('meal',meal.key==='burger'?'Съесть бургер':meal.key==='chicken'?'Съесть курицу':'Съесть · '+meal.item,orderFood):null;
  }
  if(battle.dash||battle.slash>.01)return null;
  if(inStationHall(hero.position.x,hero.position.z))return stationInsideAction();
@@ -26349,7 +26361,13 @@ worldAction.addEventListener('click',e=>{
  useWorldAction(worldAction.dataset.action);
 });
 
-function frame(now){requestAnimationFrame(frame);if(guildUI.book.open)guildUI.fitBook();if(document.hidden||dialog.open||guildUI.book.open||renderer.getContext().isContextLost()){weatherCycle.pause();return;}if(photoActive){weatherCycle.pause();last=now;if(dirty){framePhoto();dirty=false}return}
+function frame(now){requestAnimationFrame(frame);
+ if(streetMode.active){
+  weatherCycle.pause();last=now;
+  if(!document.hidden&&!renderer.getContext().isContextLost())streetMode.frame(now);
+  return;
+ }
+ if(guildUI.book.open)guildUI.fitBook();if(document.hidden||dialog.open||guildUI.book.open||renderer.getContext().isContextLost()){weatherCycle.pause();return;}if(photoActive){weatherCycle.pause();last=now;if(dirty){framePhoto();dirty=false}return}
  weatherCycle.tick(now);
  if(phoneMode)sampleMobileFrame(last?now-last:0);
  const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
@@ -27296,7 +27314,7 @@ const guildUI=(()=>{
    }).join('')}</div>
    <h3>Полевые записи</h3><div class="packNotes">${notes||'<p>Здесь появятся улики и вещи жителей.</p>'}
    ${parcelOwner?'<p>'+parcelOwner.name+' · '+parcelOwner.parcel+'</p>':''}</div>
-   <h3>Провизия</h3><div class="provisions">${foodShops.slice(0,2).map(f=>'<button data-meal="'+f.key+'" '+(!purse[f.key]||battle.hp>=healthLimit()?'disabled':'')+'>'+f.item+' × '+purse[f.key]+' · +'+f.hp+' ОЗ</button>').join('')}</div>
+   <h3>Провизия</h3><div class="provisions">${provisions().map(f=>'<button data-meal="'+f.key+'" '+(!purse[f.key]||battle.hp>=healthLimit()?'disabled':'')+'>'+f.item+' × '+purse[f.key]+' · +'+f.hp+' ОЗ</button>').join('')}</div>
    <small>В бою нажми E, чтобы съесть припасы, когда потеряешь здоровье.</small>`;
  }
  function showPack(){
@@ -27308,8 +27326,8 @@ const guildUI=(()=>{
   };
   for(const b of book.querySelectorAll('[data-track]'))b.onclick=()=>pin(+b.dataset.track);
   for(const b of book.querySelectorAll('[data-meal]'))b.onclick=()=>{
-   const f=foodShops.find(f=>f.key===b.dataset.meal);
-   if(purse[f.key]&&battle.hp>0&&battle.hp<healthLimit()){
+   const f=provisions().find(f=>f.key===b.dataset.meal);
+   if(f&&purse[f.key]&&battle.hp>0&&battle.hp<healthLimit()){
     purse[f.key]--;battle.hp=Math.min(healthLimit(),battle.hp+f.hp);
     savePurse();syncHud();tick();showPack();
    }
@@ -27617,6 +27635,12 @@ const guildUI=(()=>{
  return {tick,open,actions,book,errand,fitBook};
 })();
 
+const streetMode=createStreetMode({
+ T,view,renderer,dialog,hero,body,legs,arms,sword,bike,sky,parkTrees,phone:phoneMode,purse,savePurse,
+ strafeInput,forwardInput,held,keys,clearInput,runTouch,
+ onEnter(){cityFoley.quiet();for(const el of document.querySelectorAll('audio'))el.pause()},
+ onExit(){dirty=true;last=0;renderer.shadowMap.needsUpdate=true;syncRadio();syncBardAtDestination();if(!muted)resumeTrack()}
+});
 requestAnimationFrame(frame);
 
 const atlasPanel=document.querySelector('#atlasPanel'),streetPlan=document.querySelector('#streetPlan');

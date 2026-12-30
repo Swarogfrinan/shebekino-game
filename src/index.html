@@ -33,6 +33,7 @@
 
 <dialog><button class="close" aria-label="Закрыть">×</button><h2>Места в городе</h2>
 <div id="guideTop"><button class="guideUtility" id="showAtlas" type="button"><i data-icon="map" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg></i>Карта</button><button class="guideUtility" id="photoOpen" type="button"><i data-icon="camera" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></i>Фоторежим</button></div>
+<button id="enterStreets" type="button"><span>Шебекино 1:1</span><small>Свободная прогулка от Ленина, 9</small><span aria-hidden="true">→</span></button>
 <details id="weatherSettings">
   <summary>Погода и время суток</summary>
   <div class="weather-fields">
@@ -84,7 +85,182 @@
 <div id="proof" hidden><div id="proofSheet"><div class="proofTitle"><h2>Снимок</h2><button type="button" id="proofClose" aria-label="Закрыть снимок"><i data-icon="x" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></i></button></div><img id="shotImage" alt="Твой снимок игрового Шебекино"><div class="proofFoot"><button id="retake" type="button">К камере</button><button type="button" id="shareShot" hidden>Поделиться</button><a id="saveShot" download>Сохранить фото</a></div></div></div>
 <span id="photoNotice" role="status" hidden></span></section>
 
+<section id="streetHUD" hidden aria-label="Шебекино в натуральном масштабе">
+  <button type="button" id="streetCompass" aria-label="Карта улиц" title="Карта улиц (M)"><canvas id="streetMini" width="300" height="300"></canvas><span>Карта</span></button>
+  <div id="streetCaption"><strong id="streetName"></strong><small id="streetNext"></small></div>
+  <button type="button" id="leaveStreets" title="Вернуться к заданиям (Esc)">К заданиям</button>
+  <div id="streetTools">
+    <button id="streetCamera" type="button" title="Сменить вид (C)">От первого лица</button>
+    <button id="streetRide" type="button" title="Сменить транспорт (E)">На «Урал»</button>
+  </div>
+  <div id="streetHint" aria-live="polite"></div>
+  <div id="grillActions" hidden>
+    <button id="grillOrder" type="button"><span>Войти в «Куры гриль»</span><kbd>F</kbd></button>
+    <button id="grillLeave" type="button" hidden>На улицу</button>
+  </div>
+  <section id="grillSale" role="dialog" aria-modal="true" aria-labelledby="grillTitle" hidden>
+    <div class="grillPaper">
+      <div class="grillHeader">
+        <div><small>ФРУНЗЕ  ·  МИЧУРИНА</small><h2 id="grillTitle">Куры гриль</h2></div>
+        <div class="grillCash"><span>В кошельке</span><b id="grillBalance"></b></div>
+        <button id="grillCancel" type="button" aria-label="Закрыть меню">×</button>
+      </div>
+      <div class="grillBody" id="grillChoose">
+        <div class="grillRow"><h3 id="grillCutTitle">Порция</h3><span id="grillBonus" hidden></span></div>
+        <div id="grillCuts" role="group" aria-labelledby="grillCutTitle">
+          <button type="button" data-cut="leg" aria-pressed="false">
+            <svg viewBox="0 0 160 96" aria-hidden="true">
+              <ellipse cx="80" cy="79" rx="49" ry="6" fill="#9d512d" opacity=".14"/>
+              <g transform="rotate(-27 80 46)">
+                <path d="M92 49l26-1c4-8 13-7 14-1 6 6 0 13-6 10-3 7-11 5-12-2L92 57Z" fill="#fffdf3" stroke="#a96c40" stroke-width="2.8"/>
+                <path d="M104 60c-20-2-29 17-52 15C18 72 22 29 51 24c23-4 30 17 53 18 2 7 3 12 0 18Z" fill="#a63f1c" stroke="#7b3016" stroke-width="3"/>
+                <path d="M30 50C32 29 49 23 62 26c16 4 24 16 42 17l-2 10C76 50 66 73 43 65c-7-2-10-7-13-15Z" fill="#dc6a23"/>
+                <path d="M36 46q7-22 26-15l23 13q-27-4-38 10Z" fill="#ffb750"/>
+                <path d="m52 35 6 12m6-10 5 9m2-4 4 6" stroke="#94371a" stroke-width="3" stroke-linecap="round"/>
+                <path d="M40 43q3-6 10-8" stroke="#ffe0a2" stroke-width="3" stroke-linecap="round" fill="none"/>
+              </g>
+            </svg>
+          </button>
+          <button type="button" data-cut="half" aria-pressed="true">
+            <svg viewBox="0 0 160 96" aria-hidden="true">
+              <ellipse cx="78" cy="79" rx="53" ry="6" fill="#9d512d" opacity=".15"/>
+              <path d="M30 65Q23 33 55 21C79 10 101 25 110 37q12 18-11 34c-19 9-51 9-69-6Z" fill="#9f3917" stroke="#733218" stroke-width="3"/>
+              <path d="M29 56q-1-24 26-34c23-8 44 2 51 13C86 56 41 66 29 56Z" fill="#ee8227"/>
+              <path d="M34 59c23 16 40-6 59-3-18 17-38 21-60 7Z" fill="#ffdd98"/>
+              <path d="M39 42Q56 16 80 28L56 40Z" fill="#ffbc51"/>
+              <path d="M56 31l4 15m7-16 5 12m6-11 5 9" stroke="#ac431c" stroke-width="3" stroke-linecap="round"/>
+              <path d="M112 40l12-13c-3-8 5-12 9-5 8 1 7 10-2 11l-12 14Z" fill="#fffdf3" stroke="#aa6439" stroke-width="2.5"/>
+              <path d="M122 44q-12 9-22 24c-9 13-35 5-31-10q4-14 25-16l19-7Z" fill="#bb491e" stroke="#7b3319" stroke-width="3"/>
+              <path d="M73 56q3-10 22-12l16-7 6 5q-14 12-36 19Z" fill="#f69731"/>
+              <path d="M80 53l13-5" stroke="#ffda86" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" data-cut="whole" aria-pressed="false">
+            <svg viewBox="0 0 160 96" aria-hidden="true">
+              <ellipse cx="81" cy="80" rx="62" ry="6" fill="#9d512d" opacity=".15"/>
+              <path d="M28 52Q37 17 79 16q44 0 49 38L112 73l-62 4Z" fill="#b84819" stroke="#813214" stroke-width="3"/>
+              <path d="M34 47Q48 18 79 18c23 0 40 14 43 27L91 61 47 54Z" fill="#e97320"/>
+              <path d="M44 38q25-30 65-7c-23-2-32 15-65 7Z" fill="#ffae3c"/>
+              <path d="m57 29 6 15m8-18 7 19m6-21 7 16m6-12 5 11" stroke="#983618" stroke-width="3" stroke-linecap="round"/>
+              <path d="M15 61q0-24 22-14l21 8 39-2q28-14 42-7 16 15-10 28L45 80Q17 80 15 61Z" fill="#9c3717" stroke="#732916" stroke-width="3"/>
+              <g stroke="#8f3d16" stroke-width="2.8">
+                <path d="m97 55 22-21q-4-11 6-10 5-2 6 8 7 7-6 8l-17 23Z" fill="#fff9df"/>
+                <path d="M121 48q-7 25-23 27c-21 8-41-1-30-18q7-12 29-10l13-7Z" fill="#d35319"/>
+                <path d="M45 51 25 35q2-9-5-8-7-3-7 6-6 5 5 8l17 22Z" fill="#fff9df"/>
+                <path d="M23 47q1 23 19 25c15 2 28-14 12-22Q36 44 34 39Z" fill="#e27622"/>
+              </g>
+              <path d="M71 61Q78 48 98 48l11-6 8 6q-25 16-46 13Z" fill="#fb9434"/>
+              <path d="m34 49 10 6m37 1 13-4" stroke="#ffd28a" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <h3 id="grillSpiceTitle">Маринад</h3>
+        <div id="grillSpices" role="group" aria-labelledby="grillSpiceTitle">
+          <button type="button" aria-pressed="true"></button>
+          <button type="button" aria-pressed="false"></button>
+          <button type="button" aria-pressed="false"></button>
+        </div>
+        <div class="grillPayRow">
+          <div class="grillCount">
+            <button type="button" id="grillLess" aria-label="Убрать порцию">−</button>
+            <output id="grillAmount" aria-label="Количество порций">1</output>
+            <button type="button" id="grillMore" aria-label="Добавить порцию">+</button>
+          </div>
+          <button type="button" id="grillPay" class="grillPrimary"></button>
+        </div>
+        <p id="grillMessage" role="status"></p>
+      </div>
+      <div id="grillReceipt" class="grillBody" hidden>
+        <div class="grillSeal" aria-hidden="true">✓</div>
+        <h3>Заказ в сумке</h3>
+        <div class="grillLine"><strong id="grillMeal"></strong><span id="grillTotal"></span></div>
+        <div id="grillMarinade"></div>
+        <p id="grillStock"></p>
+        <div class="grillPayRow">
+          <button type="button" id="grillAgain">Заказать ещё</button>
+          <button type="button" id="grillDone" class="grillPrimary">К прилавку</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="streetAtlas" role="dialog" aria-modal="true" aria-label="Карта Шебекино" hidden>
+    <canvas id="streetAtlasPlan" aria-label="Нажми на улицу для перехода"></canvas>
+    <div id="streetFind"><div><strong>Шебекино</strong><span>1:1</span></div>
+      <input type="search" id="streetQuery" autocomplete="off" placeholder="Улица или адрес" aria-label="Улица или адрес">
+      <div id="streetResults"></div>
+    </div>
+    <div id="atlasTools">
+      <button id="streetClose" type="button" aria-label="Закрыть карту">×</button>
+      <button id="streetPlus" type="button" aria-label="Приблизить">+</button>
+      <button id="streetMinus" type="button" aria-label="Отдалить">−</button>
+      <button id="streetHere" type="button" aria-label="Моё положение">◎</button>
+    </div>
+    <div id="streetScale"></div>
+    <div id="atlasHelp">Нажми на улицу, чтобы переместиться</div>
+  </section>
+  <small id="streetCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · Microsoft · Mapzen</small>
+</section>
 <div hidden id="failure">Для 3D нужен WebGL. Открой этот файл в Chrome, Safari или Firefox с включённым аппаратным ускорением.</div>
 <script src="three.min.js"></script>
 <script src="world-data.js"></script>
+<script src="city-data.js"></script>
+<script src="city-world.js"></script>
+<script src="city-streets.js"></script>
+<script src="city-ground.js"></script>
+<script src="city-art.js"></script>
+<script src="city-architecture.js"></script>
+<script src="city-vineyard.js"></script>
+<script src="city-tyre-lane.js"></script>
+<script src="city-stone-yard.js"></script>
+<script src="city-west-crossing.js"></script>
+<script src="city-iceberg.js"></script>
+<script src="city-blue-gates.js"></script>
+<script src="city-palisades.js"></script>
+<script src="city-arches.js"></script>
+<script src="city-prichal.js"></script>
+<script src="city-nezhury.js"></script>
+<script src="city-titovka-west.js"></script>
+<script src="city-tikhvin.js"></script>
+<script src="city-carport.js"></script>
+<script src="city-meadow.js"></script>
+<script src="city-titovka.js"></script>
+<script src="city-shop.js"></script>
+<script src="city-grill.js"></script>
+<script src="city-service.js"></script>
+<script src="city-resort.js"></script>
+<script src="city-bor.js"></script>
+<script src="city-mochalina.js"></script>
+<script src="city-frunze-mill.js"></script>
+<script src="city-frunze-east.js"></script>
+<script src="city-michurina-end.js"></script>
+<script src="city-orchard.js"></script>
+<script src="city-michurina.js"></script>
+<script src="city-stadium.js"></script>
+<script src="city-school.js"></script>
+<script src="city-yards.js"></script>
+<script src="city-parkovaya.js"></script>
+<script src="city-crossing.js"></script>
+<script src="city-rail-north.js"></script>
+<script src="city-rail.js"></script>
+<script src="city-coop.js"></script>
+<script src="city-lenina-south.js"></script>
+<script src="city-lenina-west.js"></script>
+<script src="city-museum.js"></script>
+<script src="city-circle.js"></script>
+<script src="city-ring.js"></script>
+<script src="city-bhz.js"></script>
+<script src="city-junctions.js"></script>
+<script src="city-market.js"></script>
+<script src="city-frunze.js"></script>
+<script src="city-dairy.js"></script>
+<script src="city-nezhegol.js"></script>
+<script src="city-dolphin.js"></script>
+<script src="city-lesnaya.js"></script>
+<script src="city-rabochiy.js"></script>
+<script src="city-trade.js"></script>
+<script src="city-church.js"></script>
+<script src="city-square.js"></script>
+<script src="city-scene.js"></script>
+<script src="city-map.js"></script>
+<script src="city.js"></script>
 <script src="game.js"></script></html>

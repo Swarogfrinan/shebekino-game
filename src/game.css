@@ -668,8 +668,8 @@ body #worldAction[data-quest]{display:grid;grid-template-columns:37px 1fr;gap:2p
 #chronicle .charms b{color:#f2d3ff}
 #chronicle .packNotes button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:#181416;border-width:0 0 1px;border-color:#805e37;box-shadow:none;padding:7px}
 .packNotes svg{width:36px;height:36px;flex-shrink:0}
-.provisions{display:flex;gap:6px;margin:7px 0}
-#chronicle .provisions button{flex:1;padding:7px 4px;font-size:15px}
+.provisions{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
+#chronicle .provisions button{flex:1 1 158px;padding:7px 4px;font-size:15px}
 #chronicle .provisions button:disabled{background:var(--iron)}
 body #actions #rune[data-charge="3"]{border-color:#ffe781;box-shadow:0 0 9px #ffae46,inset 0 0 11px #d6662f;background:linear-gradient(#8a4019,#451508);color:#fff3b7}
 @media(max-height:500px){
@@ -737,4 +737,216 @@ body #actions #rune.combat-command[data-charge="3"][data-state="ready"]:not([hid
  #chronicle[data-page=bag] section{padding-block:5px}
  #chronicle[data-page=bag] .slot{padding-block:2px}
  #chronicle[data-page=bag] .battleInfo{font-size:12px}
+}
+
+/* Continuous walking map, independent of the compact quest neighbourhoods. */
+body.streets > :not(#view):not(#mobileControls):not(#streetHUD){display:none!important}
+body.streets #mobileControls #swordTouch,body.streets:has(#streetAtlas:not([hidden])) #mobileControls,
+body.streets.streetsRiding #mobileControls #runTouch,dialog.atlasMode #enterStreets{display:none!important}
+body.streets:not(.streetsRiding) #mobileControls #runTouch{display:block!important}
+body #enterStreets{
+ display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;width:100%;
+ padding:10px 15px;margin:0 0 12px;border-radius:8px;
+ border:1px solid #82612f;color:#fff4d6;background:linear-gradient(108deg,#223d35,#365244 75%,#405f50);
+ box-shadow:inset 0 0 0 2px #ffd28936,0 1px 3px #20160a22;font:600 19px/1.26 Georgia,serif
+}
+#enterStreets small{grid-column:1;font:13px/1.45 system-ui;color:#eee3c5}
+#enterStreets span:last-child{grid-row:1/3;grid-column:2;font:26px Georgia;color:#f5d490}
+#streetHUD{
+ --stLeft:max(20px,env(safe-area-inset-left));--stTop:max(18px,env(safe-area-inset-top));
+ --stRight:max(20px,env(safe-area-inset-right));--stBottom:max(20px,env(safe-area-inset-bottom));
+ --stInk:#f7ecd1;--stDark:#172f2beb;--stLine:#cdb07b;
+ position:fixed;inset:0;pointer-events:none;color:var(--stInk);font:500 14px/1.34 system-ui,sans-serif;
+ -webkit-user-select:none;user-select:none;z-index:4
+}
+#streetHUD button,#streetHUD a,#streetAtlas{pointer-events:auto}
+#streetHUD button,#streetCaption,#streetFind,#atlasHelp,#streetScale{
+ color:var(--stInk);background:var(--stDark);border:1px solid #e6c997a1;font:600 14px/1.2 system-ui,sans-serif;
+ border-radius:9px;min-height:44px;padding:10px 16px;box-shadow:0 4px 18px #131c1e39
+}
+#streetHUD button:hover,#streetHUD button:focus-visible,#enterStreets:hover{
+ filter:brightness(1.13);outline:2px solid #f6d698;outline-offset:1px
+}
+#streetHUD #streetCompass{
+ position:absolute;left:var(--stLeft);top:var(--stTop);width:139px;aspect-ratio:1;
+ padding:3px;border:2px solid #c59d62;box-shadow:0 0 0 2px #30241b,0 6px 21px #211d165c;border-radius:50%
+}
+#streetMini{display:block;width:100%;height:100%;border-radius:50%}
+#streetCompass span{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);background:#193631;
+ border:1px solid #cfb47d;border-radius:15px;padding:4px 13px;font-size:12px}
+#streetCaption{position:absolute;top:var(--stTop);left:50%;transform:translateX(-50%);text-align:center;max-width:45%;
+ min-width:194px;padding:10px 20px}
+#streetCaption strong{display:block;font:600 20px/1.1 Georgia,serif}
+#streetCaption small{display:block;color:#ecd5a9;font:500 12px/1.5 system-ui;margin-top:3px}
+#streetHUD #leaveStreets{position:absolute;right:var(--stRight);top:var(--stTop)}
+#streetTools{position:absolute;right:var(--stRight);bottom:var(--stBottom);display:flex;gap:7px}
+#streetHUD #streetRide{background:#f1ddac;color:#362a1e;border-color:#785836}
+#streetHint{position:absolute;left:var(--stLeft);bottom:calc(16px + var(--stBottom));font-size:12px;
+ background:#122823bf;padding:6px 11px;border-radius:6px;font-weight:450}
+#streetHint:empty{display:none}
+#streetHUD.leaving{background:#10211d61;pointer-events:auto;cursor:progress}
+#streetHUD.leaving > :not(#streetHint){visibility:hidden}
+#streetHUD.leaving #streetHint{
+ display:flex;align-items:center;gap:12px;left:50%;bottom:50%;transform:translate(-50%,50%);
+ padding:14px 21px;background:var(--stDark);border:1px solid var(--stLine);white-space:nowrap;font-size:15px
+}
+#streetHUD.leaving #streetHint::before{
+ content:"";width:16px;height:16px;border:2px solid #fff3;border-top-color:var(--stLine);border-radius:50%
+}
+@media (prefers-reduced-motion:no-preference){
+ #streetHUD.leaving #streetHint::before{animation:streetSpin 1s linear infinite}
+}
+@keyframes streetSpin{to{transform:rotate(360deg)}}
+#streetCredits{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));left:var(--stLeft);font-size:10px;
+ color:#f4eedc;background:#142b27cc;padding:2px 6px;border-radius:3px}
+#streetCredits a{color:inherit;text-decoration:none}
+#streetAtlas{position:absolute;inset:0;overflow:hidden;background:#d9d4bb;touch-action:none}
+#streetAtlasPlan{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#streetAtlasPlan:active{cursor:grabbing}
+#streetFind{position:absolute;left:var(--stLeft);top:var(--stTop);padding:14px;width:min(318px,70vw);background:#182f2cfa}
+#streetFind>div:first-child{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font:22px Georgia}
+#streetFind>div:first-child span{font:600 13px system-ui;color:#ebd1a1}
+#streetQuery{display:block;width:100%;background:#faf1da;color:#1c342d;border:none;border-radius:6px;padding:10px;font:16px system-ui}
+#streetResults{display:grid;max-height:min(45dvh,350px);overflow:auto;touch-action:pan-y}
+#streetResults button{background:transparent;text-align:left;box-shadow:none;border:0;border-bottom:1px solid #ffffff27;
+ border-radius:0;font:500 14px/1.2 system-ui;min-height:42px;padding:9px 5px}
+#streetResults button:last-child{border-bottom:0}
+#streetResults button:is(:hover,:focus-visible){background:#ffffff17;outline:0}
+#streetResults p{margin:12px 0 3px;font-weight:400}
+#atlasTools{position:absolute;top:var(--stTop);right:var(--stRight);display:grid;gap:6px}
+#atlasTools button{font:22px/1 system-ui;width:46px;height:46px;padding:0}
+#atlasTools #streetClose{margin-bottom:13px;background:#643c2f}
+#atlasHelp{position:absolute;bottom:calc(var(--stBottom) + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;min-height:0;font-size:13px}
+#streetScale{position:absolute;right:var(--stRight);bottom:calc(var(--stBottom) + 10px);text-align:center;
+ padding:5px 0 3px;border-radius:4px;font-size:12px;min-height:0;border-bottom:3px solid #ffe4ab}
+@media (max-width:800px),(pointer:coarse){
+ #streetHUD{--stLeft:max(10px,env(safe-area-inset-left));--stRight:max(10px,env(safe-area-inset-right));--stTop:max(10px,env(safe-area-inset-top))}
+ #streetHUD #streetCompass{width:93px}
+ #streetCompass span{font-size:10px;padding:3px 9px}
+ #streetCaption{padding:9px 7px;min-width:0;width:calc(100% - 233px);max-width:45%}
+ #streetCaption strong{font-size:16px} #streetCaption small{font-size:11px}
+ #streetHUD #leaveStreets,#streetTools button{font-size:12px;padding:8px}
+ #streetTools{flex-direction:column;bottom:calc(12px + var(--stBottom))}
+ #streetCredits{font-size:9px;left:50%;transform:translateX(-50%);white-space:nowrap}
+ #streetFind{padding:10px}#streetResults{max-height:calc(100dvh - 214px)}
+ #streetHint{display:none}#streetScale{bottom:calc(var(--stBottom) + 60px)}
+ #atlasHelp{font-size:11px;max-width:97%}
+}
+@media (max-width:460px){
+ #streetHUD #streetCompass{width:79px}
+ #streetCaption{width:calc(100% - 206px);max-width:52%;left:48%}
+ #streetCaption strong{font-size:14px}
+}
+@media (max-width:350px){
+ #streetCaption{left:var(--stLeft);top:106px;transform:none;width:auto;max-width:75%}
+}
+
+/* Paper menu and counter at the Michurina / Frunze pavilion. */
+#streetHUD:has(#streetAtlas:not([hidden])) #grillActions,
+#streetHUD #grillActions[hidden],#streetHUD #grillSale[hidden],#streetHUD #grillLeave[hidden],
+#streetHUD #grillSale [hidden],#streetHUD.insideGrill #streetTools,
+#streetHUD.insideGrill #streetHint,body.streets:has(#grillSale:not([hidden])) #mobileControls{display:none!important}
+#grillActions{
+  display:flex;align-items:center;gap:8px;position:absolute;bottom:calc(68px + var(--stBottom));
+  z-index:1;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:auto
+}
+#streetHUD #grillOrder{color:#fff3d4;background:#7f2419;border-color:#e4b46c;min-height:48px;
+  padding:10px 17px;font-size:15px;box-shadow:0 2px 0 #411708,0 6px 22px #29120f49}
+#grillOrder kbd{display:inline-block;margin-left:12px;border:1px solid #fff4d194;border-radius:4px;
+  font:700 13px/19px system-ui;min-width:21px;color:#ffe7a7}
+#grillSale{
+  position:absolute;inset:0;display:grid;align-content:safe center;justify-items:center;pointer-events:auto;
+  z-index:7;color:#392718;font-family:system-ui,sans-serif;line-height:1.35;
+  background:#1b1009a8;backdrop-filter:blur(4px);overflow:auto;overscroll-behavior:contain;
+  padding:var(--stTop) var(--stRight) var(--stBottom) var(--stLeft);touch-action:pan-y;
+}
+#streetHUD.orderingGrill>:not(#grillSale){visibility:hidden}
+#grillSale .grillPaper{
+  width:min(590px,100%);box-sizing:border-box;overflow:hidden;
+  border-radius:17px;border:1px solid #fcd59d;background:#fff3d9;
+  box-shadow:0 16px 70px #23100685,0 3px 0 #bd8054
+}
+#grillSale .grillHeader{
+  color:#fff1cd;display:flex;align-items:center;padding:18px 22px 19px 26px;gap:18px;
+  background:linear-gradient(123deg,#7c2119,#9d2b1d);position:relative
+}
+#grillSale .grillHeader::after{
+  content:'';position:absolute;left:0;bottom:-4px;right:0;height:9px;
+  background:repeating-linear-gradient(45deg,#a5321c 0 7px,#f9c87a 7px 14px);
+  border-block:1px solid #fbc878
+}
+#grillSale .grillHeader small{display:block;color:#ffdc94;font:700 10px/1.3 system-ui;letter-spacing:1.85px}
+#grillSale h2,#grillSale h3{margin:0;color:inherit;letter-spacing:normal;text-shadow:none;text-transform:none;text-align:left}
+#grillSale h2{font:700 34px/1.1 Georgia,serif;margin-top:3px}
+#grillSale .grillCash{margin-left:auto;text-align:right;font-size:12px;color:#ffe5bd}
+#grillSale .grillCash b{display:block;font:700 18px/1.3 system-ui;color:#fff4d8;font-variant-numeric:tabular-nums}
+#streetHUD #grillSale button{
+  margin:0;padding:9px 13px;border-radius:9px;border:1px solid #bb9468;background:#fffbef;
+  color:#4d2e18;box-shadow:none;font:650 15px/1.2 system-ui;min-height:44px;
+  display:flex;align-items:center;justify-content:center;text-shadow:none;white-space:normal;
+  min-width:0;width:auto;cursor:pointer;touch-action:manipulation;letter-spacing:0
+}
+#streetHUD #grillSale button[aria-pressed=true]{
+  background:#ffe2ab;border-color:#982f18;box-shadow:inset 0 0 0 1px #982f18;color:#732315
+}
+#streetHUD #grillSale button:hover{outline:none;filter:none;background:#f9ddad}
+#streetHUD #grillSale button:focus-visible{outline:3px solid #478077;outline-offset:3px}
+#streetHUD #grillSale button:disabled{opacity:.55;cursor:default}
+#streetHUD #grillSale #grillCancel{flex:0 0 43px;padding:0;min-height:43px;background:#47100f59;
+  border-color:#f5ce9685;border-radius:50%;font:400 27px/1 system-ui;color:#fff0d6}
+#streetHUD #grillSale #grillCancel:hover{background:#5f1c15}
+#grillSale .grillBody{padding:21px 26px 19px}
+#grillSale h3{font:700 21px/1.25 Georgia,serif;margin:0}
+#grillSale .grillRow,#grillSale .grillLine{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#grillSale #grillBonus{font-weight:680;font-size:13px;color:#25644b}
+#grillCuts,#grillSpices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+#grillCuts{margin-bottom:18px}
+#streetHUD #grillSale #grillCuts button{display:flex;flex-direction:column;padding:5px 5px 13px;gap:4px;position:relative}
+#grillCuts svg{height:auto;max-height:91px;width:min(100%,150px);flex-shrink:0;pointer-events:none}
+#grillCuts button span{font-size:13px;color:#775331;font-weight:580;white-space:nowrap}
+#grillCuts button[aria-pressed=true]::before{
+  content:'✓';position:absolute;right:7px;top:7px;width:20px;height:20px;background:#962b19;
+  color:white;line-height:20px;border-radius:50%;font-size:13px
+}
+#grillSale .grillPayRow{display:flex;align-items:center;gap:14px;border-top:1px dashed #bc9668;
+  margin-top:21px;padding-top:18px}
+#grillSale .grillCount{display:flex;gap:6px;align-items:center}
+#grillSale output{min-width:27px;font:700 19px/1 system-ui;text-align:center;color:#432919}
+#streetHUD #grillSale .grillCount button{font-size:21px;min-width:44px;padding:0}
+#streetHUD #grillSale button.grillPrimary{flex:1;background:#912d1d;color:#fff8df;border-color:#7e281b;min-height:49px;font-size:16px}
+#streetHUD #grillSale button.grillPrimary:hover{background:#77231a}
+#grillSale p{font-size:13px;margin:12px 0 0;text-align:center;color:#675037}
+#grillSale p.short{color:#892a18;font-weight:600}
+#grillReceipt{padding-bottom:26px}
+#grillReceipt h3{text-align:center;font-size:27px;padding-bottom:24px}
+#grillReceipt .grillSeal{width:63px;height:63px;border:2px solid #317151;margin:7px auto 16px;
+  border-radius:50%;color:#317151;text-align:center;font:700 35px/58px system-ui}
+#grillReceipt .grillLine{padding-top:18px;border-top:1px dashed #bc9668;font-size:17px}
+#grillReceipt #grillMarinade{font-size:14px;margin-top:4px}
+#grillReceipt p{text-align:left}
+@media (pointer:coarse),(max-width:730px){
+  #grillOrder kbd{display:none}#grillActions{bottom:calc(var(--stBottom) + 165px)}
+  #grillSale .grillHeader{padding:14px 12px 18px 16px;gap:9px}
+  #grillSale .grillBody{padding:19px 14px 16px}
+  #grillSale h2{font-size:26px}#grillSale h3{font-size:20px}
+  #grillSale .grillHeader small{font-size:9px;letter-spacing:1px}
+  #grillSale .grillCash b{font-size:15px}
+  #grillCuts,#grillSpices{gap:6px}#grillCuts{margin-bottom:15px}
+  #streetHUD #grillSale button{padding:7px 3px;font-size:clamp(11px,3.3vw,15px)}
+  #streetHUD #grillSale #grillCuts button{padding:6px 2px 10px}
+  #grillCuts button span{font-size:clamp(10px,2.77vw,12px)}
+  #grillCuts button[aria-pressed=true]::before{width:16px;height:16px;right:3px;top:3px;line-height:16px;font-size:11px}
+  #grillSale #grillBonus,#grillSale p{font-size:12px}
+  #grillSale .grillPayRow{gap:8px;padding-top:14px;margin-top:17px}
+  #streetHUD #grillSale button.grillPrimary{font-size:14px;padding:7px 8px}
+  #streetHUD #grillSale #grillAgain{padding-inline:10px}
+  #grillSale .grillCount{gap:1px}
+}
+@media(max-height:550px){
+  #grillActions{bottom:calc(32px + var(--stBottom))}
+  #grillSale .grillBody{padding-block:13px}
+  #grillSale .grillHeader{padding-block:9px 14px}
+  #grillSale h2{font-size:24px}#grillCuts svg{max-height:48px}
+  #grillCuts{margin-bottom:10px}
+  #grillSale .grillPayRow{margin-top:12px;padding-top:12px}
 }

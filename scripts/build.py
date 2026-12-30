@@ -39,10 +39,71 @@ def build():
     scripts = {
         "three.min.js": source(vendor / "three.min.js"),
         "world-data.js": source(src / "world-data.js"),
+        "city-data.js": source(src / "city-data.js"),
+        "city-world.js": source(src / "city-world.js"),
+        "city-streets.js": source(src / "city-streets.js"),
+        "city-ground.js": source(src / "city-ground.js"),
+        "city-art.js": source(src / "city-art.js"),
+        "city-architecture.js": source(src / "city-architecture.js"),
+        "city-vineyard.js": source(src / "city-vineyard.js"),
+        "city-tyre-lane.js": source(src / "city-tyre-lane.js"),
+        "city-stone-yard.js": source(src / "city-stone-yard.js"),
+        "city-west-crossing.js": source(src / "city-west-crossing.js"),
+        "city-iceberg.js": source(src / "city-iceberg.js"),
+        "city-blue-gates.js": source(src / "city-blue-gates.js"),
+        "city-palisades.js": source(src / "city-palisades.js"),
+        "city-arches.js": source(src / "city-arches.js"),
+        "city-prichal.js": source(src / "city-prichal.js"),
+        "city-nezhury.js": source(src / "city-nezhury.js"),
+        "city-titovka-west.js": source(src / "city-titovka-west.js"),
+        "city-tikhvin.js": source(src / "city-tikhvin.js"),
+        "city-carport.js": source(src / "city-carport.js"),
+        "city-meadow.js": source(src / "city-meadow.js"),
+        "city-titovka.js": source(src / "city-titovka.js"),
+        "city-shop.js": source(src / "city-shop.js"),
+        "city-grill.js": source(src / "city-grill.js"),
+        "city-service.js": source(src / "city-service.js"),
+        "city-resort.js": source(src / "city-resort.js"),
+        "city-bor.js": source(src / "city-bor.js"),
+        "city-mochalina.js": source(src / "city-mochalina.js"),
+        "city-frunze-mill.js": source(src / "city-frunze-mill.js"),
+        "city-frunze-east.js": source(src / "city-frunze-east.js"),
+        "city-michurina-end.js": source(src / "city-michurina-end.js"),
+        "city-orchard.js": source(src / "city-orchard.js"),
+        "city-michurina.js": source(src / "city-michurina.js"),
+        "city-stadium.js": source(src / "city-stadium.js"),
+        "city-school.js": source(src / "city-school.js"),
+        "city-yards.js": source(src / "city-yards.js"),
+        "city-parkovaya.js": source(src / "city-parkovaya.js"),
+        "city-crossing.js": source(src / "city-crossing.js"),
+        "city-rail-north.js": source(src / "city-rail-north.js"),
+        "city-rail.js": source(src / "city-rail.js"),
+        "city-coop.js": source(src / "city-coop.js"),
+        "city-lenina-south.js": source(src / "city-lenina-south.js"),
+        "city-lenina-west.js": source(src / "city-lenina-west.js"),
+        "city-museum.js": source(src / "city-museum.js"),
+        "city-circle.js": source(src / "city-circle.js"),
+        "city-ring.js": source(src / "city-ring.js"),
+        "city-bhz.js": source(src / "city-bhz.js"),
+        "city-junctions.js": source(src / "city-junctions.js"),
+        "city-market.js": source(src / "city-market.js"),
+        "city-frunze.js": source(src / "city-frunze.js"),
+        "city-dairy.js": source(src / "city-dairy.js"),
+        "city-nezhegol.js": source(src / "city-nezhegol.js"),
+        "city-dolphin.js": source(src / "city-dolphin.js"),
+        "city-lesnaya.js": source(src / "city-lesnaya.js"),
+        "city-rabochiy.js": source(src / "city-rabochiy.js"),
+        "city-trade.js": source(src / "city-trade.js"),
+        "city-church.js": source(src / "city-church.js"),
+        "city-square.js": source(src / "city-square.js"),
+        "city-scene.js": source(src / "city-scene.js"),
+        "city-map.js": source(src / "city-map.js"),
+        "city.js": source(src / "city.js"),
         "game.js": source(src / "game.js"),
     }
     license_text = source(vendor / "LICENSE")
-    editable = "\n".join((template, css, scripts["world-data.js"], scripts["game.js"]))
+    data_license = source(vendor / "CDLA-Permissive-2.0.txt")
+    editable = "\n".join([template, css] + [body for name, body in scripts.items() if name != "three.min.js"])
     if INLINE_MEDIA.search(editable):
         raise ValueError("Keep media as local files in src/assets.")
     external = set(WEB_URL.findall(editable)) - CREDIT_URLS - PANORAMA_URLS
@@ -82,6 +143,8 @@ def build():
         code = inline_media(body)
         if name == "three.min.js":
             code = "/*\n" + license_text + "*/\n" + code
+        if name == "city-data.js":
+            code = "/* Microsoft building footprints\n" + data_license + "*/\n" + code
         single = replace_once(single, f'<script src="{name}"></script>', f"<script>\n{code}</script>")
 
     output.mkdir(exist_ok=True)
@@ -95,6 +158,7 @@ def build():
         for name,body in scripts.items():
             (site_dir / name).write_text(body,encoding="utf-8")
         (site_dir / "game.css").write_text(css,encoding="utf-8")
+        (site_dir / "CDLA-Permissive-2.0.txt").write_text(data_license,encoding="utf-8")
         (site_dir / "THREE-LICENSE.txt").write_text(license_text,encoding="utf-8")
         (site_dir / "index.html").write_text(site,encoding="utf-8")
         (staging / "shebekino.html").write_text(single,encoding="utf-8")
