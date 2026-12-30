@@ -298,32 +298,46 @@ function createStreetPalette(T){
     ['←   АЙСБЕРГ','#2e5690','#f4f4f1'],['Маслодельный завод','#245fa6','#fff9ec'],
     ['ЖЕНСКАЯ ОДЕЖДА','#f5ece6','#922739'],['ЛОМБАРД','#7f2826','#ffc433'],['ВНИМАНИЕ','#e2ae27','#282726']
   ];
-  let count=0;
+  // Width follows the inscription. A two-digit house plate should not
+  // occupy (or be stretched from) a whole cinema marquee. Leave the first
+  // 256 px under y=1024 for the wall finishes and the first two rows for
+  // the square icons. All signs continue to share one material.
+  const rows=[];
+  for(let y=256;y<768;y+=64)rows.push({y,x:0,h:64});
+  for(let y=768;y<2048;y+=40)rows.push({y,x:y+40>1024?256:0,h:40});
+  function reserve(w,h){
+    const row=rows.find(r=>r.h===h&&r.x+w<=2048);
+    if(!row)return;
+    const x=row.x;
+    row.x+=w;
+    return [x,row.y];
+  }
   function sign(s,bg,fg){
     if(slots.has(s))return;
-    // Narrow signs have a tighter texel budget. Keep the final 512px
-    // of the first column clear for brick, and avoid increasing texture size.
-    const short=count>=48,k=short?count-48:count;
-    const x=short?256+(k%7)*256:k%4*512,y=short?1024+Math.floor(k/7)*40:256+Math.floor(k/4)*64;
-    if(y>2008)throw new Error('Street sign atlas full');
-    count++;
-    paint(s,short?256:512,short?40:64,()=>{
-      if(short)g.scale(.5,.625);
-      if(bg)rect(0,0,512,64,bg);
-      else text(s,259,36,s.length<8?53:43,'#662521',482);
-      if(s==='СВЯЗНОЙ')['#00a4ae','#fb8954','#d2556d','#baeb6b','#656596'].forEach((c,i)=>rect(i*102,54,102,10,c));
-      text(s,256,33,s.length<8?53:43,fg,482,s.includes('СЧАСТЬЕ')?'Georgia':'Arial');
-    },x,y);
+    const units=s.length-.48*(s.match(/\s/g)||[]).length;
+    const width=h=>Math.min(h===64?512:320,16*Math.ceil((units*16+20)*h/640));
+    let h=64,w=width(h),at=reserve(w,h);
+    if(!at){
+      h=40;w=width(h);at=reserve(w,h);
+    }
+    if(!at)throw new Error('Street sign atlas full at '+s);
+    paint(s,w,h,()=>{
+      const limit=w-Math.max(9,w*.063),font=s.includes('СЧАСТЬЕ')?'Georgia':'Arial';
+      const size=h*(s.length<8?.81:.682);
+      if(bg)rect(0,0,w,h,bg);
+      else text(s,w*.5+h*.04,h*.566,size,'#662521',limit,font);
+      if(s==='СВЯЗНОЙ')['#00a4ae','#fb8954','#d2556d','#baeb6b','#656596'].forEach((c,i)=>rect(i*w/5,h*.84,w/5+.5,h*.16,c));
+      text(s,w*.5,h*.522,size,fg,limit,font);
+    },...at);
   }
   panels.forEach(p=>sign(...p));
-  // Five small square enamel plates fit in the space of one shop sign.
   for(let i=0;i<23;i++){
-    const k=(i%5===0?count++:count-1)-48;
-    if(k>=175)throw new Error('Street sign atlas full');
+    const at=reserve(48,40);
+    if(!at)throw new Error('No room for kiosk numbers');
     paint(i<6?'аптека'+i:'stall'+(i-5),48,40,()=>{
       rect(0,0,48,40,i<6?'#23804e':'#24788a');
       text(i<6?'АПТЕКА'[i]:String(i-5),24,21,34,i<6?'white':'#ffe66e',43);
-    },256+(k%7)*256+(i%5)*50,1024+Math.floor(k/7)*40);
+    },...at);
   }
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.3});

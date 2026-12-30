@@ -613,6 +613,27 @@ test('Скругления у общих узлов, подъезд к рынк�
   }
 });
 
+test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
+  const source=readFileSync(join(__dirname,'../src/city-art.js'),'utf8');
+  // Glyph metrics and GPU state must not affect texture coordinates.
+  const pen=new Proxy({},{get:()=>()=>pen});
+  const canvas={getContext:()=>pen};
+  const get=vm.compileFunction(source+'\nreturn createStreetPalette(T);',['document','T']);
+  const {slots}=get({createElement:()=>canvas},{CanvasTexture:class{},MeshLambertMaterial:class{}});
+  expect([canvas.width,canvas.height]).toEqual([2048,2048]);
+  const regions=[];
+  for(const [name,[u,v,U,V]] of slots){
+    const l=u*2048-2,r=U*2048+2,b=v*2048-2,t=V*2048+2;
+    if(!(l>=0&&l<r&&r<=2048&&b>=0&&b<t&&t<=2048))throw Error('Размер ячейки '+name);
+    for(const a of regions)if(l<a.r&&a.l<r&&b<a.t&&a.b<t)throw Error('Наложение '+name+' и '+a.name);
+    regions.push({name,l,r,b,t});
+  }
+  const width=name=>(slots.get(name)[2]-slots.get(name)[0])*2048;
+  expect(width('03')).toBeLessThan(width('Лариса'));
+  expect(width('Лариса')).toBeLessThan(width('С У П Е Р М А Р К Е Т'));
+});
+
 test('Открыть город из «Мест», найти улицу, сменить транспорт и вернуться', async ({page, isMobile}, testInfo) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
