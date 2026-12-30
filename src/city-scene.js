@@ -55,9 +55,13 @@ function makeStreetScene(world,detail,hooks){
     cell.planted=true;
     const valid=(x,z,radius)=>{
       if(world.at(x,z)!==cell||world.contact(x,z,radius))return false;
-      const road=world.nearest(x,z,cell.roads,s=>s.level!==5);
-      if(road&&road.dist<road.s.width*.5+radius)return false;
-      if(cell.areas.some(o=>!['green','wood','pine'].includes(o.kind)&&world.inPolygon(x,z,o.p)))return false;
+      // Check the edges of every nearby way. A narrow path may be the
+      // closest centreline while a wide road occupies the same verge.
+      for(const s of cell.roads){
+        const t=Math.max(0,Math.min(s.d,(x-s.x)*s.dx+(z-s.z)*s.dz));
+        if((x-s.x-t*s.dx)**2+(z-s.z-t*s.dz)**2<(s.width*.5+radius)**2)return false;
+      }
+      if(cell.areas.some(o=>!['green','wood','pine','bor'].includes(o.kind)&&world.inPolygon(x,z,o.p)))return false;
       return !cell.props.some(p=>(p.x-x)**2+(p.z-z)**2<radius*radius*12);
     };
     for(const s of cell.roads){
@@ -73,7 +77,7 @@ function makeStreetScene(world,detail,hooks){
           s.id===1549283405||s.id===201483112||s.id===147248703||s.id===60228845||
           s.id===44948985&&x>-421&&x< -230||s.id===201394133||s.id===248990141&&x>-675||s.id===201972157&&(x>-824||z>2950)||
           s.id===1549030969||s.id===1549030970||s.id===160468987&&x>-964||
-          s.id===60228853||s.id===867289121&&s.atStart+d<101||s.id===457326478&&z>2014||s.id===60228869||s.id===160393868||s.id===154319945&&z>1940||
+          s.id===60228853||s.openVerge||s.id===457326478&&z>2014||s.id===60228869||s.id===160393868||s.id===154319945&&z>1940||
           s.id===60228843||s.id===992753201||s.id===992753202||
           s.id===160393867&&x>-1020||
           s.id===60082791&&z>683&&z<847||
@@ -91,13 +95,26 @@ function makeStreetScene(world,detail,hooks){
         }
       }
     }
-    const woods=cell.areas.filter(o=>o.kind==='wood'||o.kind==='pine');
+    const woods=cell.areas.filter(o=>o.kind==='wood'||o.kind==='pine'||o.kind==='bor');
+    const bor=woods.filter(o=>o.kind==='bor');
     let seed=(Math.imul(cell.i,73856093)^Math.imul(cell.j,19349663))>>>0;
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    if(woods.length)for(let i=0;i<152;i++){
+    if(woods.length)for(let i=0;i<(bor.length?450:152);i++){
       const x=cell.x+random()*size,z=cell.z+random()*size;
-      const grove=woods.find(o=>world.inPolygon(x,z,o.p));
-      if(!grove||!valid(x,z,1.03))continue;
+      const grove=(i<152?woods:bor).find(o=>world.inPolygon(x,z,o.p));
+      if(!grove)continue;
+      if(grove.kind==='bor'){
+        const stand=Math.sin(.088*x+.029*z)*Math.cos(.13*z-.025*x);
+        if(!valid(x,z,.838+stand*.135))continue;
+        // An open bole, broken crowns and some much lower deciduous groups.
+        const pine=random()<.62+stand*.31,birch=!pine&&random()<.45;
+        const height=pine?14.8+random()*6.41+stand*1.72:birch?10+random()*5.2:5.52+random()*5.76;
+        if(i%8===0&&stand>.05){
+          world.prop({kind:'bush',x,z,wild:true,height:.49+random()*1.27,bor:true});
+        }else world.prop({kind:'tree',x,z,wild:true,pine,height,birch,bor:true,a:random()*6.28});
+        continue;
+      }
+      if(!valid(x,z,1.03))continue;
       const pine=grove.kind==='pine'&&i%6!==0;
       world.prop({kind:pine||i%4?'tree':'fir',x,z,wild:true,pine,height:(pine?12:8)+random()*6});
     }
@@ -111,7 +128,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','matchGoal','yunostStand','playersBench','stadiumScore','yardLight','bayRoof','stadiumGate','bayTin','cutAsh','schoolRail','rink','yardSwitch','gardenGates','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','fmTank','fmVat','fmReservoir','fmManifold','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall','heatMain','coopScreen','railPower','railSteps','railSkip','siteHoard','fruitShade','supplyYard','skipBlue','ivoryWall','yardAwning','yardArt','yardDrying','yardGym','yardSwing','stationGate','binsYard','tinHut','pipeBridge','rampSurface','pipeSupport','whiteGarage','yardRoller','lowBrick','aggregate','drinksCabinet'].includes(prop.kind))continue;
+      if(!quality&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','matchGoal','yunostStand','playersBench','stadiumScore','yardLight','bayRoof','stadiumGate','bayTin','cutAsh','schoolRail','rink','yardSwitch','gardenGates','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','fmTank','fmVat','fmReservoir','fmManifold','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall','heatMain','coopScreen','railPower','railSteps','railSkip','siteHoard','fruitShade','supplyYard','skipBlue','ivoryWall','yardAwning','yardArt','yardDrying','yardGym','yardSwing','stationGate','binsYard','tinHut','pipeBridge','rampSurface','pipeSupport','whiteGarage','yardRoller','lowBrick','aggregate','drinksCabinet','borWall','borSign','borPole','borBranch','borShed'].includes(prop.kind))continue;
       if(prop.kind==='car')batch.park(world,prop,()=>drawStreetProp(batch,world,prop,quality));
       else drawStreetProp(batch,world,prop,quality);
     }

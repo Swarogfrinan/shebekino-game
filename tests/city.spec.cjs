@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 function loadWorld() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nreturn createStreetWorld(townSurvey, shebekinoStreetDetails());')();
@@ -1052,4 +1052,42 @@ test('Оба смещения на Фрунзе, съезды в сторону 
   const car=w.placements.find(o=>o.shape==='tipper');
   expect(car.l).toBeGreaterThan(8);
   expect(w.contact(car.x,car.z,.31)).toBeTruthy();
+});
+
+test('Поворот Мочалина в бору, три подъезда к ограде и две разные развилки', async ({},testInfo)=>{
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(),a=s=>[s.x,s.z],b=s=>[s.X,s.Z],road=id=>w.segments.filter(s=>s.id===id);
+  const nodes=lane=>lane.map(a).concat([b(lane.at(-1))]);
+  const main=road(867289121),walk=road(810112722),branch=road(992753206);
+  expect(main.every(s=>s.openVerge&&s.width>5.5)).toBe(true);
+  for(const id of [-143,-144,-146,-147,-148])expect(nodes(main)).toContainEqual(a(road(id)[0]));
+  expect(nodes(walk)).toContainEqual(b(road(-143)[0]));
+  expect(b(road(-144)[1])).toEqual(a(road(-145)[0]));
+  const last=b(main.at(-1)),shared=b(branch[0]);
+  expect(a(road(867289120)[0])).toEqual(last);
+  expect(a(branch[0])).toEqual(last);
+  expect(b(walk.at(-1))).toEqual(shared);
+  expect(a(road(992753205)[0])).toEqual(shared);
+  expect(a(road(270221503)[0])).toEqual(shared);
+  expect(road(270221503)[0].width).toBeLessThan(3.5);
+  expect(nodes(walk)).toContainEqual(a(road(519137503)[0]));
+  const lastNodes=[-145,-146,-147,-148].map(id=>b(road(id).at(-1)));
+  for(const p of lastNodes)expect(w.points.get(p.join(','))).toHaveLength(1);
+  // A full traversal on both approaches (including the narrow, unmarked arm).
+  for(const id of [867289121,867289120,992753206,270221503,-143,-144,-145,-146,-147,-148]){
+    for(const s of road(id))for(const dir of [-1,1]){
+      const p={...w.lanePoint(s,dir>0?0:s.d,dir),ride:true};
+      for(let j=1;j<=Math.ceil(10*s.d);j++){
+        const t=Math.min(j*.1,s.d),v=w.lanePoint(s,dir>0?t:s.d-t,dir);
+        if(!v||!w.advance(p,v.x-p.x,v.z-p.z,0)||Math.hypot(p.x-v.x,p.z-v.z)>.02)
+          throw Error('Нет проезда в бору '+id+' / '+dir+' / '+t);
+      }
+    }
+  }
+  for(const s of walk.concat(road(992753205)))for(let t=0;t<s.d;t+=.1)
+    if(w.contact(s.x+t*s.dx,s.z+t*s.dz,.31))throw Error('Закрыт тротуар '+s.id+' / '+t);
+  const parked=w.placements.filter(o=>o.kind==='car'&&w.nearest(o.x,o.z)?.s.id===-146);
+  expect(parked).toHaveLength(1);
+  expect(parked[0].shape).toBe('jeep');
+  expect(w.placements.filter(o=>o.kind==='borSign')).toHaveLength(2);
 });

@@ -33,7 +33,9 @@ function detailMochalina({model,site}){
     [-315,0,'board','#e3c88a',slate,3,null,1.82,{trim:'#ad765e',base:'#87513d'}],
     [-345,0,'board','#dbbd8c',slate,0,null,1.52,{garage:'#af6654',wicket:true}],
     [-346,0,'brick','#689784',slate,2,null,1.56,{trim:'#beb8a2'}],
-    [-331,0,'board','#dfb691','#945f78',3,null,2.34,{dormer:true}],
+    [-331,0,'plaster','#d9ad91','#845363',2,null,2.55,{dormer:true,triangle:true,layout:[-.237,.236],noChimney:true}],
+    [-352,3,'plaster','#e5d7b8','#955764',0,2,1.69,{garage:'#83433e',triangle:true}],
+    [-353,2,'brick','#b96a48','#4d6954',2,null,1.74,{floorHeight:2.61,noChimney:true}],
     [-316,2,'plaster','#e6e5df',slate,3,null,1.88],
     [-317,0,'brick','#447553',slate,4,null,2.22,{trim:'#e4e6d9',layout:[-.385,-.122,.094,.319],
       relief:true,dish:true}],
@@ -61,7 +63,7 @@ function detailMochalina({model,site}){
     [-329,5,'brick','#ab674b',slate,3,null,2.11],
     [-330,1,'board','#77695a',slate,0,2,1.34,{wood:true}],
     [-342,0,'board','#9e5339','#bfc1b6',0,1,1.43,{garage:'#9f5139'}],
-    [-332,0,'brick','#b66349','#3d7161',3,1,3.98,{verandah:true,floorHeight:3.09}]
+    [-332,0,'brick','#ba5e43','#396d56',2,1,3.98,{verandah:true,floorHeight:3.09}]
   ];
   for(const [id,front,moch,color,roof,bays,ridge,pitch,opt] of fronts){
     const f=streetFront(site,id,front),floors=opt?.floors||1;
@@ -158,8 +160,15 @@ function addMochalinaFences({put,fence}){
   chain(311.46,-9.28,[[316.67,'wood','#548877',1.17,-9.79],[317.75,'sheet',pine,1.9,-11.29],
     [321.52,'gate',pine,1.87],[331.22,'sheet',pine,1.93,-11.23],[340.92,'wood','#807a6d',1.7,-13.2]]);
   chain(350.05,-10.46,[[355.74,'stucco','#ca997d',2.13,-9.93],[360.67,'gate',ruby,1.91,-9.76],
-    [371.96,'stucco','#ca997d',2.14,-10.84],[380.23,'stucco','#ce9e86',2.14,-13.61],
-    [384.82,'sheet',ruby,1.92,-15.58],[389.24,'gate',ruby,1.91,-17.18,{towers:true}]]);
+    [369.58,'stucco','#ca997d',2.14,-10.51],[369.17,'stucco','#cc9d7f',2.11,-23.09]]);
+  const wine='#7c343b',caps={pilaster:true};
+  chain(369.17,-23.09,[[373.97,'sheet',wine,1.96,-23.11,caps],[376.48,'sheet',wine,1.96,-23.15,caps],
+    [380.36,'gate',wine,1.93,-23.18,caps],[381.44,'gate',wine,1.95,-23.15,caps],
+    [384.27,'sheet',wine,1.99,-23.22,caps],[384.38,'sheet',wine,1.97,-16.71,caps],
+    [388.49,'sheet',wine,1.96,-15.99,caps],[395.1,'sheet',wine,1.96,-18.54,caps],
+    [396.37,'gate',wine,1.93,-19.05,caps],[400.08,'gate',wine,1.96,-21.24,caps],
+    [405.92,'stucco','#ded5bb',1.97,-25.71,{stripe:true}],[410.81,'stucco','#dfd8c6',1.98,-30.68,{stripe:true}],
+    [410.3,'stucco','#d9d3c3',1.95,-44.71,{stripe:true}]]);
   span(350.09,-10.47,349.26,-36.11,'stucco','#ca997d',2.1);
   // Northern row, including a low rail beside the kiosk and the return
   // around the corner property. The lane to Lesnaya stays open.
@@ -195,7 +204,10 @@ function addMochalinaFences({put,fence}){
   chain(298.22,8.87,[[313.91,'sheet','#95968f',1.75,8.62],[318.73,'sheet','#868581',1.78,10.28]]);
   span(318.71,10.22,321.86,25.9,'sheet','#898781',1.81);
   span(377.61,6.49,377.92,29.24,'sheet',pine,2.1);
-  span(377.63,6.51,397.41,2.44,'sheet',pine,2.04);
+  chain(377.61,6.49,[[387.21,'sheet',pine,1.93,5.51,{plinth:true}],
+    [388.72,'gate',pine,1.95,5.38],[389.97,'gate',pine,1.95,5.28,{mail:navy,tab:true}],
+    [393.81,'gate',pine,1.94,5.01],[397.66,'sheet',pine,1.96,4.76,{plinth:true}]]);
+  span(397.66,4.76,398.07,30.57,'sheet',pine,1.94,{plinth:true});
 }
 
 
@@ -204,12 +216,13 @@ function addMochalinaVerge({put,point,rect,row}){
   put('giveWay',10.18,-4.36,A);
   const left=[[9.57,-6.8],[45.87,-4.39],[84.25,-4.68],[112.7,-9.6],
     [142.27,-5.06],[175.19,-4.82],[208.47,-5.04],[239.67,-4.89],[274.92,-4.49],
-    [309.5,-4.51],[341.41,-6.74],[370.63,-11.04],[403.73,-21.38]],
+    [309.5,-4.51],[341.41,-6.74],[370.63,-11.04],[405,-20.18]],
     right=[[49.26,8.61],[69.35,8.09],[103.03,8.1],[141.11,9.27],[173.1,10.36],
       [214.43,8.16],[249.49,9.76],[288.54,8.88],[321.28,13.07],[340.62,13.09]];
   for(const [side,poles] of [left,right].entries())for(const [i,[u,v]] of poles.entries()){
     if(!side&&!i)continue;
     const pair=poles[i+1];
+    if(!side&&!pair)continue; // first street light of the woodland run
     put('moPost',u,v,side?Math.PI:0,{next:pair&&point(...pair),lit:!side&&i!==3,
       brace:i===10||side&&i===5,sign:!side&&i===10});
   }
@@ -305,6 +318,7 @@ function drawMochalinaFace(B,F,i,L,H,bottom,q,m,peak){
       n=Math.max(1,Math.round((H-.47)/.97)),w=L/Math.max(1,Math.round(L/3.01)),h=(H-.47)/n;
     for(let x=-R+w/2;x<R;x+=w)for(let k=0;k<n;k++)plane(x,.47+k*h,.009,w,h,wall,tex);
   }else if(!front&&m.side)plane(0,.47,.008,L,H-.47,wall);
+  if(m.verandah){drawBorCottage(B,F,i,L,H,m,q,peak);return true}
   if(m.band){
     plane(0,H-.34,.038,L,.27,m.band);
     plane(0,.49,.038,L,.16,m.band);
@@ -380,8 +394,8 @@ function drawMochalinaFace(B,F,i,L,H,bottom,q,m,peak){
       }
     }
     for(const d of [-1,1])rod(d*(R+.107),H+.037,.141,peak,h+.005,.141,.083,m.work?m.roof:white);
-    if(m.attic||m.verandah||m.work){
-      const w=m.verandah?1.51:.912,t=m.verandah?1.42:.927;
+    if(m.attic||m.work){
+      const w=.912,t=.927;
       box(peak,H+.403,.081,w+.157,t+.152,.119,m.work?'#97593a':white);
       plane(peak,H+.481,.151,w,t,m.work?glass:white,m.work?'':'window4');
       box(peak,H+.393,.14,w+.273,.075,.29,T);
@@ -396,17 +410,10 @@ function drawMochalinaFace(B,F,i,L,H,bottom,q,m,peak){
         box(x,H+.248,.086,1.21,.061,.099,white);
       }
     }
-    if(m.verandah){
-      const w=L*.46,x=-R+w*.5+.33;
-      plane(x,.511,.106,w,2.693,'#382923');
-      for(let j=-1;j<2;j++)box(x+j*w*.49,.48,.323,.162,2.85,.54,'#893e31');
-      box(x,3.18,.318,w+.36,.216,.86,'#8e4a36');
-      for(let j=0;j<=16;j++)box(x+(j/16-.5)*w,.51,.51,.037,.89,.036,'#624f41');
-      box(x,1.391,.52,w,.062,.082,'#5d4031');
-    }
   }
 
-  if(m.dormer){
+  if(m.triangle)drawBorDormer(B,F,H+(m.garage?.335:.448),m.garage?.82:1.168,m.garage?.163:-.838,m.roof);
+  else if(m.dormer){
     // Wide, tapered light in the street slope of the mansard.
     const z=-1.24,h=H+.49,W=m.slit?1.09:.881;
     const a=p(-W,h,z),b=p(W,h,z),c=p(.681,h+.993,z),d=p(-.681,h+.993,z);
@@ -457,12 +464,23 @@ function drawMochalinaWall(B,F,o,q){
     plane(0,-.071,0,L,H+.071,C,'',s*.81);
     return;
   }
+  if(o.pilaster){
+    for(const x of S==='gate'?[-R,R]:[-R]){
+      box(x,-.15,0,.343,H+.317,.36,W);
+      if(q>1)plane(x,.081,.187,.342,H+.047,W,'whitewash');
+      box(x,H+.162,0,.4,.061,.423,pale);
+      post(x,H+.219,0,.272,.129,'#9b795a',.023,4);
+    }
+    if(S!=='gate')box(0,-.139,0,L,.458,.197,'#e1dbcd');
+  }
+  if(o.plinth)box(0,-.168,0,L,.471,.173,'#934b3c');
   if(S==='stucco'||S==='sheet'){
     plane(0,-.162,0,L+.008,H+.162,C,S==='sheet'?'fluted':'',s);
     if(q>1){
       box(0,H-.046,0,L+.008,.057,.091,S==='stucco'?'#863a31':C);
       box(-R,-.12,-.029,.064,H+.136,.087,S==='stucco'?C:'#716961');
-      if(S==='stucco')box(0,-.09,0,L,.32,.101,'#bc7356');
+      if(S==='stucco')box(0,-.09,0,L,.32,.101,o.stripe?'#888681':'#bc7356');
+      if(o.stripe)box(0,H-.38,0,L,.088,.128,'#953d3d');
     }
     return;
   }
@@ -548,6 +566,11 @@ function drawMochalinaWall(B,F,o,q){
   if(o.mail&&L>1.17&&(S!=='brick'||Math.floor(Math.abs(o.z))%7===0)){
     box(-R+.436,H*.54,.141,.353,.331,.143,o.mail);
     plane(-R+.436,H*.54+.228,.221,.239,.031,dark);
+    if(o.tab){
+      plane(-R+.436,H-.428,.19,.382,.207,W);
+      plane(-R+.436,H-.408,.201,.35,.167,'#23548a');
+      plane(-R+.436,H-.349,.209,.269,.027,W);
+    }
   }
   if(o.plate)plane(.562,H-.49,.14,.473,.315,'#ffffff','blueTab'+o.plate,1.09);
 }
@@ -583,6 +606,15 @@ function drawMochalinaProp(B,F,o,q,world){
         for(const y of [5.232,5.371])box(-.028,y,0,.268,.067,.25,'#4e4b42');
       }
       if(o.sign)plane(0,1.31,.109,.147,.179,chalk);
+      if(o.service&&q){
+        // Cable ends at the bracket fixed into the gable brickwork.
+        const [u,v]=o.service,D=B.frame(u,world.ground(u,v),v,o.a);
+        D.box(0,5.641,.142,.352,.063,.436,iron);
+        for(const d of [-1,1]){
+          D.post(.11*d,5.681,.278,.043,.125,steel);
+          B.wire(p(0,6.337,.482*d),D.p(.11*d,5.781,.278),.293,.015,iron,6);
+        }
+      }
     }
     if(o.next&&q){
       const [x,z]=o.next,D=B.frame(x,world.ground(x,z),z,o.a);

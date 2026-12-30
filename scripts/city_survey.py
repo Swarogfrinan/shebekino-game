@@ -160,6 +160,9 @@ for e in land + parks:
     leisure = tags.get('leisure')
     if natural == 'water' or tags.get('waterway') == 'riverbank':
         kind = 'water'
+    elif e['type'] == 'relation' and e['id'] == 11933717:
+        # Ekaterinovka, the mixed pine wood on either side of Mochalina.
+        kind = 'bor'
     elif natural in ('wood', 'scrub') or use == 'forest':
         kind = 'pine' if tags.get('leaf_type') == 'needleleaved' else 'wood'
     elif leisure in ('pitch', 'playground', 'stadium'):
@@ -679,6 +682,32 @@ for k, u, v, section, offset in [(-137, 95.43, -6.78, 0, -.44),
     walk = mo_link(992753204, section, u, v)
     rail_reach(k, 3, 2.67, [road, walk, mo_plot(u+offset, -9.23 if k in (-137, -142) else -9.7)], 64)
 
+# Along Mochalina the paving is continuous across the last house apron.
+# The sand opening behind the opposite property splits along the tree
+# line. Stop both ruts inside that clearing (no known link to Lesnaya).
+garage_turn = mo_link(867289121, 2, 377.78, -3.08)
+garage_paving = mo_link(810112722, 1, 378.06, -8.54)
+rail_reach(-143, 2, 3.18, [garage_turn, garage_paving, mo_plot(378.53, -15.44),
+                            mo_plot(378.73, -21.31)], 64)
+park_edge = mo_link(867289121, 3, 398.02, -12.02)
+sand_fork = mo_plot(400.83, -1.32)
+rail_reach(-144, 3, 3.64, [park_edge, mo_plot(398.84, -6.71), sand_fork, mo_plot(401.79, 10.77),
+                            mo_plot(405.13, 23.03), mo_plot(407.36, 31.7)])
+rail_reach(-145, 3, 2.77, [sand_fork, mo_plot(409.51, 2.39), mo_plot(420.27, 5.32),
+                            mo_plot(431.31, 7.67)])
+# Three distinct approaches on the inside of the wooded bend. Their
+# rough ends lie outside the boundary of relation 11933716. The gaps
+# between them are grass, without a continuous motor road along the wall.
+grove_west = mo_link(867289121, 4, 498.7, -79.17)
+grove_mid = mo_link(867289121, 6, 650.18, -102.22)
+grove_east = mo_link(867289121, 6, 732.16, -96.88)
+rail_reach(-146, 3, 3.78, [grove_west, mo_plot(504.08, -73.24), mo_plot(521.61, -61.71),
+                            mo_plot(534.73, -55.01), mo_plot(544.43, -52.14), mo_plot(553.77, -49.67)])
+rail_reach(-147, 3, 3.21, [grove_mid, mo_plot(650.31, -95.54), mo_plot(651.49, -84.92),
+                            mo_plot(650.21, -71.48), mo_plot(648.1, -60.3)])
+rail_reach(-148, 3, 3.23, [grove_east, mo_plot(732.07, -91.21), mo_plot(729.24, -77.4),
+                            mo_plot(723.92, -65.83), mo_plot(713.52, -55.68), mo_plot(705.4, -47.41)])
+
 # The two zebras are perpendicular, one on each leg by the kindergarten.
 # Use the actual sidewalk joints. The separate service lane mouths to
 # the former dormitory were unpainted in 2013.
@@ -759,6 +788,31 @@ for e in street_items:
     guide = [street_point(node, p) for node, p in zip(e['nodes'], points(e), strict=True)]
     for index, _, joint in sorted(rail_stubs.get(e['id'], []), reverse=True):
         guide.insert(index+1, joint)
+    # Keep every shared vertex, including the two paths into the woods.
+    # Round off only the isolated corners. The inside of the main bend
+    # sits clear of the separate paved walk beside it all the way around.
+    if e['id'] == 867289121:
+        start = guide.index(points(e)[5])
+        guide[start:start+2] = [mo_plot(u, v) for u, v in [
+            (521.3, -94.45), (526.4, -97.8), (531.42, -100.55), (536.72, -102.87),
+            (541.92, -104.57), (547.25, -105.88), (552.72, -106.83), (558.47, -107.34),
+            (564.56, -107.57), (571.28, -107.4)]]
+        guide[-1:-1] = [mo_plot(848.48, -88.62), mo_plot(860.11, -87.99), mo_plot(867.34, -87.67)]
+    if e['id'] == 867289120:
+        guide[1:1] = [mo_plot(876.82, -85.34), mo_plot(880.96, -83.13),
+                      mo_plot(884.77, -80.51), mo_plot(894.23, -72.37)]
+    if e['id'] == 992753205:
+        # Past the crossing the same paving runs around the OUTSIDE of
+        # the turn, then follows the verge. Avoid cutting the fork corner.
+        guide[1:1] = [mo_plot(881.54, -87.49), mo_plot(884.46, -86.41),
+                      mo_plot(888.28, -83.86), mo_plot(898.17, -75.71)]
+    if e['id'] == 810112722:
+        start = guide.index(points(e)[10])
+        guide[start:start+4] = [mo_plot(u, v) for u, v in [
+            (537.4, -107.72), (545.1, -110.03), (552.12, -111.32), (560.61, -111.86),
+            (572.92, -111.54), (583.04, -111.02), (592.59, -111.78), (604.36, -113.84),
+            (617.32, -114.85)]]
+        guide[-2:-1] = [mo_plot(870.24, -95.57), mo_plot(874.23, -92.98)]
     if e['id'] == 1349805124:
         guide = [bhz_end, bhz_paint, bhz_origin]
     # The waiting area in 2013 was on the road side of the plant fence.
@@ -975,6 +1029,12 @@ for e in street_items:
         width = 1.24
     if e['id'] == 457326478:
         width = 4.31
+    if e['id'] in (867289121, 867289120):
+        width = 5.61
+    if e['id'] in (810112722, 992753205):
+        width = 1.43
+    if e['id'] in (992753206, 270221503):
+        width = 3.27
     if e['id'] == 519137507:
         level, width = 3, 3.17
     if e['id'] == 938767957:
@@ -1434,7 +1494,9 @@ fronts = [
     (-329, *mo_plot(305, 14.9), 1, 'house'),
     (-330, *mo_plot(317, 20.7), 1, 'shed'),
     (-331, *mo_plot(390.1, -30.5), 1, 'house'),
-    (-332, *mo_plot(390.5, 14), 2, 'house')
+    (-332, *mo_plot(390.5, 14), 2, 'house'),
+    (-352, *mo_plot(379.08, -32.51), 1, 'shed'),
+    (-353, *mo_plot(701.26, -34.04), 1, 'house')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:

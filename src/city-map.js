@@ -101,7 +101,7 @@ function makeStreetMap(world,player,go,leave){
     ctx.lineJoin=ctx.lineCap='round';
     // Land cover may enclose a smaller lake or a clearing.
     for(const o of [...areas].sort((a,b)=>Number(a.kind==='water')-Number(b.kind==='water'))){
-      ctx.fillStyle=({running:'#999481',gravel:'#b8ac90',paint:'#f9f0d7',water:'#71aaba',green:'#afbf8c',wood:'#95af79',pine:'#86a374',wetland:'#9dac84',pitch:'#c3cf8f',square:'#dfbb88',
+      ctx.fillStyle=({running:'#999481',gravel:'#b8ac90',paint:'#f9f0d7',water:'#71aaba',green:'#afbf8c',wood:'#95af79',bor:'#7d9d72',pine:'#86a374',wetland:'#9dac84',pitch:'#c3cf8f',square:'#dfbb88',
         sand:'#f3d9a8',parking:'#c8c0ab',puddle:'#8a8480',flowers:'#9e9561',pavers:'#dad0b9'})[o.kind];
       poly(o.p);
     }

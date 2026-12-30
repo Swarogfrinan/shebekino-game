@@ -577,6 +577,23 @@ function createStreetPalette(T){
       for(const j of [7,56])rect(i*8+1,j,1.2,1.1,'#858382');
     }
   },...reserve(128,64));
+  paint('borWarning',240,64,()=>{
+    rect(0,0,240,64,'#efcb39');
+    text('ВНИМАНИЕ!',120,17,26,'#ae3020',204);
+    text('ПАРКОВАЯ ЗОНА',120,39,16,'#3b3426',211);
+    text('КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО',120,55,12,'#922b20',227);
+  },...reserve(240,64));
+  paint('borRules',240,64,()=>{
+    rect(0,0,240,64,'#efcb39');
+    text('1. ВЪЕЗЖАТЬ В ЛЕС НА МАШИНЕ',120,10,11,'#443a2b',214);
+    text('2. РАЗВОДИТЬ КОСТРЫ',120,24,11,'#443a2b',213);
+    text('3. ОСТАВЛЯТЬ В ЛЕСУ БЫТОВОЙ МУСОР',120,38,10,'#443a2b',216);
+    for(const t of [50,54])rect(41,t,158,1.49,'#845515');
+  },...reserve(240,64));
+  for(const n of [13,16,22])paint('borNo'+n,48,40,()=>{
+    rect(0,0,48,40,'#e1dfd3');
+    text(String(n),24,21,26,'#262723',40);
+  },...reserve(48,40));
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -1125,17 +1142,26 @@ function drawStreetProp(B,world,o,quality){
   if(o.willow)return drawBankWillow(B,f,o,height,seed,quality);
   if(kind==='tree'||kind==='fir'){
     if(o.pine||o.birch){
-      const pine=o.pine,r=height*(pine?.015:.011);
+      const pine=o.pine,r=height*(pine?o.bor?.0084+.00039*(seed%9):.015:.011);
       const bend=((seed%19)-9)*height*(pine?.0032:.0056);
       const bark=pine?'#846148':'#dfdad0',trunk=(t)=>p(bend*t,height*t);
       const n=quality>1?8:quality?5:3;
-      B.rod(trunk(-.018),trunk(.82),r,bark,n,r*.51);
+      if(o.bor&&pine&&quality){
+        const skin=['#58443a','#604c41','#533f32','#6c5746'][seed%4],fork=.32+(seed%17)*.009;
+        B.rod(trunk(-.016),trunk(.036),r*1.38,skin,n,r);
+        B.rod(trunk(.036),trunk(fork),r,skin,n,r*.78);
+        B.rod(trunk(fork),trunk(.85),r*.78,bark,n,r*.456);
+        if(quality>1)for(let j=0;j<4;j++){
+          const a=j*2.39+seed,y=.278+.065*j;
+          B.rod(trunk(y),p(bend*y+.57*Math.sin(a),height*y+.31,.43*Math.cos(a)),.067,skin,4,.013);
+        }
+      }else B.rod(trunk(-.018),trunk(.82),r,bark,n,r*.51);
       if(!o.wild&&pine)B.rod(trunk(-.013),trunk(1.05/height),r+.011,'#e1ddc8',n,r*.994);
       if(!pine&&quality)for(let i=0;i<17;i++){
         const a=i*2.39+seed,dr=r*(.99-.014*i),t=.031+i*.033;
         box(bend*t+dr*Math.cos(a)*.96,t*height,dr*Math.sin(a)*.91,r*(.58+i%3*.39),.04+i%4*.022,r*.67,'#574d45');
       }
-      const count=quality>1?(pine?11:18):quality?(pine?7:13):(pine?4:8);
+      const count=o.bor?(quality>1?8:quality?5:3):quality>1?(pine?11:18):quality?(pine?7:13):(pine?4:8);
       for(let i=0;i<count;i++){
         const a=i*2.4+seed*.61,t=i/count,ty=pine?.52+t*.29:.22+t*.57;
         const radius=height*(pine?.18:.157)*(1-.68*t*t)*(.79+.23*Math.cos(a*1.52));
@@ -1388,6 +1414,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind==='walkArch'||kind==='monument'||kind==='honour')return drawMemoryWalk(B,f,o,quality);
+  if(kind.startsWith('bor'))return drawBorProp(B,f,o,quality,world);
   if(kind!=='car'&&drawMochalinaProp(B,f,o,quality,world))return;
   if(kind!=='car'&&drawFrunzeMillProp(B,f,o,quality))return;
   if(kind!=='car'&&drawFrunzeEastProp(B,f,o,quality))return;

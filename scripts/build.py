@@ -45,6 +45,7 @@ def build():
         "city-ground.js": source(src / "city-ground.js"),
         "city-art.js": source(src / "city-art.js"),
         "city-architecture.js": source(src / "city-architecture.js"),
+        "city-bor.js": source(src / "city-bor.js"),
         "city-mochalina.js": source(src / "city-mochalina.js"),
         "city-frunze-mill.js": source(src / "city-frunze-mill.js"),
         "city-frunze-east.js": source(src / "city-frunze-east.js"),

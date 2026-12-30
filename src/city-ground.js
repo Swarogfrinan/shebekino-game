@@ -5,7 +5,7 @@
 // The border texel gutter keeps the mip levels continuous across patch edges.
 function createStreetGround(T,world,renderer,phone) {
   const size=world.tileSize;
-  const colors={running:'#77746b',water:'#719596',wood:'#677849',pine:'#6f7545',wetland:'#778652',green:'#809356',pitch:'#98a566',
+  const colors={running:'#77746b',water:'#719596',wood:'#677849',bor:'#6d7045',pine:'#6f7545',wetland:'#778652',green:'#809356',pitch:'#98a566',
     gravel:'#887e71',paint:'#ede6ce',parking:'#797674',square:'#c1ac96',flowers:'#705239',pavers:'#ada69a',sand:'#c4b48d'};
   const grain=document.createElement('canvas');
   grain.width=grain.height=256;
@@ -114,8 +114,9 @@ function createStreetGround(T,world,renderer,phone) {
     }
     paintStadium(ctx,cell,quality);
     for(const s of roads)if(s.level===4||s.level===5){
-      if(s.id===-131||s.id===992753204){
-        patch(s,.021,s.id===-131?'#afa896':'#bcb09d');
+      if(s.id===-131||s.id===992753204||s.id===810112722||s.id===992753205){
+        patch(s,.021,s.id===-131?'#afa896':s.id===992753204?'#bcb09d':'#aa9d92');
+        if(s.id===810112722||s.id===992753205)edgeLines(s,s.width*.485,.087,'#786e63');
         if(quality)paintMochalinaPath(ctx,s,line);
       }else if(s.id===849922004)patch(s,-.86,'#989562');
       else patch(s,.05,s.level===5?'#b4a280':'#bcb3a7');
@@ -238,6 +239,7 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.globalAlpha=1;
       }
     }
+    if(roads.some(s=>s.id===867289120))paintBorFork(ctx,line);
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.
     for(const o of areas)if(o.kind==='puddle'){
@@ -394,6 +396,7 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.lineWidth=w;ctx.strokeStyle='#1f181728';ctx.stroke();
       }
     }
+    if(quality&&areas.some(o=>o.kind==='bor'))paintBorFloor(ctx,cell,quality);
     if(quality)for(const o of cell.props){
       if(!['tree','fir','globe','hedge','pole','topiary','lamp','bush','streetFlowers'].includes(o.kind))continue;
       const r=o.kind==='tree'||o.kind==='fir'?2.9:o.kind==='hedge'?.9:o.kind==='bush'&&o.wild?1.12:.56;
