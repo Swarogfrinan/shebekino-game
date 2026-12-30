@@ -470,6 +470,27 @@ test('Железнодорожная выводит к Пугачёва по к�
   expect([numbers.get(201483090),numbers.get(201483091)]).toEqual(['11','12']);
 });
 
+test('Пешеходные дорожки оставляют проход мимо машин, домов и ограждений', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия обоих браузеров');
+  const w=loadWorld(), paths=w.segments.filter(s=>s.level===4 || s.level===5), ends=new Map();
+  for(const s of paths)for(const key of [s.x+','+s.z,s.X+','+s.Z])ends.set(key,(ends.get(key)||0)+1);
+  // A walkway can meet a facade at an entrance. Never exempt a through
+  // junction, a turn, a free-standing barrier or a car at the end of a path.
+  const entrance=(x,z)=>ends.get(x+','+z)===1 && w.contact(x,z,.31)?.kind==='house';
+  let distance=0;
+  for(const s of paths){
+    distance+=s.d;
+    const steps=Math.ceil(s.d/.22),from=entrance(s.x,s.z),to=entrance(s.X,s.Z);
+    for(let i=0;i<=steps;i++){
+      const d=s.d*i/steps,x=s.x+d*s.dx,z=s.z+d*s.dz,hit=w.contact(x,z,.28);
+      if(!hit)continue;
+      if(hit.kind==='house' && ((from && d<.65) || (to && s.d-d<.65)))continue;
+      throw new Error('Путь '+s.id+' закрыт у '+x.toFixed(2)+', '+z.toFixed(2)+' ('+hit.kind+')');
+    }
+  }
+  expect(distance).toBeGreaterThan(104000);
+});
+
 test('Съезды 14К-3 не дают перескочить с Нежегольского шоссе на пролёт', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Общая физика обоих браузеров');
   const w = loadWorld(), span = w.span;

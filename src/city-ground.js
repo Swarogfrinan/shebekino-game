@@ -90,7 +90,7 @@ function createStreetGround(T,world,renderer,phone) {
     for(const s of roads)if(s.level<2&&s.name&&!s.interchange){
       const center=s.id===201483133&&s.z>-120&&(s.z<1338||(s.z>1400&&s.z<2681));
       const gap=s.width/2+(s.level===0?4.7:3.35);
-      if(s.id===154319938||s.id===248990797||s.id===60228865||
+      if(s.id===60228845&&s.x>-660&&s.x< -544||s.id===154319938||s.id===248990797||s.id===60228865||
         s.id===147248697&&s.z>1712||s.id===44948985&&s.x>-421&&s.x< -230||s.id===201394133||s.id===248990141&&s.x>-675||s.id===201972170||s.id===364460501||s.id===223729668||
         s.id===201483134||s.id===1549030969||s.id===1549030970||s.id===160468987&&s.x>-964||
         s.id===160393867||s.id===992753201||s.id===992753202||

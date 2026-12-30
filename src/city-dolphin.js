@@ -49,7 +49,8 @@ function detailLeninaBasin({model,site,grades,stairs}){
   put('clubHut',875.3,16.98,Math.PI,{step:3.4,fenceWidth:3.48});
   // A break in the low rails leads to the club's main door. Along
   // the south edge they change to black chain posts.
-  fence('chain',897.48,3.46,916.7,3.38,{fenceWidth:.075});
+  fence('chain',897.48,3.46,900.16,3.45,{fenceWidth:.075});
+  fence('chain',903.02,3.44,916.7,3.38,{fenceWidth:.075});
   put('bin',901.59,9.12);
   for(const x of [1.91,5.27,8.68]){
     if(x!==5.27)deck.put('verandaTable',x,-1.72,0,{step:2.04,fenceWidth:1.65});
@@ -60,8 +61,8 @@ function detailLeninaBasin({model,site,grades,stairs}){
   poly('parking',[922.2,18.36],[935.37,18.4],[935.31,34.83],[922.31,34.77]);
   car(928.63,21.13,.098,'#81383b','jeep');
   car(925.27,31.42,3.09,'#484550','wagon');
-  row('fir',925.48,16.49,936.08,16.69,2.11,{height:2.87});
-  fence('clubRail',924.31,15.49,935.69,15.57,{fenceWidth:.08});
+  row('fir',925.48,16.49,933.17,16.69,2.11,{height:2.87});
+  fence('clubRail',924.31,15.49,932.96,15.57,{fenceWidth:.08});
   for(const u of [908.13,911.65,915.16,917.1])put('orb',u,13.65,0,{height:.82});
   // Steps and ramp to the left-hand entrance. The broad blank panel
   // on the right, facing the drive, was already there in 2013.

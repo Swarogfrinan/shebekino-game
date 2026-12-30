@@ -192,8 +192,18 @@ court_offsets = {
 }
 
 
+# Minor bends in footways next to four porches / corners. All are interior
+# vertices of a single walkway, never junctions or street intersections.
+footway_offsets = {
+    14091483806: (.18, -.9),  # Hairdresser's entrance
+    7571154542: (1, -.12),
+    9266832229: (.03, -.57), 14091483981: (.75, -.47), 9266832230: (.75, 0),
+    14085104946: (0, -.68), 14085104947: (0, -.7),  # Kirova 4
+}
+
+
 def street_point(node, pos):
-    a, b = court_offsets.get(node, (0, 0))
+    a, b = court_offsets.get(node, footway_offsets.get(node, (0, 0)))
     return round(pos[0] + a, 2), round(pos[1] + b, 2)
 
 
@@ -265,6 +275,17 @@ road_labels = {
     555025373: 'улица Маршала Жукова', 272006865: 'Ржевский переулок',
     272006882: 'Зелёная улица', 552895472: 'Восточный переулок'
 }
+
+
+def kooperativnaya(u, v):
+    c, s = math.cos(.62681894937), math.sin(.62681894937)
+    return (round(-721.65 + c * u + s * v, 2), round(2837.78 - s * u + c * v, 2))
+
+
+def frunze(u, v):
+    # Tangent to Lenina on the south side of the factory.
+    c, s = math.cos(-1.405), math.sin(-1.405)
+    return (round(-949.05 + c * u + s * v, 2), round(2060.45 - s * u + c * v, 2))
 
 
 def boulevard(u, v):
@@ -345,8 +366,23 @@ for e in street_items:
     guide = [street_point(node, p) for node, p in zip(e['nodes'], points(e), strict=True)]
     if e['id'] == 1349805124:
         guide = [bhz_end, bhz_paint, bhz_origin]
+    # The waiting area in 2013 was on the road side of the plant fence.
+    # Trace the long pedestrian approach on the tiles, not through the
+    # shelter. Retain the common junction and both marked road crossings.
+    if e['id'] in (270221519, 270221545):
+        index = e['nodes'].index(2752696835)
+        guide[index] = frunze(-10.68, -11.48)
+        if e['id'] == 270221519:
+            guide[e['nodes'].index(7869912412)] = boulevard(1060.56, -10.53)
+            guide[index+1:index+1] = [frunze(-13.25, -8.13), frunze(-24.6, -8.08)]
+        else:
+            guide[index+1:index+1] = [frunze(-11.33, -17.32), frunze(-12.27, -43.89),
+                                     frunze(-14.97, -109.75)]
     if e['id'] == 270221517:
-        guide.insert(e['nodes'].index(2752696775), bhz_end)
+        for node, extra in sorted([(e['nodes'].index(2752696831),
+                                    [frunze(-11.57, 10.77), frunze(-11.94, 24.9)]),
+                                   (e['nodes'].index(2752696775), [bhz_end])], reverse=True):
+            guide[node:node] = extra
     if e['id'] in (929170948, 929170947):
         # Original straight approaches at the two ends of the flower bed.
         guide = [guide[0], vertex(929170949, 8617305291 if e['id'] == 929170948 else 8617305281)]
@@ -398,8 +434,22 @@ for e in street_items:
         roads.append([-81, 0, 3, 3.36, 0, compact(driveway.coords, 2)])
         ways.append(driveway)
         road_surfaces.append(driveway.buffer(1.52, cap_style='flat'))
-    if e['id'] == 270221519:
-        guide[e['nodes'].index(7869912412)] = boulevard(1060.56, -10.53)
+    if e['id'] == 1548786228:
+        # The oblique approach and the main path share a gate opposite
+        # Rabochiy. Turn inside the fence, keeping their shared vertex.
+        guide.insert(e['nodes'].index(14087137713), boulevard(598.53, -292.99))
+    if e['id'] == 1547887432:
+        # Keep the sidewalk against No. 3, behind the line of parked cars.
+        k = e['nodes'].index(14078487406)
+        guide[k:k] = [boulevard(565.7, -270.11), boulevard(560.12, -268.02),
+                      boulevard(527.4, -264.48), boulevard(519.54, -265.47)]
+    if e['id'] == 332373008:
+        # The path goes behind the last marked stall, between the porch
+        # of the snack bar and the low wall on the next plot.
+        k = e['nodes'].index(3394917794)
+        guide[k:k] = [kooperativnaya(u, v) for u, v in [
+            (30.4, 5.38), (32.91, 5.8), (34.17, 7.94),
+            (36.87, 7.91), (37.6, 6.81), (37.97, 4.91)]]
     if e['id'] == 1549283394:
         guide = guide[:2]
     if e['id'] == 1548268754:
@@ -719,7 +769,13 @@ for e in [historical[60236649], school_wing, dorm, *buildings]:
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
-walkways = STRtree([way for way, row in zip(ways, roads) if row[2] in (4, 5)])
+# A single source line may be split into several labelled reaches, so
+# indexing original geometry by the exported row count shifts every later
+# path. Use the actual, rounded path and its own width in metres.
+pedestrian = [(LineString(list(zip(coords[::2], coords[1::2]))), width)
+              for _, _, level, width, _, coords in roads if level in (4, 5)]
+walkways = STRtree([line.buffer(min(1.02, width / 2 + .07), cap_style='round')
+                    for line, width in pedestrian])
 # Include all playable road ends in the terrain grid and in map panning.
 west, north, east, south = town.union(unary_union(ways)).bounds
 # Assign local keys to the roofs for which we have a street-level view.
@@ -772,13 +828,11 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
             continue
         if any(len(index.query(shape, predicate='intersects')) for index in (known_index, hydro)):
             continue
-        if any(shape.intersection(walkways.geometries[j]).length > 1
-               for j in walkways.query(shape, predicate='intersects')):
-            continue
         # In 2013 the west frontage of the department store opened onto a
         # broad flight of steps and a row of spruces. A later satellite
         # detection across those steps is not a separate house in this scene.
-        if shape.contains(Point(-824, 1391)):
+        # The stop at the bend is open-sided, modelled as a shelter.
+        if shape.contains(Point(-824, 1391)) or shape.contains(Point(-669.39, 725.2)):
             continue
         garage = any(g.covers(shape.centroid) for g in courts)
         passage = any(line.intersection(shape).length > line.length * .6 for _, line, _ in passages)
@@ -787,6 +841,13 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
         measured = feature['properties'].get('height') or -1
         levels = max(0, min(12, round(measured / 3.15)))
         shape = shape.simplify(.35)
+        # A roof edge can overhang the pavement. Trim only the inferred
+        # ground-level satellite footprints, never the mapped house or road.
+        # Authored storefronts have fixed jambs indexed by wall number.
+        # They are checked against the paths in the traversability test.
+        if not len(front_index.query(shape, predicate='contains')):
+            for j in walkways.query(shape, predicate='intersects'):
+                shape = shape.difference(walkways.geometries[j])
         if garage:
             # The near kerb is a little further out than the raster road centre line.
             for j in streets_index.query(shape, predicate='dwithin', distance=1.6):

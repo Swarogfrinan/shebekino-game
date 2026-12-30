@@ -100,9 +100,9 @@ function shebekinoStreetDetails(){
     put('seat',-5.3,45.08);
     put('seat',5.3,45.08);
     // West of Moskovskaya. Keep the pedestrian crossing and the drive clear.
-    car(-12.2,67.1,2.85,'#2d4d47','jeep');
-    car(-23.6,67.8,Math.PI/2,'#42726d','classic');
-    car(-30.1,67.3,Math.PI/2,'#d7c6a9','classic');
+    car(-12.2,69.39,2.85,'#2d4d47','jeep');
+    car(-23.6,70.59,Math.PI/2,'#42726d','classic');
+    car(-30.1,70.61,Math.PI/2,'#d7c6a9','classic');
     row('tree',-15.15,61.5,-39.2,61.25,8,{height:8.13});
   }
   {

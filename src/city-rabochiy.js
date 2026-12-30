@@ -35,7 +35,7 @@ function detailRabochiy({model,site}){
   put('bin',593.09,-125.85);
   put('melonTent',622.66,-114.38,-A+.09);
   put('kvassTank',622.9,-119.29,-A+.09);
-  car(625.51,-106.98,-A+.11,'#e1ded1','wagon');
+  car(625.51,-108.57,-A+.11,'#e1ded1','wagon');
   poly('parking',[602.84,-164.6],[593.94,-248.43],[587.94,-245.72],[596.36,-166]);
   poly('parking',[605.78,-131.05],[603.28,-151.82],[598.04,-151.99],[599.94,-132.88]);
   // Small paving break between the supermarket and the second parking bay.
@@ -47,7 +47,7 @@ function detailRabochiy({model,site}){
     const dist=t==='minibus'||t==='van'?6.07:5.68;
     car(centre(d)-dist,-d,-A+.107+.038*Math.cos(d)+turn,c,t);
   }
-  car(594.81,-155.44,A+.067,'#6b7374','hatch');
+  car(592.64,-154.92,A+.067,'#6b7374','hatch');
   // Eight shared paths in the source line up with the entries, not the
   // corners of eight separate houses. Keep the low gardens between them.
   for(const [k,d] of [132.52,146.99,160.41,174.89,189.12,203.27,217.56,230.9].entries()){
@@ -77,7 +77,9 @@ function detailRabochiy({model,site}){
   put('tree',606.41,-269.81,.1,{height:16.82,width:.24});
   put('pole',604.86,-255.33,-A);
   for(const d of [257.7,266.47])put('bush',606.12,-d);
-  fence('schoolRail',520.67,-282.52,597.76,-290.82,{fenceWidth:.09});
+  // Each paved approach has its own wicket in the school railings.
+  fence('schoolRail',520.67,-282.52,533.57,-283.91,{fenceWidth:.09});
+  fence('schoolRail',535.84,-284.15,597.76,-290.82,{fenceWidth:.09});
   fence('schoolRail',601.89,-291.23,630.15,-294.31,{fenceWidth:.09});
   poly('pavers',[597.77,-287.91],[601.19,-288.27],[598.74,-315.02],[595.27,-314.58]);
   poly('pavers',[522.03,-296.6],[609.14,-305.99],[608.94,-309.33],[521.6,-299.8]);
@@ -86,8 +88,9 @@ function detailRabochiy({model,site}){
     if(Math.abs(u-598)>4.1)put('tree',u,-299.97-(u-538)*.105,u*.5,{height:5.52+2.01*Math.cos(u),birch:k%3===0});
   }
   put('twenty',574.32,-281.26,A+.11);
-  car(549.61,-268.86,-A+.107,'#536558','wagon');
-  car(540.32,-267.86,-A+.107,'#979da1','saloon');
+  poly('parking',[552.91,-270.12],[536.83,-268.41],[537.06,-266.45],[553.15,-268.17]);
+  car(549.61,-268.692,-A+.107,'#536558','wagon');
+  car(540.32,-267.714,-A+.107,'#979da1','saloon');
 }
 
 

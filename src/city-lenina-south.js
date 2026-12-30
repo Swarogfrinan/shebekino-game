@@ -89,7 +89,7 @@ function detailLeninaSouth({model,site,grades,stairs}){
   for(const u of [-.1,2.77])shop.put('planter',u,1.44);
   shop.put('bin',12.52,1.11);
   shop.put('westBox',17.02,.67);
-  car(215.29,-33.33,A,'#1b2024');
+  car(214.31,-35.72,A,'#1b2024');
   for(let i=0;i<=8;i++){
     const v=-37.75+i*2.88;
     poly('paint',[212.68,v],[212.68,v+.096],[216.99+.075*i,v+.096],[216.99+.075*i,v]);
