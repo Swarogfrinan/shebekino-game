@@ -60,6 +60,8 @@ function createStreetWorld(survey, detail) {
       h=pineCrossingGrade(x,z,h,at(x,z),nearest);
     if(x< -3660&&x> -5660&&z>3030&&z<4610)h=pineLaneGrade(x,z,h);
     if(x< -3730&&x> -5610&&z>3844&&z<4620)h=pineSouthGrade(x,z,h);
+    if(x> -3742&&x< -3058&&z>2913&&z<3335)
+      h=shishkinaGrade(x,z,h,sample,at(x,z),nearest);
     if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
     if(x< -5040&&x> -5740&&z>3150&&z<3640)h=pondGrade(x,z,h);
     for(const g of grades){

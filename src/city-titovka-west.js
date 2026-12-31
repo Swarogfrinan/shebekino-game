@@ -302,6 +302,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
       }
     }
   }
+  if(m.shishkina)return drawShishkinaHouse(B,F,i,L,H,q,m,{window,rod,chimney,door});
   if(!front){
     if(k==='looseBlock'){drawBlockFace(B,F,L,H,q,m,window,rod,i);return}
     if(k==='whiteEnd'&&i===2){
@@ -453,6 +454,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
 function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
   const {p,box,plane,post}=F,{paint,step:L}=o,k=o.kind.slice(7),r=L*.5;
   const iron='#373c37',chalk='#e6e2d7';
+  if(k.startsWith('Shish'))return drawShishkinaProp(B,F,o,q,rod,relief,k.slice(5),world);
   if(drawWestCrossingProp(B,F,o,q,rod,relief,k,world))return;
   if(k==='Solid'||drawArchedRowProp(B,F,o,q,rod,relief,k)||drawOrchardSite(B,F,o,q,rod,relief,k)||drawNezhuryProp(B,F,o,q,rod,relief,k))return;
   if(k==='Line'){

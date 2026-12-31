@@ -74,6 +74,7 @@ function detailWestCrossing(context){
   detailVineyardRow(context);
   detailNezhuryLink(context);
   detailBrickwork(context);
+  detailShishkina(context);
   detailLukoshko(context);
   detailPineCrossing(context);
   detailPineLane(context);

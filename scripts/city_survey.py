@@ -1167,6 +1167,25 @@ for e in street_items:
         guide[0] = bypass_2013
     if e['id'] == 1004345731:
         guide[:1] = [bypass_2013, meadow_plot(929.48, 21.58), meadow_plot(939.616, 18.16)]
+    if e['id'] == 866328549:
+        # Keep the eastern fork of the forest path on the same road node.
+        # The short street crosses the grass at a different angle from
+        # the gravel corner at the back of the shop.
+        assert e['nodes'] == [2396250715, 4441209711, 4441209708, 8074923174, 4441209707]
+        assert e['nodes'][0] == by_way[866328551]['nodes'][0]
+        assert e['nodes'][-1] == by_way[446901350]['nodes'][0] == by_way[589776873]['nodes'][-1]
+        a, b, c, d, bend = guide
+        guide = [a, meadow_plot(1685.464, 33.485), meadow_plot(1684.675, 28.065),
+                 meadow_plot(1683.847, 21.621), meadow_plot(1682.627, 10.281), b,
+                 meadow_plot(1680.139, -13.511), meadow_plot(1679.301, -19.509),
+                 meadow_plot(1678.631, -23.263), meadow_plot(1677.935, -26.205), c,
+                 meadow_plot(1675.798, -31.881), d, meadow_plot(1672.469, -36.651), bend]
+    if e['id'] == 446901350:
+        # Both arcs are tangent at the mouth, with the original through
+        # node at the junction. Preserve the two other forest accesses.
+        a, b, c = guide[:3]
+        guide[:3] = [a, meadow_plot(1667.551, -40.527), b, meadow_plot(1661.576, -43.085), c,
+                     meadow_plot(1642.839, -46.367), meadow_plot(1609.824, -50.636)]
     if e['id'] == 866328546:
         guide[:1] = [shop_exit] + [meadow_plot(u, v) for u, v in [
             (1682.07, 46.29), (1685.42, 49.94), (1688.58, 54.058), (1690.63, 58.138),
@@ -2522,14 +2541,14 @@ meadow_block(-773, 1643.830, 54.082, 7.757, 9.061, -.19)
 meadow_block(-774, 1640.370, 43.810, 4.031, 6.661, -.274, kind='shed')
 meadow_block(-775, 1649.320, 43.312, 5.052, 11.534, -.191, kind='shed')
 meadow_block(-776, 1663.036, 35.689, 11.78, 11.497, -.256, floors=2)
-meadow_block(-777, 1670.090, 24.974, 14.934, 6.845, -.189, kind='shed')
+meadow_block(-777, 1668.625, 22.657, 6.3, 11.536, 1.394)
 meadow_block(-778, 1677.269, 34.186, 4.37, 6.919, -.079, kind='shed')
 meadow_block(-779, 1633.402, 102.723, 7.832, 12.181, -.471, floors=2)
 meadow_block(-780, 1639.306, 105.618, 5.033, 11.981, -.471)
 meadow_block(-781, 1651.802, 117.918, 10.392, 10.42, -.305, floors=2)
 meadow_block(-782, 1656.254, 100.918, 3.728, 12.292, -.321, kind='shed')
 meadow_block(-783, 1656.560, 133.094, 6.307, 9.218, -.451, kind='shed')
-meadow_block(-784, 1672.380, 125.820, 8.94, 9.9, -.547)
+meadow_block(-784, 1673.17, 125.19, 9.82, 11.72, -0.458, floors=2)
 meadow_block(-785, 1693.240, 108.144, 6.36, 4.471, -.237, kind='shed')
 # Chamfered grocery by the fork. The covered bench alongside is open
 # to pedestrians and therefore not part of this obstacle.
@@ -2543,6 +2562,28 @@ lukoshko = Polygon([meadow_plot(1678.941 + shop_c*x + shop_s*z,
                                  (.08, -7.785), (.08, -4.285), (0, -4.285)]])
 record_block(-786, '', '', 1, 'shop', lukoshko)
 building_shapes.append(lukoshko)
+
+# West end of Shishkina. Split two merged groups of low buildings at
+# the first bend. Their adjoining gables run across the parcel and then
+# along it. Reserve the visible gap between the houses for the gardens.
+meadow_block(-787, 1660.55, -8.002, 6.845, 14.53, 1.406, kind='shed')
+meadow_block(-788, 1651.107, -12.843, 4.267, 10.384, -0.148, kind='shed')
+meadow_block(-789, 1666.35, -15.474, 6.4, 5.225, 1.397, kind='shed')
+meadow_block(-790, 1658.398, -17.302, 3.54, 8.249, 1.42, kind='shed')
+meadow_block(-791, 1642.208, -18.302, 9.801, 12.142, -0.237, floors=2)
+meadow_block(-792, 1644.98, -8.156, 4.34, 4.812, -0.237, kind='shed')
+meadow_block(-793, 1630.749, -16.606, 3.69, 11.062, -0.265, kind='shed')
+meadow_block(-794, 1635.226, -18.715, 2.218, 10.556, -0.271, kind='shed')
+meadow_block(-795, 1613.1, -19.895, 12.58, 10.396, -0.272, floors=2)
+meadow_block(-796, 1604.113, -20.408, 3.36, 7.982, -0.272, kind='shed')
+meadow_block(-797, 1597.62, -13.159, 9.84, 5.717, -0.272, kind='shed')
+
+# The pale house and the mottled upper floor under the green roof
+# are separate wings. The field road turns in front of this parcel.
+meadow_block(-798, 1689.705, 133.521, 10.454, 11.927, -0.392, floors=2)
+meadow_block(-799, 1685.234, 144.703, 9.584, 10.301, -0.405, floors=2)
+meadow_block(-800, 1715.06, 131.847, 3.411, 9.278, -0.389, kind='shed')
+meadow_block(-801, 1697.916, 162.982, 3.539, 10.506, -0.411, kind='shed')
 
 # Buildings on the far side of the gates. The 2015 outlines reach well
 # beyond the original street excerpt. The shed at the northern gate

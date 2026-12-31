@@ -86,8 +86,6 @@ function detailPineCrossing({lot,site,patches,bush}){
       put('titWestSolid',U,V,a,{step:.209,fenceWidth:.202});
     }
   }
-  put('titWestLine',1685.228,-.235,-.113,{step:.213,fenceWidth:.215,next:point(1683.387,-29.517)});
-  put('titWestLine',1683.387,-29.517,-.129,{step:.211,fenceWidth:.212});
   const branchPosts=[[1799.803,88.622],[1813.76,136.71],[1825.341,184.79],[1838.122,230.019]];
   for(let i=0;i<branchPosts.length;i++)
     put('titWestLine',...branchPosts[i],.278,{step:.217,fenceWidth:.214,

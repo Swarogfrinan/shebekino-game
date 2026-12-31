@@ -426,6 +426,8 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.lineCap='round';
     }
+    if(x< -3060&&x+size> -3808&&z<3344&&z+size>2900)
+      paintShishkina(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
       if(s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
       ctx.lineCap='butt';
