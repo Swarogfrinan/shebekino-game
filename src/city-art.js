@@ -859,6 +859,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
   if(model.pineGable)return drawPineGable(batch,world,h,quality);
   if(model.dokHall)return drawDokHall(T,batch,world,h,quality);
+  if(model.dokStop)return drawDokStopHouse(batch,world,h,quality);
   if(model.dok)return drawDokuchaevaHouse(batch,world,h,quality);
   if(model.agrosnab)return drawAgrosnabBuilding(batch,world,h,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);
@@ -1635,6 +1636,8 @@ function drawStreetProp(B,world,o,quality){
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
   if(o.shape==='tipper')return drawMochalinaTruck(B,f,o,quality);
   if(o.shape==='sleeper')return drawServiceHauler(B,f,o,quality);
+  if(o.dokBus)return drawDokBus(B,f,o,quality);
+  if(o.dokEstate)return drawDokEstate(B,f,o,quality);
   if(o.shape==='semi'||o.shape==='bus41')return drawNorthTruck(B,f,o,quality);
   if(o.shape==='spare')return drawRailJeep(B,f,o,quality);
   if(o.shape==='yardTruck'||o.shape==='trailer')return drawYardVehicle(B,f,o,quality);

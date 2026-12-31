@@ -23,9 +23,9 @@ function detailDokBakery({put},{item,panel}){
   for(const [x,z]of [[4.254,4.539],[6.727,3.837],[7.956,4.216],[7.701,5.63],[8.156,4.766]]){
     put('bush',...dokBake(x,z),x,{height:x<6?.681:1.817,wild:true,bor:true,pineLane:true,meshSeat:true});
   }
-  for(const [i,t] of [499.452,501.97,504.488,507.006,509.524,512.042,514.56].entries()){
+  for(const [i,t] of [499.648,502.637,505.626,508.615,511.604,514.593,517.582].entries()){
     item('EdgeFence',-43.051+.048*(t-498.154),t,Math.PI*.5-.048,
-      {type:i===2?'rearGate':'ochre',height:1.931,step:2.527,fenceWidth:.107,slot:i,limit:7});
+      {type:i===1?'rearGate':'ochre',height:1.931,step:2.994,fenceWidth:.107,slot:i,limit:7});
   }
   for(let i=0;i<7;i++){
     item('Spray',-42.391+.013*i,498.133+i*.641,i*.81,
@@ -84,6 +84,24 @@ function paintDokSigns({g,rect,circle,text,paint,reserve}){
   paint('dokRamp',120,40,()=>{
     rect(0,0,120,40,'#e1ddc2');rect(4,4,112,32,'#146e56');
     text('Докучаева  4',60,21,14,'#ebe8d3',102);
+  },...reserve(120,40));
+  paint('dokSeven',32,40,()=>{
+    rect(0,0,32,40,'#26334f');rect(3,3,26,34,'#e9ebd8');
+    text('7',16,21,29,'#253153',23);
+  },...reserve(32,40));
+  paint('dokSevenSide',124,40,()=>{
+    rect(0,0,124,40,'#eee8d7');
+    text('7',15,21,32,'#2f4273',22);
+    rect(28,3,93,33,'#2c3960');
+    text('АВТОВОКЗАЛ',75,12,11,'#e8ebdb',86);
+    rect(38,20,71,2,'#b3b0a7');rect(45,28,58,2,'#bbb9ad');
+  },...reserve(124,40));
+  for(const [key,line]of [['dokAd','ПРОДАЁТСЯ'],['dokWallAd','ПРОДАМ']])paint(key,120,40,()=>{
+    const wall=key==='dokWallAd';
+    const ink=wall?'#efe3c9':'#982d26';
+    rect(0,0,120,40,wall?'#a23b2e':'#eee6cc');
+    text(line,60,15,19,ink,108);
+    for(let i=0;i<12;i++)rect(16+i*7.5,28,5.4,3.8,ink);
   },...reserve(120,40));
   // A tiling swatch carries the mortar lines even at oblique angles.
   paint('dokIvory',160,64,()=>{
@@ -234,6 +252,7 @@ function drawDokBakery(B,world,h,q){
   if(k===974){
     wall(-9.725,0,0,19.45);
     wall(-19.453,-3.452,-half,6.917,4.37,false);
+    dokBakeryEnd(B,F,q,world);
     wall(0,-1.578,half,3.167);
     wall(-9.725,-17.554,tau,19.45,4.37,false);
     roof(-19.453,0,0,-17.554,4.37);
@@ -493,9 +512,9 @@ function paintDokYard(g,q,{fill,stroke,line,path},tracks,dust,shale,ash,rand){
     strip(x,z,X,Z,.241,'#786e5d');
     strip(x+.015,z,X+.015,Z,.152,'#c1baa9');
   }
-  stroke([[-35.943,497.128],[-37.533,501.051],[-40.658,503.394],[-42.916,504.454]],3.892,'#89715783');
+  stroke([[-35.943,497.128],[-37.533,501.051],[-40.658,502.2],[-42.916,502.688]],3.892,'#89715783');
   for(const a of [-1,1]){
-    tracks([[-35.943,497.128],[-37.533,501.051],[-40.658,503.394],[-42.916,504.454]],
+    tracks([[-35.943,497.128],[-37.533,501.051],[-40.658,502.2],[-42.916,502.688]],
       a*.773,.434,'#604e3c88');
   }
   g.lineCap='round';
@@ -514,7 +533,7 @@ function paintDokYard(g,q,{fill,stroke,line,path},tracks,dust,shale,ash,rand){
   }
   strip(-17.914,1.063,-13.39,1.063,2.285,'#31201043');
   strip(16.767,-1.963,16.743,6.031,4.224,'#392b1e6b');
-  stroke([[-43.054,498.159],[-42.293,515.867]],1.071,'#4434244a');
+  stroke([[-43.054,498.159],[-42.049,519.098]],1.071,'#4434244a');
   for(const [x,z,l,w,a]of [[-42.469,441.961,.795,.265,.581],
     [-53.418,441.586,.911,.32,-.191],[-57.712,434.43,.527,.277,1.443],
     [-35.723,455.408,.789,.247,.097],[-34.012,463.237,.464,.224,-.432],

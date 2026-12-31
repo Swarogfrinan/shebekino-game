@@ -16,7 +16,7 @@ function detailDokWorkshops({point,put},{item,panel}){
   for(let i=0;i<poles.length;i++){
     const [b,t]=poles[i];
     put('spanBayLamp',b,t,.11,{step:.201,fenceWidth:.216,
-      next:poles[i+1]?point(...poles[i+1]):null,meshSeat:true});
+      next:poles[i+1]?point(...poles[i+1]):point(...dokStopPoles[0]),meshSeat:true});
   }
   for(let i=0;i<60;i++){
     const t=277.442+2.903*i;
@@ -138,7 +138,7 @@ function detailDokWorkshops({point,put},{item,panel}){
   for(const [b,t,h]of [[-80.016,439.133,14.671],[-76.732,442.641,12.338],
     [-81.454,455.581,14.534],[-71.759,457.126,12.532],[-72.522,470.883,14.931],
     [-80.546,479.143,16.148],[-68.173,490.437,15.913],[-66.38,498.618,16.343],
-    [-60.096,508.401,13.589],[-51.134,505.818,15.149],[-48.631,514.74,13.978]])
+    [-60.096,508.401,13.589],[-56.14,505.818,15.149],[-48.631,514.74,13.978]])
     tree(b,t,h,{lean:.716});
   for(let i=0;i<18;i++){
     const [b,t]=[-74.12+rand()*1.82,437.316+rand()*12.615];
@@ -989,6 +989,10 @@ function paintDokWorkshops(g,q,brush,cx,cz,r){
   stroke(gate,5.737,'#938571');
   for(const s of [-1,1])tracks(gate,s*.741,.44,'#4e42399d');
   dust(gate,0,4.997,shale,34);
-  paintDokYard(g,q,brush,tracks,dust,shale,ash,rand);
+  if(cz<r+523)paintDokYard(g,q,brush,tracks,dust,shale,ash,rand);
+  // Lay identical aggregate at both edges of a tile even when the
+  // loading yard is culled on one of them.
+  seed=271449;
+  if(cz>489-r&&cz<633+r)paintDokBuses(g,q,brush,tracks,dust,shale,ash,rand);
   g.restore();
 }

@@ -1055,6 +1055,65 @@ def round_bends(guide):
     return route
 
 
+# At the terminus the more recent paving of 810112729 crosses the
+# 2013 parking fan. Use the clear strip behind it, keeping the nodes
+# shared with the road into the forest and the walk towards Kooperativnaya.
+dok_angle = 2.3769270305046627
+
+
+def dok_location(b, t):
+    c, s = math.cos(dok_angle), math.sin(dok_angle)
+    return round(-1824.03427691 + b*c + t*s, 2), round(3633.51008139 - b*s + t*c, 2)
+
+
+def dok_crossing(source):
+    line = LineString(points(by_way[223729668])[1:3])
+    station = line.project(Point(source))
+    pt = line.interpolate(station)
+    joint = round(pt.x, 2), round(pt.y, 2)
+    rail_stubs.setdefault(223729668, []).append((1, station, joint))
+    return joint
+
+
+# Both contemporary surveys put the forest road at the same location by
+# the lamps. Resolve the intersection on the modern carriageway and move
+# the shared trail node on the same line. Do not disconnect the paths.
+old_lane = LineString(points(autumn[201972147])[:2])
+assert autumn[201972147]['nodes'][0] == lanes_2014[201972147]['nodes'][0] == 2119693959
+forest_joint = old_lane.intersection(LineString(points(by_way[223729668])[3:6]))
+tail0, tail1 = points(by_way[589776874])[-2:]
+forest_trail = old_lane.intersection(LineString([tail0, tuple(2*y-x for x,y in zip(tail0, tail1))]))
+assert old_lane.distance(Point(points(lanes_2014[201972147])[0])) < .4
+for node, joint in [(2119693959, forest_joint), (5631880277, forest_trail)]:
+    x, z = vertex(201972147, node)
+    assert 7 < joint.distance(Point(x, z)) < 9
+    court_offsets[node] = joint.x-x, joint.y-z
+
+
+assert not {270221582, 270221550}.intersection(by_way)
+memorial_path = points(lanes_2014[270221582])
+turning_path = points(lanes_2014[270221550])
+court_path = points(lanes_2014[270221534])[:7]
+junctions = points(by_way[270221547])
+assert turning_path[-1] == memorial_path[0] and court_path[5] == turning_path[0]
+assert court_path[0] == junctions[2] and memorial_path[-2] == junctions[1]
+dok_walk = dok_crossing(memorial_path[0])
+yard_walk = dok_crossing(court_path[3])
+# The first metres leave the modern axis slightly further north to
+# pass the parked bus. Route round the visible gable instead of cutting
+# through the building. Rejoin the surveyed path before the side drive.
+rail_reach(270221582, 5, 1.53, [dok_walk, dok_location(-34.41, 606.89),
+                                 dok_location(-38.91, 607.226), dok_location(-40.023, 604.67),
+                                 memorial_path[1], dok_location(-42.11, 594.296),
+                                 dok_location(-45.294, 592.133), dok_location(-55.257, 587.694),
+                                 dok_location(-57.27, 587.484), *memorial_path[3:]])
+# Restore the two crossings as walks, without assuming painted stripes.
+rail_reach(270221550, 5, 1.28, [*turning_path[1:3], dok_walk])
+rail_reach(-168, 4, 1.38, [court_path[0], dok_location(-65.262, 638.951),
+                            dok_location(-45.276, 644.287), yard_walk,
+                            court_path[4], court_path[5]])
+
+
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
@@ -1309,6 +1368,12 @@ for e in street_items:
         arc = guide[ix-2:ix+1]
         assert len(arc) == 3
         guide[ix-2:ix+1] = round_bends(arc)
+    if e['id'] == 810112729:
+        assert guide[0] == street_point(5631880277, points(by_way[201972147])[1])
+        assert guide[-1] == points(by_way[270221534])[0]
+        guide = [*guide[:3], dok_location(-5.347, 575.449), dok_location(-4.493, 585.323),
+                 dok_location(-4.544, 597.261), dok_location(-6.846, 604.149),
+                 turning_path[1], turning_path[0], *guide[-2:]]
     if e['id'] == 1004345754:
         # Keep the three original junctions. A short bend after the garage
         # connects the patched lane to the second of the two dirt tracks.
@@ -1682,6 +1747,8 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 810112729:
+        width, level = 1.41, 5
     if e['id'] == 1004345755:
         assert guide[0] in points(by_way[1004345754])
         width, level = 3.34, 3
@@ -2955,7 +3022,9 @@ fronts = [
     (-962, -1467.81, 3377.25, 1, 'shed'),
     (-963, -1487.32, 3409.90, 1, 'shed'),
     (-974, -1456.44, 3329.95, 1, 'shop'),
-    (-979, -1440.39, 3462.95, 1, 'hall')
+    (-979, -1440.39, 3462.95, 1, 'hall'),
+    (-980, -1415.83, 3301.85, 1, 'tower'),
+    (-981, -1362.56, 3234.75, 2, 'apartments')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 
@@ -3000,11 +3069,13 @@ dok_fronts = {
     -975: ('shop', -48.205, 468.766, 20.315, 14.391, -0.067),
     -976: ('shop', -42.707, 454.858, 6.615, 20.808, -0.067),
     -977: ('shed', -38.834, 456.755, 10.674, 3.72, -0.067),
-    -978: ('shed', -49.893, 499.75, 2.273, 10.631, -0.067)
+    -978: ('shed', -49.893, 499.75, 2.273, 10.631, -0.067),
+    -980: ('tower', -61.065, 523.009, 4.798, 5.184, -0.023),
+    -981: ('apartments', -51.591, 609.743, 33.731, 11.747, 0.435),
+    -982: ('shed', -52.126, 513.547, 8.564, 5.741, -0.015)
 }
 dok_numbers = {-934: '18', -945: '12', -971: '10', -950: '8', -954: '6',
                -974: '2', -976: '4'}
-dok_angle = 2.3769270305046627
 
 
 def dok_outline(key):

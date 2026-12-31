@@ -505,7 +505,7 @@ function createStreetGround(T,world,renderer,phone) {
       paintOverpass(ctx,quality,x+size/2,z+size/2,size/2);
     if(x< -1700&&x+size> -2220&&z<3840&&z+size>3500)
       paintPineBay(ctx,quality,x+size/2,z+size/2,size/2);
-    if(x< -1410&&x+size> -1900&&z<3708&&z+size>3220)
+    if(x< -1208&&x+size> -1900&&z<3708&&z+size>3072)
       paintDokuchaeva(ctx,quality,x+size/2,z+size/2,size/2);
     for(const crossing of marks)if(crossing.track){
       if(crossing.road.id===866328551)paintPineDeck(ctx,quality,crossing);

@@ -19,24 +19,33 @@ const dokGrids=[
   {x:-1584,X:-1536,z:3464,Z:3568,pitch:1},
   {x:-1656,X:-1440,z:3336,Z:3408,pitch:1},
   {x:-1536,X:-1440,z:3408,Z:3496,pitch:1},
-  {x:-1584,X:-1440,z:3264,Z:3336,pitch:1}
+  {x:-1584,X:-1440,z:3264,Z:3336,pitch:1},
+  {x:-1536,X:-1440,z:3176,Z:3264,pitch:1},
+  {x:-1440,X:-1320,z:3144,Z:3352,pitch:1},
+  {x:-1320,X:-1296,z:3184,Z:3304,pitch:1}
 ];
 const dokRoad=[[0,28.495],[10,28.71],[23.25,28.944],[42,29.223],[52,29.302],
   [70,29.409],[81,29.501],[98,29.693],[116,29.928],[135,30.208],[155,30.366],
   [174,30.391],[197,30.236],[220,29.726],[249,29.078],[265,28.752],[280,28.583],[304,28.368],[328,28.396],
   [346,28.542],[358,28.648],[378,28.966],[393,29.25],[409,29.698],[420,30.023],
-  [435.95,30.443],[453,30.883],[472,31.463],[497,31.974]];
+  [435.95,30.443],[453,30.883],[472,31.463],[497,31.974],[522.21,32.416],
+  [538,32.539],[559.14,32.624],[573,32.596],[587,32.462],[607,32.273],
+  [623,32.052],[640,31.791],[661,31.47]];
 const dokBack=[[147.56,28.089],[162,27.761],[180,27.327],[210,26.549],
   [230,26.281],[242,26.166],[268,25.986],[290,26.037],[313,26.19],
   [334,26.514],[349.39,26.828],[371,27.292],[389,27.775],[408,28.166],
-  [421,28.528],[429,28.838],[446,29.346],[469,29.98],[497,30.545]];
+  [421,28.528],[429,28.838],[446,29.346],[469,29.98],[497,30.545],[522,31.016],
+  [547,31.244],[565.8,31.302],[583,31.199],[606,30.974],[625,30.716],
+  [641,30.446],[661,30.17]];
 const dokAxis=(t,b=0)=>{
   const u=t<24.95?.17+(t-24.95)*.0037:
     t<97.33?.17+(t-24.95)*.00372:
     t<134.95?.439-(t-97.33)*.00236:
     t<196.88?.35-(t-134.95)*.0036:t<367.82?.127-.11198*(t-196.88):
     t<447.03?-19.015-.10361*(t-367.82):t<484.23?-27.221-.10517*(t-447.03):
-    t<522.21?-31.134-.01674*(t-484.23):-31.77+.03412*(t-522.21);
+    t<530.117?-31.134-.00720*(t-484.23):t<559.14?-31.465+.03291*(t-530.117):
+    t<563.68?-30.51+.04186*(t-559.14):t<652.04?-30.32+.01177*(t-563.68):
+    -29.28+.0214*(t-652.04);
   return [u+b,t];
 };
 const dokDrive=b=>97.33+(b-.44)*.111;
@@ -44,10 +53,10 @@ const dokRamp=b=>134.95+(b-.35)*.0885;
 
 function dokGrade(x,z,h,sample){
   const [b,t]=dokLocal(x,z);
-  if(t<=1.26||t>497||b< -142||b>42)return h;
+  if(t<=1.26||t>661||b< -142||b>42)return h;
   const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
   const a=sample(dokRoad,t),u=b-dokAxis(t)[0],r=Math.abs(u),d=Math.max(0,r-3.68);
-  const match=smooth((t-1.26)/13.37)*smooth((497-t)/44);
+  const match=smooth((t-1.26)/13.37)*smooth((661-t)/40);
   const extension=smooth((t-265)/54);
   const edge=u>0?smooth((42-b)/(26+13*extension)):
     smooth((82+60*extension+b)/(16+7*extension));
@@ -62,7 +71,7 @@ function dokGrade(x,z,h,sample){
     if(t>258){
       const f=smooth((t-258)/31);
       const ditch=Math.max(0,1-Math.abs(d-1.773)/1.811);
-      level-=f*(.084*ditch+.032*Math.max(0,d-12));
+      level-=f*(.084*ditch*smooth((Math.abs(t-530.117)-5)/5)+.032*Math.max(0,d-12));
       level+=f*smooth((d-12)/17)*(h-level);
     }
   }else if(d>0){
@@ -103,7 +112,10 @@ function dokGrade(x,z,h,sample){
       level+=(field-level)*smooth((t-149.17)/33.363);
       if(t>258){
         const scale=smooth((t-258)/25);
-        const shoulder=smooth((d-3.06)/5.524);
+        // A broader fall across the loading apron avoids a crease between
+        // the raised bakery threshold and the parked vehicles.
+        const apron=smooth((t-424)/19)*smooth((510-t)/19);
+        const shoulder=smooth((d-3.06+1.831*apron)/(5.524+1.652*apron));
         const bank=verge-.041*smooth(d/1.948);
         const fr=Math.min(1,Math.max(0,(d-3.524)/(r0-3.524)));
         const cross=bank+(y-a+.117)*fr;
@@ -126,12 +138,13 @@ function dokGrade(x,z,h,sample){
     const bank=Math.hypot((b+15.647)/6.615,(t-124.311)/4.842);
     level+=.927*smooth(1.614*(1-bank));
   }
+  if(t>474)level=dokStopGrade(b,t,u,d,level,h,a,verge,sample,smooth);
   return h+(level-h)*edge*match;
 }
 
 function dokClearing(x,z){
   const [b,t]=dokLocal(x,z);
-  return t>13&&t<507&&b<dokAxis(t,21)[0]&&b> -95;
+  return t>13&&t<609&&b<(t>487?9:dokAxis(t,21)[0])&&b> -95;
 }
 
 function detailDokuchaeva(site,model){
@@ -210,6 +223,7 @@ function detailDokuchaeva(site,model){
   model(-979,{dokHall:true,floors:1});
   item('EdgeFoot',...dokChimney,0,{step:5.86,fenceWidth:5.86});
   detailDokBakery(front,{item,panel});
+  detailDokBuses(front,{item,panel,model});
   detailDokDistant(site);
 }
 
@@ -683,6 +697,7 @@ function drawDokuchaevaProp(B,F,o,q,world){
   if(k==='Screen'||k==='Bin'||k==='PlankShed')return drawDokEntrance(B,F,o,q,world,k);
   if(['Outbuilding','Lopped','Tank','GardenPipe','WoodStack','WheelPot','Flowers'].includes(k))
     return drawDokGarden(B,F,o,q,world,k);
+  if(k.startsWith('Stop'))return drawDokStop(B,F,o,q,world,k.slice(4));
   if(k.startsWith('Edge'))return drawDokEdge(B,F,o,q,world,k.slice(4));
   if(k==='Panel')return dokPanel(B,F,o,q);
   if(k==='Post'){
@@ -782,7 +797,7 @@ function drawDokuchaevaProp(B,F,o,q,world){
 }
 
 function dokWet(cell){
-  return cell.x>=-1824&&cell.x< -1344&&cell.z>=3168&&cell.z<3648;
+  return cell.x>=-1824&&cell.x< -1248&&cell.z>=3072&&cell.z<3648;
 }
 
 // Both approaches are narrow. One has a short paved apron, the other
@@ -790,7 +805,7 @@ function dokWet(cell){
 // lane forks once behind the garages and has no crossing over the rails.
 function paintDokuchaeva(g,q,cx,cz,reach){
   const [b,t]=dokLocal(cx,cz),r=reach*1.415+6;
-  if(b>r+25||b< -r-134||t< -r||t>r+524)return;
+  if(b>r+25||b< -r-134||t< -r||t>r+648)return;
   g.save();
   g.translate(dokOrigin[0],dokOrigin[1]);g.rotate(-dokOrigin[2]);
   const {stroke,fill,line}=pineRoadPaint(g);
@@ -961,7 +976,7 @@ function paintDokuchaeva(g,q,cx,cz,reach){
   scatter(54,4.397,166.829,.494,1.843,['#e8e2d5','#d9d4c7','#bab2a4']);
   dokShade(g,stroke);
   paintDokBend(g,q,pineRoadPaint(g),rand,scatter,tracks);
-  if(t>258-r&&t<524+r)paintDokWorkshops(g,q,pineRoadPaint(g),b,t,r);
+  if(t>258-r&&t<648+r)paintDokWorkshops(g,q,pineRoadPaint(g),b,t,r);
   // Old patches and the transverse seam at the garage entrance.
   if(q){
     const seam=[[-3.348,36.69],[-2.441,36.72],[-1.38,36.606],[-.033,36.928],[1.139,36.767],
