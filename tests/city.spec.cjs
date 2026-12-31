@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-trails', 'city-pine-fork', 'city-agrosnab', 'city-overpass', 'city-pine-bay', 'city-dokuchaeva', 'city-shishkina', 'city-two-rivers', 'city-pine-south', 'city-pine-loop', 'city-pine-spur', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-trails', 'city-pine-fork', 'city-agrosnab', 'city-overpass', 'city-pine-bay', 'city-dokuchaeva', 'city-dokuchaeva-bend', 'city-dokuchaeva-bakery', 'city-shishkina', 'city-two-rivers', 'city-pine-south', 'city-pine-loop', 'city-pine-spur', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail,riversWalks,pineAccess:{dokPoint,origin:overpassOrigin,wheel:pineBayWheel,grove:pineBayGrove,walk:pineBayWalking}};')();
@@ -532,6 +532,25 @@ test('У «Ларисы» два поворота, дальше Парковая
   expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(399);
 });
 
+function checkDokRoute(w,points,ride=true,limit=.069){
+  for(const route of [points,points.slice().reverse()]){
+    let p;
+    for(let j=1;j<route.length;j++){
+      const [x,z]=route[j-1],[X,Z]=route[j];
+      const len=Math.hypot(X-x,Z-z),a=Math.atan2(X-x,Z-z),n=Math.ceil(len/.109);
+      if(!p)p={x,z,a,ride,deck:false};
+      for(let i=1;i<=n;i++){
+        const tx=x+(X-x)*i/n,tz=z+(Z-z)*i/n,y=w.travelHeight(p);
+        const turn=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
+        if(!w.advance(p,tx-p.x,tz-p.z,turn)||Math.hypot(p.x-tx,p.z-tz)>.001||p.deck)
+          throw Error('Проезд перекрыт на '+[tx,tz]);
+        if(Math.abs(w.travelHeight(p)-y)>len/n*limit)
+          throw Error('Скачок высоты у '+[tx,tz]);
+      }
+    }
+  }
+}
+
 test('Докучаева. Два въезда, петля за гаражами и проход у калитки', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия улиц');
   const {world:w,pineAccess:{dokPoint:pt}}=loadModel();
@@ -572,24 +591,7 @@ test('Докучаева. Два въезда, петля за гаражами 
     expect(lamps.some(q=>Math.hypot(q.x-x,q.z-z)<.003)).toBe(true);
     expect(Math.hypot(p.x-x,p.z-z)).toBeLessThan(45);
   }
-  const run=(points,ride=true,limit=.069)=>{
-    for(const route of [points,points.slice().reverse()]){
-      let p;
-      for(let j=1;j<route.length;j++){
-        const [x,z]=route[j-1],[X,Z]=route[j];
-        const len=Math.hypot(X-x,Z-z),a=Math.atan2(X-x,Z-z),n=Math.ceil(len/.109);
-        if(!p)p={x,z,a,ride,deck:false};
-        for(let i=1;i<=n;i++){
-          const tx=x+(X-x)*i/n,tz=z+(Z-z)*i/n,y=w.travelHeight(p);
-          const turn=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
-          if(!w.advance(p,tx-p.x,tz-p.z,turn)||Math.hypot(p.x-tx,p.z-tz)>.001||p.deck)
-            throw Error('Проезд перекрыт на '+[tx,tz]);
-          if(Math.abs(w.travelHeight(p)-y)>len/n*limit)
-            throw Error('Скачок высоты у '+[tx,tz]);
-        }
-      }
-    }
-  };
+  const run=(points,ride)=>checkDokRoute(w,points,ride);
   run([...dirt,...link.slice(1),...lane.slice(0,lane.findIndex(u=>u[0]===link.at(-1)[0])).reverse()]);
   const n=lane.findIndex(([x,z])=>x===spur.at(-1)[0]&&z===spur.at(-1)[1]);
   run([...lane.slice(0,n+1),...spur.slice(0,-1).reverse()]);
@@ -599,6 +601,45 @@ test('Докучаева. Два въезда, петля за гаражами 
   run([[0,50.419],[-5.141,52.623],[-7.654,53.102],[-14.471,53.11]].map(p=>pt(...p)));
   run([[-1,155.44],[-5.031,155.018],[-7.44,156.21],[-9.217,156.723],[-16.496,156.694],
     [-27.101,155.471],[-34.861,154.349]].map(p=>pt(...p)),false);
+});
+
+test('Докучаева. Номера у ворот, выезд мимо плит и подход к «Тортам»', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия улиц');
+  const {world:w,pineAccess:{dokPoint:pt}}=loadModel();
+  const coords=id=>{
+    const a=w.segments.filter(k=>k.id===id);
+    return [...a.map(k=>[k.x,k.z]),[a.at(-1).X,a.at(-1).Z]];
+  };
+  const main=coords(223729668),lane=coords(1004345754),spur=coords(1004345755);
+  const same=p=>q=>q[0]===p[0]&&q[1]===p[1];
+  const corner=main.findIndex(same(lane.at(-1)));
+  const branch=lane.findIndex(same(spur[0]));
+  expect(corner).toBeGreaterThanOrEqual(3);
+  expect(branch).toBeGreaterThan(0);
+  expect(w.segments.filter(s=>s.id===1004345755).every(s=>s.level===3)).toBe(true);
+  for(const [b,t,n]of [[-9.51,283,'12'],[-13.43,318,'10'],[-14.45,327,'8'],
+    [-17.91,358,'6'],[-27.7,451,'4'],[-31.15,491,'2']]){
+    const [x,z]=pt(b,t),near=w.nearest(x,z,undefined,k=>k.id===223729668);
+    expect(w.numberAt(x,z,2.26-Math.PI/2,near.s)).toBe(n);
+  }
+  for(const name of ['Stack','Cabinet','LeanTo','Loose','Stairs','Porch','Bins','Cellar']){
+    const objects=w.placements.filter(o=>o.kind==='spanDokEdge'+name);
+    expect(objects.length).toBeGreaterThan(0);
+    for(const o of objects)expect(w.contact(o.x,o.z,.132)?.kind).toBe('rail');
+  }
+  for(const point of [[-121,413],[-52.13,472.92],[-52.012,485.735]])
+    expect(w.contact(...pt(...point),.185)?.kind).toBe('house');
+  checkDokRoute(w,main.slice(corner-3,corner+3));
+  checkDokRoute(w,[...lane.slice(branch-1),...main.slice(corner-2,corner).reverse()]);
+  checkDokRoute(w,spur);
+  const run=(points,ride=true)=>checkDokRoute(w,points.map(p=>pt(...p)),ride);
+  run([[-28,450],[-34.98,451.34],[-36.235,453.135],[-36.23,464.612],
+    [-38.042,468.413],[-42.26,468.067]]);
+  run([[-30.868,491.25],[-37.071,492.13],[-39.936,493.14],[-40.209,496.575],[-42.201,496.873]],false);
+  run([[-40.01,449.238],[-39.918,446.994],[-41.753,443.712],[-45.267,443.273],
+    [-49.735,443.049],[-53.634,441.147],[-55.993,432.151]]);
+  run([[-37,489],[-39.05,485.93],[-39.007,482.68],[-37.656,475.01],[-37.187,471.92],
+    [-38.094,469.614],[-40.806,467.893],[-44.906,467.511]]);
 });
 
 test('Ленина у бора. Два подхода, поворот на Докучаева и съезды у ивы', ({}, testInfo) => {
@@ -827,7 +868,7 @@ test('Скругления у общих узлов, подъезд к рынк�
 
 test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
-  const source=['city-pine-trails','city-pine-fork','city-agrosnab','city-overpass','city-shishkina','city-two-rivers','city-pine-south','city-pine-loop','city-pine-spur','city-pine-lane','city-pine-crossing','city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
+  const source=['city-pine-trails','city-pine-fork','city-agrosnab','city-overpass','city-shishkina','city-two-rivers','city-pine-south','city-pine-loop','city-pine-spur','city-pine-lane','city-pine-crossing','city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-dokuchaeva-bakery','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
   // Glyph metrics and GPU state must not affect texture coordinates.
   const pen=new Proxy({},{get:()=>()=>pen});
   const canvas={getContext:()=>pen};
@@ -845,6 +886,7 @@ test('Номера домов, окна и вывески занимают не�
   for(const key of ['prichal','prichalRibbon','lionGate','moPlate120','49','basket','brickAd','lukoDrink','lukoWall','pineFire0','pineFire1',
     'rivers0','rivers4','riversTurn','riversFire2','riversMesh','riversHours','agroStock2','agroFirm',
     'agroBelgorod','agroTank','agroMeter','agroRate','agroLeft','agroSpare','agroMetal','agroEast',
+    'dokCakes','dokAddress','dokNumber','dokRamp','dokIvory',
     'spanHelp','spanTruth','↑ ШЕБЕКИНО','БЕЛГОРОД ↗','↖ ВОЛОКОНОВКА','↑ ст. НЕЖЕГОЛЬ'])expect(slots.has(key)).toBe(true);
   expect(width('03')).toBeLessThan(width('Лариса'));
   expect(width('Лариса')).toBeLessThan(width('С У П Е Р М А Р К Е Т'));

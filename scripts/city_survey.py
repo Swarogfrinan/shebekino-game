@@ -1682,6 +1682,9 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 1004345755:
+        assert guide[0] in points(by_way[1004345754])
+        width, level = 3.34, 3
     if e['id'] == 1004345756:
         # The surface breaks up into two wheel tracks between garages.
         assert guide[0] in points(by_way[223729668])
@@ -2929,9 +2932,96 @@ fronts = [
     (-940, -1637.40, 3540.45, 1, 'house'),
     (-941, -1624.03, 3527.05, 1, 'house'),
     (-942, -1608.52, 3513.88, 1, 'house'),
-    (-943, -1595.67, 3500.96, 1, 'house')
+    (-943, -1595.67, 3500.96, 1, 'house'),
+    # Match the surveyed roofs before separating their individual frontages.
+    (-944, -1608.01, 3440.20, 1, 'shed'),
+    (-945, -1600.61, 3449.55, 1, 'house'),
+    (-946, -1587.45, 3448.75, 1, 'shed'),
+    (-947, -1598.05, 3437.20, 1, 'shed'),
+    (-948, -1589.15, 3429.35, 1, 'shed'),
+    (-949, -1573.89, 3429.65, 1, 'house'),
+    (-950, -1572.45, 3414.70, 1, 'house'),
+    (-951, -1566.24, 3404.50, 1, 'shed'),
+    (-952, -1556.59, 3412.05, 1, 'house'),
+    (-953, -1558.80, 3398.65, 1, 'shed'),
+    (-954, -1542.70, 3397.45, 1, 'house'),
+    (-955, -1521.86, 3400.50, 1, 'shed'),
+    (-956, -1517.94, 3389.65, 1, 'shed'),
+    (-957, -1522.79, 3371.20, 1, 'shed'),
+    (-958, -1497.84, 3365.90, 1, 'construction'),
+    (-959, -1580.09, 3482.20, 1, 'house'),
+    (-960, -1559.38, 3461.70, 1, 'house'),
+    (-961, -1548.50, 3459.80, 1, 'shed'),
+    (-962, -1467.81, 3377.25, 1, 'shed'),
+    (-963, -1487.32, 3409.90, 1, 'shed'),
+    (-974, -1456.44, 3329.95, 1, 'shop'),
+    (-979, -1440.39, 3462.95, 1, 'hall')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
+
+# Dokuchaeva. Several modern footprints combine the low sheds by the
+# road and the cottages behind them. Model separate eaves, forecourts and
+# the approach to the loading bay. Origin and axes match dokPoint().
+# Rows give the midpoint of the front wall, width, depth and slope angle.
+dok_fronts = {
+    -944: ('shed', -18.298, 290.09, 8.354, 7.907, 0.111),
+    -945: ('house', -29.655, 291.745, 15.284, 7.938, 0.128),
+    -946: ('shed', -39.482, 297.748, 7.225, 6.43, 0.178),
+    -947: ('shed', -25.821, 297.895, 5.19, 3.407, 0.199),
+    -948: ('shed', -19.876, 311.703, 4.059, 13.963, 0.111),
+    -949: ('house', -29.424, 319.599, 9.493, 17.814, 0.111),
+    -950: ('house', -24.251, 330.208, 6.13, 11.38, 0.111),
+    -951: ('shed', -23.896, 347.238, 8.976, 6.221, 0.111),
+    -952: ('house', -35.905, 348.239, 14.098, 9.51, 0.131),
+    -953: ('shed', -24.733, 354.335, 5.109, 7.66, 0.111),
+    -954: ('house', -34.811, 367.034, 12.533, 16.986, 0.111),
+    -955: ('shed', -54.088, 377.413, 11.996, 5.653, 0.145),
+    -956: ('shed', -50.554, 388.133, 3.98, 3.657, 0.356),
+    -957: ('shed', -32.369, 399.843, 13.389, 6.49, 0.103),
+    -958: ('construction', -40.414, 421.271, 9.035, 19.877, 0.166),
+    -959: ('house', -67.506, 278.745, 14.468, 9.532, 0.053),
+    -960: ('house', -68.211, 302.483, 10.597, 13.542, 0.014),
+    -961: ('shed', -76.584, 315.692, 4.79, 4.204, 0.076),
+    -962: ('shed', -76.889, 432.527, 3.863, 6.924, 0.156),
+    -963: ('shed', -82.136, 396.88, 5.12, 8.792, 0.273),
+    -964: ('house', -68.816, 324.825, 10.94, 12.965, 0.045),
+    -965: ('shed', -16.304, 277.477, 8.35, 5.487, 0.111),
+    -966: ('shed', -16.992, 283.698, 3.588, 4.608, 0.111),
+    -967: ('shed', -18.634, 306.594, 5.529, 3.64, 0.111),
+    -968: ('house', -21.725, 300.716, 5.833, 3.42, 0.111),
+    -969: ('shed', -20.215, 315.475, 3.338, 6.562, 0.111),
+    -970: ('shed', -22.269, 336.389, 4.348, 6.54, 0.111),
+    -971: ('house', -23.398, 320.616, 5.572, 5.667, 0.111),
+    -972: ('shed', -26.815, 366.483, 10.963, 7.697, 0.111),
+    -973: ('shed', -28.629, 379.062, 6.658, 11.456, 0.111),
+    # Dokuchaeva 2-4. Keep the setback and loading platform between
+    # the main entrance and the turn instead of filling the courtyard.
+    -974: ('shop', -43.718, 488.416, 19.456, 17.551, -0.067),
+    -975: ('shop', -48.205, 468.766, 20.315, 14.391, -0.067),
+    -976: ('shop', -42.707, 454.858, 6.615, 20.808, -0.067),
+    -977: ('shed', -38.834, 456.755, 10.674, 3.72, -0.067),
+    -978: ('shed', -49.893, 499.75, 2.273, 10.631, -0.067)
+}
+dok_numbers = {-934: '18', -945: '12', -971: '10', -950: '8', -954: '6',
+               -974: '2', -976: '4'}
+dok_angle = 2.3769270305046627
+
+
+def dok_outline(key):
+    _, b, t, width, depth, a = dok_fronts[key]
+    c, s = math.cos(dok_angle), math.sin(dok_angle)
+    ox = -1824.03427691 + b * c + t * s
+    oz = 3633.51008139 - b * s + t * c
+    c, s = math.cos(dok_angle + math.pi/2 - a), math.sin(dok_angle + math.pi/2 - a)
+    return Polygon([(ox + u*c + v*s, oz - u*s + v*c) for u, v in
+                    [(-width/2, 0), (width/2, 0), (width/2, -depth), (-width/2, -depth)]])
+
+
+for key in sorted(dok_fronts.keys() - {row[0] for row in fronts}):
+    name = 'улица Докучаева' if key in dok_numbers else ''
+    record_block(key, name, dok_numbers.get(key, ''), 1, dok_fronts[key][0], dok_outline(key))
+
+
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
     for row in f:
         feature = json.loads(row)
@@ -3004,6 +3094,10 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 matches = front_index.query(g, predicate='contains')
                 if len(matches):
                     key, _, _, count, typ = fronts[matches[0]]
+                    if key in dok_fronts:
+                        revised = dok_outline(key)
+                        assert revised.distance(g) < 2.6, key
+                        g = revised
                     if key == -923:
                         # The later roof overhangs the entrance on the left.
                         # The 2013 view through the gate shows open ground
@@ -3120,7 +3214,7 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                     # the red garage reads 26. The neighbouring addresses
                     # are estimates matched against the house sequence.
                     dok_plates = {-921: '30', -923: '28', -924: '26', -926: '24',
-                                  -932: '19', -933: '22'}
+                                  -932: '19', -933: '22', **dok_numbers}
                     if key in dok_plates:
                         record_block(key, 'улица Докучаева', dok_plates[key], count, typ, g)
                     elif key in west_plates:

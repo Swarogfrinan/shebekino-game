@@ -16,18 +16,27 @@ const dokGrids=[
   {x:-1760,X:-1640,z:3536,Z:3672,pitch:1},
   {x:-1800,X:-1584,z:3464,Z:3536,pitch:1},
   {x:-1728,X:-1536,z:3408,Z:3464,pitch:1},
-  {x:-1584,X:-1536,z:3464,Z:3568,pitch:1}
+  {x:-1584,X:-1536,z:3464,Z:3568,pitch:1},
+  {x:-1656,X:-1440,z:3336,Z:3408,pitch:1},
+  {x:-1536,X:-1440,z:3408,Z:3496,pitch:1},
+  {x:-1584,X:-1440,z:3264,Z:3336,pitch:1}
 ];
 const dokRoad=[[0,28.495],[10,28.71],[23.25,28.944],[42,29.223],[52,29.302],
   [70,29.409],[81,29.501],[98,29.693],[116,29.928],[135,30.208],[155,30.366],
-  [174,30.391],[197,30.236],[220,29.726],[249,29.078],[265,28.752],[280,28.583],[304,28.368],[328,28.396]];
+  [174,30.391],[197,30.236],[220,29.726],[249,29.078],[265,28.752],[280,28.583],[304,28.368],[328,28.396],
+  [346,28.542],[358,28.648],[378,28.966],[393,29.25],[409,29.698],[420,30.023],
+  [435.95,30.443],[453,30.883],[472,31.463],[497,31.974]];
 const dokBack=[[147.56,28.089],[162,27.761],[180,27.327],[210,26.549],
-  [230,26.281],[242,26.166],[268,25.986],[290,26.037],[313,26.19]];
+  [230,26.281],[242,26.166],[268,25.986],[290,26.037],[313,26.19],
+  [334,26.514],[349.39,26.828],[371,27.292],[389,27.775],[408,28.166],
+  [421,28.528],[429,28.838],[446,29.346],[469,29.98],[497,30.545]];
 const dokAxis=(t,b=0)=>{
   const u=t<24.95?.17+(t-24.95)*.0037:
     t<97.33?.17+(t-24.95)*.00372:
     t<134.95?.439-(t-97.33)*.00236:
-    t<196.88?.35-(t-134.95)*.0036:.127-.11198*(t-196.88);
+    t<196.88?.35-(t-134.95)*.0036:t<367.82?.127-.11198*(t-196.88):
+    t<447.03?-19.015-.10361*(t-367.82):t<484.23?-27.221-.10517*(t-447.03):
+    t<522.21?-31.134-.01674*(t-484.23):-31.77+.03412*(t-522.21);
   return [u+b,t];
 };
 const dokDrive=b=>97.33+(b-.44)*.111;
@@ -35,17 +44,27 @@ const dokRamp=b=>134.95+(b-.35)*.0885;
 
 function dokGrade(x,z,h,sample){
   const [b,t]=dokLocal(x,z);
-  if(t<=1.26||t>308||b< -82||b>42)return h;
+  if(t<=1.26||t>497||b< -142||b>42)return h;
   const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
   const a=sample(dokRoad,t),u=b-dokAxis(t)[0],r=Math.abs(u),d=Math.max(0,r-3.68);
-  const match=smooth((t-1.26)/13.37)*smooth((308-t)/39);
-  let edge=smooth((u>0?42-b:82+b)/(u>0?26:16));
+  const match=smooth((t-1.26)/13.37)*smooth((497-t)/44);
+  const extension=smooth((t-265)/54);
+  const edge=u>0?smooth((42-b)/(26+13*extension)):
+    smooth((82+60*extension+b)/(16+7*extension));
   const lip=smooth(d/1.941),verge=a-.009*Math.min(3.68,r)-.043*lip;
   let level=verge;
   if(u>0){
     // Leave the actual shoulder level. The DEM rise towards the trees
     // starts in the forest, not in the asphalt below the left-hand tyres.
     level+=.052*smooth((d-2)/2.69)+.063*Math.max(0,d-3.82);
+    // The line of pines follows a shallow wheel rut around the lamps.
+    // Blend the ridge into the original forest floor beyond the verge.
+    if(t>258){
+      const f=smooth((t-258)/31);
+      const ditch=Math.max(0,1-Math.abs(d-1.773)/1.811);
+      level-=f*(.084*ditch+.032*Math.max(0,d-12));
+      level+=f*smooth((d-12)/17)*(h-level);
+    }
   }else if(d>0){
     const road=dokDrive(b),access=dokRamp(b);
     const open=smooth((7.375-Math.abs(t-road))/5.124);
@@ -75,12 +94,30 @@ function dokGrade(x,z,h,sample){
       // A third, straight, unsealed connection descends to the lane.
       // Interpolate between the two road crowns. Keep room for the fall
       // along the back of the houses, including both ends of the passage.
-      const rear=54+.0537*(t-147.56);
+      const rear=t<349.39?54+.0537*(t-147.56):
+        t<415?64.84+.0752*(t-349.39):69.776;
       const y=sample(dokBack,t);
       const r0=rear+dokAxis(t)[0]-3.68;
       const f=Math.min(1,Math.max(0,d-1.663)/(r0-2.039));
       const field=verge-.042*smooth(d/2.155)+(y-a+.118)*f-.031*Math.max(0,d-r0-1.98);
       level+=(field-level)*smooth((t-149.17)/33.363);
+      if(t>258){
+        const scale=smooth((t-258)/25);
+        const shoulder=smooth((d-3.06)/5.524);
+        const bank=verge-.041*smooth(d/1.948);
+        const fr=Math.min(1,Math.max(0,(d-3.524)/(r0-3.524)));
+        const cross=bank+(y-a+.117)*fr;
+        const strip=y-.016*(d-r0);
+        const flat=cross+(strip-cross)*smooth((d-r0+4.014)/3.332);
+        const inner=bank+shoulder*(flat-bank);
+        level+=scale*(inner-level);
+        // Keep the camber continuous around the paved exit. Towards
+        // the tracks the spur climbs back at a shallower angle.
+        const side=349.39+.3114*(b+64.67);
+        const toSpur=smooth((8.551-Math.abs(t-side))/5.073)*smooth((d-r0)/4.907);
+        level+=toSpur*(26.828-.0149*(d-r0)-level);
+        level+=smooth((d-r0-6)/35)*(1-toSpur)*(h-level);
+      }
     }
     const hump=Math.hypot((b+14.595)/8.983,(t-110.044)/11.625);
     level+=1.141*smooth(1.412*(1-hump));
@@ -94,12 +131,12 @@ function dokGrade(x,z,h,sample){
 
 function dokClearing(x,z){
   const [b,t]=dokLocal(x,z);
-  return t>13&&t<279&&b<19&&b> -63;
+  return t>13&&t<507&&b<dokAxis(t,21)[0]&&b> -95;
 }
 
 function detailDokuchaeva(site,model){
   const front=site(...dokOrigin),{put,car,point}=front;
-  for(let id=-923;id>=-943;id--)model(id,{dok:true,floors:1});
+  for(let id=-923;id>=-978;id--)model(id,{dok:true,floors:1});
   const end=Math.PI*.5;
   const item=(kind,b,t,a=0,style)=>put('spanDok'+kind,b,t,a,{meshSeat:true,...style});
   const pillar=(b,t,h=1.986,w=.411)=>item('Post',b,t,end,{height:h,step:w,fenceWidth:w});
@@ -169,6 +206,10 @@ function detailDokuchaeva(site,model){
   detailDokEntrance(front,{item,panel});
   detailDokBend(front,{item,panel});
   detailDokPines(front);
+  detailDokWorkshops(front,{item,panel});
+  model(-979,{dokHall:true,floors:1});
+  item('EdgeFoot',...dokChimney,0,{step:5.86,fenceWidth:5.86});
+  detailDokBakery(front,{item,panel});
   detailDokDistant(site);
 }
 
@@ -180,7 +221,7 @@ function detailDokPines({point,put}){
     [5.919,181.317,4.228,215.452],[4.228,215.452,.092,249.462],
     [.092,249.462,-4.186,287.507]]){
     put('spanBayLamp',b,t,t<188?0:.112,{step:.201,fenceWidth:.216,
-      next:t<249?point(B,T):null,meshSeat:true});
+      next:point(B,T),meshSeat:true});
   }
   for(let i=0;i<83;i++){
     const t=19.93+i*3.108;
@@ -390,6 +431,8 @@ function dokPlate(B,f,x,y,number,blue=false){
 }
 
 function drawDokuchaevaHouse(B,world,h,q){
+  if(h.id<=-974)return drawDokBakery(B,world,h,q);
+  if(h.id<=-944)return drawDokWorkshops(B,world,h,q);
   if(h.id<=-934)return drawDokBendHouse(B,world,h,q);
   const id=h.id;
   const [i,j]=({
@@ -583,6 +626,18 @@ function dokPanel(B,F,o,q){
     if(!o.slot)plane(.483,1.101,-.104,.227,.332,'#d7ad4f');
     return;
   }
+  if(k==='rust'){
+    const c='#713929',bar='#5c3026';
+    const side=o.slot?1:-1;
+    for(const s of [-1,1])box(s*w*.492,.009,0,.079,h,.112,bar);
+    for(const y of [.128,.829,1.462,h-.048])box(0,y,0,w,.054,.084,c);
+    pipe(-side*w*.487,.172,side*w*.489,1.453,.031,bar);
+    if(q){
+      for(let j=0;j<21;j++)box(w*((j+.5)/21-.5),.143,0,.017,h-.19,.021,c);
+    }
+    for(const y of [.379,1.763])box(side*w*.489,y,0,.221,.151,.148,c);
+    return;
+  }
   if(k==='mesh'||k==='screen'){
     const c='#543529',t=k==='screen';
     for(const s of [-1,1])box(s*w/2,-.12,0,.063,h+.269,.061,c);
@@ -628,6 +683,7 @@ function drawDokuchaevaProp(B,F,o,q,world){
   if(k==='Screen'||k==='Bin'||k==='PlankShed')return drawDokEntrance(B,F,o,q,world,k);
   if(['Outbuilding','Lopped','Tank','GardenPipe','WoodStack','WheelPot','Flowers'].includes(k))
     return drawDokGarden(B,F,o,q,world,k);
+  if(k.startsWith('Edge'))return drawDokEdge(B,F,o,q,world,k.slice(4));
   if(k==='Panel')return dokPanel(B,F,o,q);
   if(k==='Post'){
     box(0,-.107,0,w,h+.081,w,'#a65336');
@@ -726,7 +782,7 @@ function drawDokuchaevaProp(B,F,o,q,world){
 }
 
 function dokWet(cell){
-  return cell.x>=-1824&&cell.x< -1536&&cell.z>=3360&&cell.z<3648;
+  return cell.x>=-1824&&cell.x< -1344&&cell.z>=3168&&cell.z<3648;
 }
 
 // Both approaches are narrow. One has a short paved apron, the other
@@ -734,7 +790,7 @@ function dokWet(cell){
 // lane forks once behind the garages and has no crossing over the rails.
 function paintDokuchaeva(g,q,cx,cz,reach){
   const [b,t]=dokLocal(cx,cz),r=reach*1.415+6;
-  if(b>r+25||b< -r-84||t< -r||t>r+282)return;
+  if(b>r+25||b< -r-134||t< -r||t>r+524)return;
   g.save();
   g.translate(dokOrigin[0],dokOrigin[1]);g.rotate(-dokOrigin[2]);
   const {stroke,fill,line}=pineRoadPaint(g);
@@ -905,6 +961,7 @@ function paintDokuchaeva(g,q,cx,cz,reach){
   scatter(54,4.397,166.829,.494,1.843,['#e8e2d5','#d9d4c7','#bab2a4']);
   dokShade(g,stroke);
   paintDokBend(g,q,pineRoadPaint(g),rand,scatter,tracks);
+  if(t>258-r&&t<524+r)paintDokWorkshops(g,q,pineRoadPaint(g),b,t,r);
   // Old patches and the transverse seam at the garage entrance.
   if(q){
     const seam=[[-3.348,36.69],[-2.441,36.72],[-1.38,36.606],[-.033,36.928],[1.139,36.767],
@@ -1259,7 +1316,7 @@ function detailDokBend(lane,helpers){
   }
   shed('concrete',-16.746,253.997,half+.123,5.514,8.826,2.877);
   panel('clay',-12.491,257.022,-12.864,260.673,2,1.887);
-  panel('silver',-12.864,260.673,-14.356,273.239,6,1.808);
+  panel('silver',-12.864,260.673,-14.02,270.186,5,1.808);
   for(const [b,t,h]of [[-11.811,257.163,3.926],[-14.913,257.998,4.94],
     [-19.817,260.023,4.154],[-34.34,242.912,1.682],[-39.096,240.926,2.13]])bush(b,t,h);
   drawTree(-17.311,261.311,9.879);

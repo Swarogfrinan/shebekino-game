@@ -32,6 +32,7 @@ function makeStreetScene(world,detail,hooks){
       invalidShadows=!!queue.length;
     }
   }
+  const skyline=dokHorizon(T,scene,world);
   const palette=createStreetPalette(T);
   const trees=parkTrees.map(([aspect,m])=>{
     const tint=m.clone();tint.vertexColors=true;
@@ -107,7 +108,7 @@ function makeStreetScene(world,detail,hooks){
       if(x> -2536&&x< -2232&&z>3600&&z<3914&&agrosnabOpening(x,z))continue;
       if(x> -2320&&x< -2020&&z>3672&&z<3990&&overpassClearing(x,z))continue;
       if(x> -2220&&x< -1700&&z>3512&&z<3820&&pineBayOpening(x,z))continue;
-      if(x> -1900&&x< -1410&&z>3220&&z<3708&&dokClearing(x,z))continue;
+      if(x> -1900&&x< -1368&&z>3220&&z<3708&&dokClearing(x,z))continue;
       if(grove.kind==='bor'){
         const lane=x< -3730&&x> -5670&&z>3090&&z<4620;
         if(lane&&pineLaneOpening(x,z))continue;
@@ -269,6 +270,7 @@ function makeStreetScene(world,detail,hooks){
     if(uniform.value!==sky.material.uniforms.reliefReady.value){uniform.value=sky.material.uniforms.reliefReady.value;pending=true}
     if(!oven.tick(p,dt)&&!changed&&!pending)return;
     pending=false;pose(p,dt);streetShadows(p.x,p.z);
+    skyline(camera.position);
     renderer.render(scene,camera);
   }
   function release(){

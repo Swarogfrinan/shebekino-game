@@ -368,8 +368,8 @@ function createStreetPalette(T){
   // 256 px under y=1024 for the wall finishes and the first two rows for
   // the square icons. All signs continue to share one material.
   const rows=[];
-  for(let y=256;y<768;y+=64)rows.push({y,x:0,h:64});
-  for(let y=768;y<2048;y+=40)rows.push({y,x:y+40>1024?256:0,h:40});
+  for(let y=256;y<832;y+=64)rows.push({y,x:0,h:64});
+  for(let y=832;y+40<=2048;y+=40)rows.push({y,x:y+40>1024?256:0,h:40});
   function reserve(w,h){
     const row=rows.find(r=>r.h===h&&r.x+w<=2048);
     if(!row)return;
@@ -663,6 +663,7 @@ function createStreetPalette(T){
   paintPineBoards({rect,circle,paint,reserve,text,vertical});
   paintAgrosnabSigns({g,rect,circle,paint,reserve,text,vertical});
   paintSpanBoards({g,rect,paint,reserve,text});
+  paintDokSigns({g,rect,circle,text,paint,reserve});
   paintLukoshko({g,rect,circle,paint,reserve,text,vertical});
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
@@ -857,6 +858,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.tikhvin)return drawTikhvinBuilding(batch,world,model,quality);
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
   if(model.pineGable)return drawPineGable(batch,world,h,quality);
+  if(model.dokHall)return drawDokHall(T,batch,world,h,quality);
   if(model.dok)return drawDokuchaevaHouse(batch,world,h,quality);
   if(model.agrosnab)return drawAgrosnabBuilding(batch,world,h,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);

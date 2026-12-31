@@ -58,6 +58,8 @@ def build():
     "city-overpass.js": source(src / "city-overpass.js"),
     "city-pine-bay.js": source(src / "city-pine-bay.js"),
     "city-dokuchaeva.js": source(src / "city-dokuchaeva.js"),
+    "city-dokuchaeva-bend.js": source(src / "city-dokuchaeva-bend.js"),
+    "city-dokuchaeva-bakery.js": source(src / "city-dokuchaeva-bakery.js"),
         "city-lukoshko.js": source(src / "city-lukoshko.js"),
         "city-brickwork.js": source(src / "city-brickwork.js"),
         "city-titovka-gardens.js": source(src / "city-titovka-gardens.js"),
