@@ -63,7 +63,17 @@ jobs:
           pactl set-default-sink game
           gst-launch-1.0 -q filesrc location=src/assets/lirika.m4a ! qtdemux ! decodebin ! audioconvert ! fakesink
       - name: Run browser regressions
-        run: npm test -- --project=${{ matrix.project }} --fully-parallel --shard=${{ matrix.part }}
+        # The city file is mostly geometry checks, the game file mostly
+        # GPU-heavy trips. Split each file evenly across the same runners.
+        run: |
+          status=0
+          for spec in tests/*.spec.cjs; do
+            suite="$(basename "$spec" .spec.cjs)"
+            PLAYWRIGHT_HTML_OUTPUT_DIR="build/browser-report/$suite" \
+              npm test -- "$spec" --project=${{ matrix.project }} --fully-parallel \
+                --shard=${{ matrix.part }} --output="build/browser-results/$suite" || status=$?
+          done
+          exit "$status"
 
       - name: Upload screenshots and browser report
         if: ${{ !cancelled() }}
