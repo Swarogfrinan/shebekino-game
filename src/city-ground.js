@@ -71,7 +71,7 @@ function createStreetGround(T,world,renderer,phone) {
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
-    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)});
+    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
     ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
@@ -431,7 +431,8 @@ function createStreetGround(T,world,renderer,phone) {
     if(x< -3060&&x+size> -3808&&z<3344&&z+size>2900)
       paintShishkina(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
-      if(s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
+      if(s.id===136993565||s.id===44948983||s.id===44948984&&s.atStart<181||
+        s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
@@ -457,6 +458,8 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.setLineDash([]);ctx.lineDashOffset=0;
     }
+    if(x< -2240&&x+size> -2680&&z<3822&&z+size>3392)
+      paintPineFork(ctx,quality,x+size/2,z+size/2,size/2);
     if(roads.some(s=>s.id===1004345735||s.id===146623628||s.id===1004345734))
       paintIcebergJunction(ctx,line);
     // A roundabout has an island, not a branch through its centre. Render
@@ -569,7 +572,7 @@ function createStreetGround(T,world,renderer,phone) {
       refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
-    if(cell.areas.some(o=>o.finish?.pond))material.onBeforeCompile=pondDetail;
+    if(cell.areas.some(o=>o.finish?.pond)||pineForkRain(cell))material.onBeforeCompile=pondDetail;
     else if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);
     mesh.receiveShadow=quality>0;

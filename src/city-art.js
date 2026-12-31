@@ -1069,6 +1069,10 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
       if(L>5&&!low&&!h.passage)box(0,.42,.04,L,.09,.13,'#e1d7bc');
       if(quality>1&&L>8&&!h.passage)box(R-.29,.25,.08,.105,height-.44,.15,'#97816c');
     }
+    if(model.pineYard){
+      drawPineForkYardFace(batch,F,i,L,height,quality,model.pineYard);
+      continue;
+    }
     if(model.moch&&drawMochalinaFace(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
     if(model.frMill&&drawFrunzeMillFace(batch,F,i,L,height,bottom,quality,model))continue;
     if(model.frEast&&drawFrunzeEastFace(batch,F,i,L,height,bottom,quality,model,gablePeak))continue;
@@ -1490,6 +1494,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind.startsWith('pineTrail'))return drawPineTrailProp(B,f,o,quality,world);
+  if(kind.startsWith('pineFork'))return drawPineForkProp(B,f,o,quality,world);
   if(kind==='noParking'){
     const h=o.low?1.86:2.55;
     post(0,-.1,0,.033,h+.15,'#928f86');
@@ -1601,7 +1606,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
-  if(o.forestParking)return drawPineTrailCar(B,f,o,quality);
+  if(o.forestParking||o.pineForkParking)return drawPineTrailCar(B,f,o,quality);
   if(o.vineSedan)return drawVineSedan(B,f,o,quality);
   if(o.branchTruck)return drawBranchTruck(B,f,o,quality);
   if(o.orchardVan)return drawVineVan(B,f,o,quality);

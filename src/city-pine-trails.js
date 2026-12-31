@@ -11,7 +11,6 @@ const pineTrailGrids=[
   {x:-2816,X:-2688,z:3152,Z:3348,pitch:2},
   {x:-2688,X:-2640,z:3280,Z:3400,pitch:2},
   {x:-2640,X:-2512,z:3332,Z:3480,pitch:1},
-  {x:-2512,X:-2356,z:3420,Z:3620,pitch:2},
   {x:-2356,X:-2248,z:3556,Z:3720,pitch:2},
   {x:-2760,X:-2640,z:3448,Z:3564,pitch:1},
   {x:-3012,X:-2760,z:3436,Z:3580,pitch:2},
@@ -310,7 +309,7 @@ function drawPineTrailCar(B,F,o,q){
   }
   // The opposite car has a short liftgate, swept beltline and inset
   // side glazing. Sections run from the rear bumper to the grille.
-  const glass='#2f3b43',shadow='#562125',lamp='#c74c31';
+  const glass='#2f3b43',shadow=o.pineForkParking?'#18212e':'#562125',lamp='#c74c31';
   const band=[
     [-L+.064,.312,.702,.701,.616,.664],[-1.956,.24,.864,.809,.892,.728],
     [-1.788,.211,.926,W,1.168,.738],[-1.427,.207,.957,W,1.414,.639],
@@ -691,6 +690,10 @@ function pineTrailName(local){
   if(!local||local.dist>12)return;
   switch(local.s.id){
     case 1004345736:return 'Трасса 14К-3';
+    case 136993565:return 'Съезд к Ленина';
+    case 44948983:return 'Подъём на 14К-3';
+    case 44948984:if(local.s.atStart<186)return 'Улица Ленина';break;
+    case 182828132:return 'Проезд в соснах';
     case 589776873:return 'Бор у улицы Шишкина';
     case 589776872:case 804410716:case 804410717:case 804410718:case 804410709:
     case 589793970:case 849573294:return 'Тропа в бору';

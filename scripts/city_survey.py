@@ -1032,6 +1032,29 @@ hotel_wicket = bor_plot(1045.67, 64.42)
 rail_reach(-167, 4, 1.12, [gravel_entry, bor_plot(1037.46, 65.49), hotel_wicket,
                            bor_plot(1051.32, 63.53), bor_plot(1064.75, 58.86)])
 
+
+def round_bends(guide):
+    # Join survey points with the bisector tangent. Keep the original
+    # centres at every junction and limit overshoot at unequal legs.
+    legs = [complex(b[0]-a[0], b[1]-a[1]) for a, b in zip(guide, guide[1:])]
+    route = [guide[0]]
+    for k, leg in enumerate(legs):
+        left = legs[k-1] if k else leg
+        right = legs[k+1] if k+1 < len(legs) else leg
+        start = left/abs(left) + leg/abs(leg)
+        end = leg/abs(leg) + right/abs(right)
+        if abs(start-end) > .073 or abs(start) < 1.99 or abs(end) < 1.99:
+            a = start/abs(start)*min(abs(leg), abs(left), 16)/3
+            b = leg - end/abs(end)*min(abs(leg), abs(right), 16)/3
+            n = max(3, min(9, math.ceil(abs(leg)/3.2)))
+            for j in range(1, n):
+                t = j/n
+                p = complex(*guide[k]) + 3*t*(1-t)*((1-t)*a+t*b) + t**3*leg
+                route.append((round(p.real, 2), round(p.imag, 2)))
+        route.append(guide[k+1])
+    return route
+
+
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
@@ -1195,23 +1218,24 @@ for e in street_items:
         assert guide[-1] == points(by_way[446901350])[0]
         for branch in (589793970, 589776872, 804410716, 804410709, 804410717, 804410718):
             assert len(set(points(by_way[branch])).intersection(guide)) == 1
-        legs = [complex(b[0]-a[0], b[1]-a[1]) for a, b in zip(guide, guide[1:])]
-        route = [guide[0]]
-        for k, leg in enumerate(legs):
-            left = legs[k-1] if k else leg
-            right = legs[k+1] if k+1 < len(legs) else leg
-            start = left/abs(left) + leg/abs(leg)
-            end = leg/abs(leg) + right/abs(right)
-            if abs(start-end) > .073 or abs(start) < 1.99 or abs(end) < 1.99:
-                a = start/abs(start)*min(abs(leg), abs(left), 16)/3
-                b = leg - end/abs(end)*min(abs(leg), abs(right), 16)/3
-                n = max(3, min(9, math.ceil(abs(leg)/3.2)))
-                for j in range(1, n):
-                    t = j/n
-                    p = complex(*guide[k]) + 3*t*(1-t)*((1-t)*a+t*b) + t**3*leg
-                    route.append((round(p.real, 2), round(p.imag, 2)))
-            route.append(guide[k+1])
-        guide = route
+        guide = round_bends(guide)
+    if e['id'] == 136993565:
+        # Pale, two-lane turn-off. Only the painted triangle separates
+        # the two lanes at the fork in the September and October views.
+        assert guide[0] in points(by_way[1004345736])
+        assert guide[-2] == points(by_way[182828132])[-1]
+        assert guide[-1] == points(by_way[44948983])[0] == points(by_way[44948984])[0]
+        guide = round_bends(guide)
+    if e['id'] == 182828132:
+        # The pale apron ends at a single track among the pine trunks.
+        # Put a control point on the straight to round only its last bend.
+        a, b = guide[:2]
+        t = 21 / math.dist(a, b)
+        guide.insert(1, tuple(round(v + (u - v) * t, 2) for u, v in zip(a, b)))
+        guide = round_bends(guide)
+    if e['id'] == 44948983:
+        assert guide[-1] in points(by_way[1004345736])
+        guide = round_bends(guide)
     if e['id'] == 446901350:
         # Both arcs are tangent at the mouth, with the original through
         # node at the junction. Preserve the two other forest accesses.
@@ -1588,6 +1612,12 @@ for e in street_items:
         width = 3.24
     if e['id'] == 1349805124:
         width = 3.2
+    if e['id'] == 44948983:
+        # Two lanes between white edge markings in October 2013.
+        # The later OSM lanes=1 attribute does not describe that view.
+        width = 7.04
+    if e['id'] == 182828132:
+        level, width = 3, 3.26
     if e['id'] == 1548268756:
         level, width = 3, 3.44
     if e['id'] == 231218933:
@@ -2744,7 +2774,12 @@ fronts = [
     (-364, *mo_plot(*resort_plot(6.11, 86.17)), 2, 'office'),
     (-365, *mo_plot(*resort_plot(27.29, 86.17)), 2, 'office'),
     (-366, *mo_plot(*resort_plot(-29.14, 99.3)), 1, 'office'),
-    (-369, *service_plot(42.15, -2.13), 1, 'house')
+    (-369, *service_plot(42.15, -2.13), 1, 'house'),
+    # The two red roofs and the smaller outbuilding at the end of the
+    # dead-end track. Give the existing footprints stable local keys.
+    (-901, -2614.8, 3762.5, 1, 'shed'),
+    (-902, -2652.1, 3775.0, 1, 'shed'),
+    (-903, -2623.3, 3694.7, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
