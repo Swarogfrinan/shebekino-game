@@ -71,6 +71,8 @@ function createStreetWorld(survey, detail) {
       h=agrosnabGrade(x,z,h,at(x,z),nearest,interpolate);
     if(x> -2330&&x< -1990&&z>3610&&z<4032)
       h=overpassGrade(x,z,h,at(x,z),nearest,interpolate,earthworks);
+    if(x> -2220&&x< -1700&&z>3512&&z<3820)
+      h=pineBayGrade(x,z,h,at(x,z),nearest,interpolate);
     if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
     if(x< -5040&&x> -5740&&z>3150&&z<3640||x< -2573&&x> -2659&&z>3484&&z<3568)
       h=pondGrade(x,z,h);
@@ -169,7 +171,7 @@ function createStreetWorld(survey, detail) {
         id===867516432||id===866328553||id===600561269||
         id===255265943||id===492286207||id===-166||
         id===136993565||id===44948983||id===44948984||id===1004292898||
-        id===1004292899||id===1004292900||
+        id===1004292899||id===1004292900||id===223729668&&atStart>898||
         id===1004345735||id===1004345736)s.openVerge=true;
       // Only the asphalt narrows beyond the branch to the river.
       // Keep the entire length under one road ID for distance along it.
@@ -646,7 +648,7 @@ function createStreetWorld(survey, detail) {
   function areaName(x,z){
     const zone=detail.zones?.find(o=>inPolygon(x,z,o.p));
     if(zone)return zone.name;
-    if(x> -3746&&x< -1990&&z>2820&&z<3940){
+    if(x> -3746&&x< -1990&&z>2820&&z<3940||x>=-1990&&x< -1730&&z>3530&&z<3770){
       const roads=at(x,z).roads;
       // Trail endpoints share the highway centreline. Keep its label
       // while on the carriageway, even where the shoulder is crossed.

@@ -856,6 +856,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.brickShell)return drawBrickShell(batch,world,model,quality);
   if(model.tikhvin)return drawTikhvinBuilding(batch,world,model,quality);
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
+  if(model.pineGable)return drawPineGable(batch,world,h,quality);
   if(model.agrosnab)return drawAgrosnabBuilding(batch,world,h,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);
   if(model.hall80)return drawMarketHall(T,batch,world,h,quality);
@@ -1277,6 +1278,7 @@ function drawStreetProp(B,world,o,quality){
   const {kind,x,z,a=0}=o, y=o.meshSeat?world.surface(x,z):world.ground(x,z);
   const f=B.frame(x,y,z,a),{box,post,plane,p}=f;
   const seed=Math.abs(Math.round(x*703+z*359)),height=o.height||7.2+seed%42*.1;
+  if(o.lowWillow)return drawPineBayWillow(B,f,o,height,quality);
   if(o.willow)return drawBankWillow(B,f,o,height,seed,quality);
   if(kind==='tree'||kind==='fir'){
     if(o.orchard){

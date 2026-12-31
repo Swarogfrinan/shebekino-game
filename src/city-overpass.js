@@ -48,14 +48,6 @@ function overpassGrade(x,z,h,cell,nearest,interpolate,bridge){
         h+=(side-gully-h)*k;
       }
     }
-    // A very narrow crossing path cuts through the roadside ditch.
-    // Blend it up to the sleeper surface and back down to the verge.
-    if(v>136&&v<159&&u< -2&&u> -46){
-      const dist=Math.abs(v-153.493-.233*u);
-      const f=smooth((4.83-dist)/3.17)*smooth((-u-2)/3.51)*smooth((u+46)/5);
-      const foot=u> -20.7?24.988+.172*smooth(-u/20.7):25.16+.159*smooth((-u-20.7)/23.83);
-      h+=(foot-h)*f;
-    }
   }
   if(!bridge)return h;
   // The earth cones extend UNDER the first and last spans. Derive their
@@ -299,10 +291,10 @@ function detailOverpass(site){
   guard(edge,false);
   // A line on the far side of the overpass resumes beyond the wires
   // from the fuel station. It must not pass through the deck.
-  const power=[[-9.123,29.816],[-8.838,70.521],[-8.619,112.393],[-8.39,155.884]];
+  const power=[[-9.123,29.816],[-8.838,71.581],[-8.619,115.313],[-8.39,159.978]];
   for(let i=0;i<power.length;i++){
-    const [u,v]=power[i],next=power[i+1];
-    put('spanElectric',u,v,.005,{...post,next:next&&point(...next),nextHeading:overpassOrigin[2]+.005});
+    const [u,v]=power[i],next=power[i+1]||pineBayLine[0];
+    put(i===3?'spanDouble':'spanElectric',u,v,.005,{...post,next:point(...next),nextHeading:overpassOrigin[2]+.005});
     if(!i)put('spanStay',u-.146,v+2.688,0,{...post,top:point(u,v),power:true});
   }
   put('spanLamp',-40.953,-32.471,.243,post);
@@ -353,7 +345,7 @@ function detailSpanTrees({put}){
   for(let j=0;j<5;j++)for(let i=0;i<32;i++){
     const v=17.644+4.483*i+j*.501+1.238*Math.sin(i*53.49+j*93.859);
     const u=9.728+5.899*j+1.532*Math.cos(i*.995+6.641*j);
-    if(v>161)continue;
+    if(v>161||v>55&&u<20.5)continue;
     const h=12.216+6.12*Math.cos(j*2.519+i*.831)**2;
     if((i+j*3)%11===7)light(u,v,h*.63);else pine(u,v,h);
     if(i%4===0)low(u+.132,v+.538,1.76+1.034*Math.cos(i*.31));
@@ -389,6 +381,7 @@ function detailSpanTrees({put}){
 }
 
 function drawSpanProp(B,F,o,q,world){
+  if(o.kind==='spanDouble'||o.kind.startsWith('spanBay'))return drawPineBayProp(B,F,o,q,world);
   if(o.kind==='spanGuard')return drawPineForkRail(B,F,o,q,world);
   if(o.kind==='spanElectric')return agrosnabElectric(B,F,o,q,world);
   if(o.kind==='spanStay')return drawAgrosnabProp(B,F,{...o,kind:'agroStay'},q,world);
@@ -658,7 +651,7 @@ function drawSpanBeds(B,world,cell,q){
 }
 
 function overpassTrack(s){
-  return s.id===1004345725&&s.atStart>1497&&s.atStart<1726||
+  return s.id===1004345725&&s.atStart>1497&&s.atStart<1927||
     s.id===1123618382||s.id===1123618383||
     s.id===1123618393&&s.atStart>473&&s.atStart<708;
 }

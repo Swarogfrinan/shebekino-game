@@ -1268,6 +1268,44 @@ for e in street_items:
         guide.insert(13, lead(q0, q1))
         guide.insert(3, lead(p1, p0))
         guide = round_bends(guide)
+    if e['id'] == 223729668:
+        # The last 135 m of the approach adjoin a gentle left bend.
+        # Cubic segments with one shared tangent at each survey point
+        # remove the two angular changes in the opposite lane. A shorter
+        # control leg on the long side keeps the start nearly straight.
+        assert guide[-1] == points(by_way[44948984])[-1]
+        p, q = guide[-1], guide[-2]
+        ux, uz = ((q[0]-p[0])/math.dist(p, q), (q[1]-p[1])/math.dist(p, q))
+        def approach(t, side):
+            return round(p[0]+t*ux+side*uz, 2), round(p[1]+t*uz-side*ux, 2)
+        a, b = guide[-5:-3]
+        t = 25 / math.dist(a, b)
+        tail = tuple(round(v+(u-v)*t, 2) for u, v in zip(a, b))
+        # A leading straight followed by a constant increase in heading.
+        axis = [p, approach(63, -1.935), approach(97, -2.265),
+                q, guide[-3], b, tail]
+        curve = [p]
+        slopes = [-.042, -.019, .025, .132, .367, .523, .547]
+        for j, (first, last) in enumerate(zip(axis, axis[1:])):
+            d = math.dist(first, last)
+            n = 1 if j == 0 else math.ceil(d/4.5)
+            controls = []
+            for pt, angle, step in [(first, slopes[j], d/3), (last, slopes[j+1], -d/3)]:
+                c, s = math.cos(angle), math.sin(angle)
+                controls.append(complex(*pt) + complex(ux*c+uz*s, uz*c-ux*s)*step)
+            for i in range(1, n):
+                f = i/n
+                k = 1-f
+                pos = (complex(*first)*k**3 + 3*f*k*(k*controls[0]+f*controls[1])
+                       + complex(*last)*f**3)
+                curve.append((round(pos.real, 2), round(pos.imag, 2)))
+            curve.append(last)
+        guide = [*guide[:-4], *reversed(curve)]
+    if e['id'] == 589846116:
+        # Retain the single forest junction on either side of the path.
+        assert guide[0] in points(by_way[589776874])
+        assert guide[-1] in points(by_way[44948984])
+        guide = round_bends(guide)
     if e['id'] == 1004292899:
         assert guide[2] == points(by_way[1004292900])[0]
         # Keep the approach clear of the kiosk. Leave a straight
@@ -2843,7 +2881,10 @@ fronts = [
     (-911, -2432.9, 3836.0, 1, 'shop'),
     (-912, -2449.4, 3850.0, 1, 'shed'),
     (-913, -2432.3, 3844.6, 1, 'shed'),
-    (-914, -2462.2, 3807.4, 1, 'shed')
+    (-914, -2462.2, 3807.4, 1, 'shed'),
+    # White brick gable, annex and shed by the first curve on Dokuchaeva.
+    (-921, -1813.5, 3650.5, 1, 'house'),
+    (-922, -1802.0, 3666.8, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:

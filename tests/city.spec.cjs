@@ -6,10 +6,10 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-trails', 'city-pine-fork', 'city-agrosnab', 'city-overpass', 'city-shishkina', 'city-two-rivers', 'city-pine-south', 'city-pine-loop', 'city-pine-spur', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-trails', 'city-pine-fork', 'city-agrosnab', 'city-overpass', 'city-pine-bay', 'city-shishkina', 'city-two-rivers', 'city-pine-south', 'city-pine-loop', 'city-pine-spur', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
-    '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail,riversWalks};')();
+    '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail,riversWalks,pineAccess:{origin:overpassOrigin,wheel:pineBayWheel,grove:pineBayGrove,walk:pineBayWalking}};')();
 }
 
 test('Городская сеть сохраняет общие узлы и проезд вдоль Ленина', ({}, testInfo) => {
@@ -530,6 +530,84 @@ test('У «Ларисы» два поворота, дальше Парковая
       throw Error('Разрыв пандуса по пути к двери на '+i/10+' м');
   }
   expect(w.placements.filter(o=>o.kind==='car').length).toBeGreaterThanOrEqual(399);
+});
+
+test('Ленина у бора. Два подхода, поворот на Докучаева и съезды у ивы', ({}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chrome', 'Общая геометрия улиц');
+  const {world:w,detail,pineAccess}=loadModel();
+  const {wheel,grove,walk}=pineAccess;
+  const [X,Z,A]=pineAccess.origin;
+  const c=Math.cos(A),s=Math.sin(A);
+  const point=([u,v])=>[X+c*u+s*v,Z-s*u+c*v];
+  const road=id=>w.segments.filter(k=>k.id===id);
+  const len=road(44948984),dok=road(223729668),trail=road(589846116);
+  const end=k=>[k.at(-1).X,k.at(-1).Z];
+  expect(end(len)).toEqual(end(dok));
+  expect(w.areaName(...point([.62,222]))).toBe('Улица Ленина');
+  expect(w.areaName(...point([1.62,246]))).toBe('Улица Докучаева');
+  expect(w.areaName(...point([-10,151]))).toBe('Тропа через пути');
+  expect(w.areaName(...point([28,205]))).toBe('Тропа в бору');
+  expect(detail.buildings.get(-921)?.pineGable).toBe(true);
+  expect(w.placements.filter(o=>o.kind==='spanBayGravel')).toHaveLength(6);
+  expect(w.placements.filter(o=>o.kind==='spanBayLamp')).toHaveLength(4);
+  const car=w.placements.find(o=>o.pineBayCar);
+  expect(w.contact(car.x,car.z,.22)?.kind).toBe('car');
+  expect(w.nearest(car.x,car.z,undefined,r=>r.id===223729668).dist-car.w/2).toBeGreaterThan(4.14);
+  expect(trail.at(-1).d+trail.at(-1).atStart).toBeCloseTo(227.28,1);
+  expect(len.some(k=>k.x===trail.at(-1).X&&k.z===trail.at(-1).Z)).toBe(true);
+  expect(road(589776874).some(k=>k.x===trail[0].x&&k.z===trail[0].z)).toBe(true);
+  for(const heap of w.placements.filter(o=>o.kind==='spanBayGravel')){
+    const edge=w.nearest(heap.x,heap.z,undefined,r=>r.id===589846116);
+    expect(edge.dist-heap.step*.55-edge.s.width/2).toBeGreaterThan(.13);
+  }
+  for(const k of trail){
+    const steps=Math.ceil(k.d/.21);
+    let y=w.surface(k.x,k.z);
+    for(let i=1;i<=steps;i++){
+      const d=k.d*i/steps,x=k.x+k.dx*d,z=k.z+k.dz*d,h=w.surface(x,z);
+      if(w.contact(x,z,.29)||Math.abs(h-y)>.078*k.d/steps)
+        throw Error('Разрыв прогулочной тропы у отметки '+(k.atStart+d));
+      y=h;
+    }
+  }
+  // Test BOTH directions including the common node. The two road IDs
+  // have opposite digitisation directions. Do not reset the bike at bends.
+  const thru=[...len.filter(k=>k.atStart>380).map(k=>[k,1]),
+    ...dok.filter(k=>k.atStart>905).reverse().map(k=>[k,-1])];
+  for(const sign of [-1,1]){
+    let p;
+    for(const [k,dir] of sign===1?thru:thru.slice().reverse()){
+      const n=Math.ceil(k.d/.19);
+      for(let j=0;j<=n;j++){
+        const d=dir*sign>0?j*k.d/n:k.d-j*k.d/n;
+        const to=w.lanePoint(k,d,dir*sign);
+        if(!p){p={...to,ride:true};continue}
+        const dx=to.x-p.x,dz=to.z-p.z,turn=Math.atan2(Math.sin(to.a-p.a),Math.cos(to.a-p.a));
+        const y=w.travelHeight(p);
+        if(Math.hypot(dx,dz)>.193||Math.abs(turn)>.053||
+            !w.advance(p,dx,dz,turn)||p.deck||Math.hypot(p.x-to.x,p.z-to.z)>.002||
+            Math.abs(y-w.travelHeight(p))>.033*Math.hypot(dx,dz)+.0001)
+          throw Error('Поворот у ивы '+k.id+' '+(k.atStart+d));
+      }
+    }
+  }
+  for(const [route,ride,maxGrade] of [[wheel,true,.079],[grove,true,.117],[walk,false,.076]]){
+    for(const path of [route,route.slice().reverse()]){
+      let p;
+      for(let j=1;j<path.length;j++){
+        const [x,z]=point(path[j-1]),[X,Z]=point(path[j]),dx=X-x,dz=Z-z;
+        const length=Math.hypot(dx,dz),count=Math.ceil(length/.16),a=Math.atan2(dx,dz);
+        if(!p)p={x,z,a,ride,deck:false};
+        for(let i=1;i<=count;i++){
+          const tx=x+dx*i/count,tz=z+dz*i/count,y=w.travelHeight(p);
+          const turn=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
+          if(!w.advance(p,tx-p.x,tz-p.z,turn)||Math.hypot(p.x-tx,p.z-tz)>.001||
+              p.deck||Math.abs(w.travelHeight(p)-y)>maxGrade*length/count)
+            throw Error('Препятствие на съезде '+j+' '+i+' '+ride+' '+tx+' '+tz);
+        }
+      }
+    }
+  }
 });
 
 test('Путепровод у Ленина. Опоры, два уровня, островок и косой переезд', ({}, testInfo) => {

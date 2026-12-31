@@ -38,7 +38,7 @@ function createStreetGround(T,world,renderer,phone) {
   function groundDetail(shader){surfaceDetail(shader,false)}
   function pondDetail(shader){surfaceDetail(shader,true)}
   function forecourtDetail(shader){
-    surfaceDetail(shader,true,[...agrosnabReflection(),...overpassReflection(world.span)]);
+    surfaceDetail(shader,true,[...agrosnabReflection(),...overpassReflection(world.span),...pineBayReflection()]);
   }
   function surfaceDetail(shader,pond,local=[]){
     // One world-aligned texture, including two longer scales of ripples
@@ -75,7 +75,7 @@ function createStreetGround(T,world,renderer,phone) {
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
-    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)||overpassRain(cell)});
+    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell)});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
     ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
@@ -436,7 +436,7 @@ function createStreetGround(T,world,renderer,phone) {
     if(x< -3060&&x+size> -3808&&z<3344&&z+size>2900)
       paintShishkina(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
-      if(s.id===136993565||s.id===44948983||s.id===44948984&&s.atStart<238||
+      if(s.id===136993565||s.id===44948983||s.id===44948984||
         s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
@@ -503,6 +503,8 @@ function createStreetGround(T,world,renderer,phone) {
     paintMuseumApron(ctx,world.museum,x,z,size,quality);
     if(x< -1990&&x+size> -2340&&z<3984&&z+size>3660)
       paintOverpass(ctx,quality,x+size/2,z+size/2,size/2);
+    if(x< -1700&&x+size> -2220&&z<3840&&z+size>3500)
+      paintPineBay(ctx,quality,x+size/2,z+size/2,size/2);
     for(const crossing of marks)if(crossing.track){
       if(crossing.road.id===866328551)paintPineDeck(ctx,quality,crossing);
       else paintLevelCrossing(ctx,quality,crossing);
@@ -581,7 +583,7 @@ function createStreetGround(T,world,renderer,phone) {
       refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
-    if(agrosnabRain(cell)||overpassRain(cell))material.onBeforeCompile=forecourtDetail;
+    if(agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell))material.onBeforeCompile=forecourtDetail;
     else if(cell.areas.some(o=>o.finish?.pond)||pineForkRain(cell))material.onBeforeCompile=pondDetail;
     else if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);
