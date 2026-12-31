@@ -35,7 +35,25 @@ function createStreetGround(T,world,renderer,phone) {
   const scatter=new T.CanvasTexture(aggregate);
   scatter.wrapS=scatter.wrapT=T.RepeatWrapping;
   scatter.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  function groundDetail(shader){
+  function groundDetail(shader){surfaceDetail(shader,false)}
+  function pondDetail(shader){surfaceDetail(shader,true)}
+  function surfaceDetail(shader,pond){
+    // One world-aligned texture, including two longer scales of ripples
+    // on tiles with ponds. The reflection falls off at the near bank.
+    const detail=pond?[
+      'float water = 1.0 - smoothstep(.44,.94,diffuseColor.a);',
+      'diffuseColor.a = 1.0;',
+      'diffuseColor.rgb *= 1.0 + (fine * .87 + coarse * .24) * (1.0-water);',
+      'if(water>.001){',
+      '  vec2 rel = cameraPosition.xz - streetXZ;',
+      '  float horizon = clamp(dot(rel,rel) / max(.05, dot(vViewPosition,vViewPosition)),0.0,1.0);',
+      '  float eddy = texture2D(streetAggregate, streetXZ * vec2(.003,.043)).g-.5;',
+      '  float stripe = texture2D(streetAggregate, streetXZ.yx * vec2(.016,.00097) + eddy*.001).r-.5;',
+      '  vec3 shine = vec3(.34,.45,.48) * (.79 + stripe*.55 + eddy*.32);',
+      '  float mirror = clamp(horizon*horizon*(.34+coarse*.325+eddy*.31)+stripe*.26,.02,.68);',
+      '  diffuseColor.rgb = mix(diffuseColor.rgb,shine,water*mirror);',
+      '}'
+    ]:['diffuseColor.rgb *= 1.0 + fine * .87 + coarse * .24;'];
     shader.uniforms.streetAggregate={value:scatter};
     shader.vertexShader='varying vec2 streetXZ;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\n streetXZ=position.xz;');
@@ -44,7 +62,7 @@ function createStreetGround(T,world,renderer,phone) {
         '#include <map_fragment>',
         'float fine = texture2D(streetAggregate, streetXZ * .139).r - .50;',
         'float coarse = texture2D(streetAggregate, streetXZ.yx * .037).g - .50;',
-        'diffuseColor.rgb *= 1.0 + fine * .87 + coarse * .24;'
+        ...detail
       ].join('\n'));
   }
   function paint(cell,quality) {
@@ -53,7 +71,7 @@ function createStreetGround(T,world,renderer,phone) {
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
-    const ctx=canvas.getContext('2d',{alpha:false});
+    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
     ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
@@ -134,7 +152,10 @@ function createStreetGround(T,world,renderer,phone) {
     }
     paintLeninaSquare(ctx,quality,areas,poly);
     paintSchoolPlaza(ctx,cell,quality);
-    for(const o of areas)if(o.kind==='water')drawArea(o);
+    for(const o of areas)if(o.kind==='water'){
+      if(o.finish?.pond)paintForestPond(ctx,o,quality);
+      else drawArea(o);
+    }
     for(const s of roads)if(s.level===6){
       if(s.id===474201707&&s.atStart>1190&&s.atStart<1540){
         paintPineBallast(ctx,s,quality);
@@ -310,10 +331,26 @@ function createStreetGround(T,world,renderer,phone) {
       if(s.id===866328551||s.id===231217073)paintForestLane(ctx,quality,s);
       else if(s.id===255254162)paintPineLane(ctx,quality,s);
     }
+    if(x< -4796&&x+size> -5007&&z<3760&&z+size>3683)paintPineClearing(ctx);
+    // Lay all shoulders first, so that a round cap at a bend cannot
+    // leave a transverse band of dirt across the next strip of asphalt.
+    const western=roads.filter(s=>s.id===311490650||s.id===301248745||s.id===301248709);
+    for(const s of western){
+      const lane=isWesternPavement(s);
+      patch(s,lane?1.279:.752,lane?'#785a42be':'#886c50bf');
+      patch(s,.535,lane?'#8f765c':'#a98c69');
+    }
+    // A round cap is wider than a wheel track. Lay every surface before
+    // drawing the narrower continuous tracks across the shared vertices.
+    for(const s of western){
+      const paved=s.id===311490650?'#777578':s.id===301248745?'#928e8b':'#868687';
+      patch(s,0,isWesternPavement(s)?paved:'#b29877');
+    }
     for(const s of roads){
       if(s.id===230625199)paintBorSiding(ctx,quality,s,x+size/2,z+size/2);
       if(s.id===230625198)paintSpurRise(ctx,quality,s,x+size/2,z+size/2);
-      if(s.id===311490650)paintWesternTrack(ctx,quality,s,x+size/2,z+size/2);
+      if(s.id===311490650||s.id===301248745||s.id===301248709)
+        paintWesternTrack(ctx,quality,s,x+size/2,z+size/2,western);
       if(s.id!==255254162)continue;
       if(!s.atStart)paintForestFork(ctx,quality,s);
       const t=579-s.atStart;
@@ -325,6 +362,8 @@ function createStreetGround(T,world,renderer,phone) {
     }
     if(Math.abs(x+size/2+4817.5)<size/2+17&&Math.abs(z+size/2-3737.19)<size/2+17)
       paintNezhegolTurn(ctx);
+    if(Math.abs(x+size/2+4981.48)<size/2+40&&Math.abs(z+size/2-3710.15)<size/2+40)
+      paintPineY(ctx,quality);
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.
     for(const o of areas)if(o.kind==='puddle'){
@@ -375,7 +414,7 @@ function createStreetGround(T,world,renderer,phone) {
             const t=k+.08+value()*.19,r=l+value()*.19-.095;
             line(k,l,t,r,.03+value()*.028,'#342B2a70');k=t;l=r;
           }
-          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162){
+          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==301248745&&s.id!==301248709&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162){
             ctx.beginPath();ctx.arc(0,0,.33,0,Math.PI*2);ctx.fillStyle='#484340';ctx.fill();
             ctx.lineWidth=.039;ctx.strokeStyle='#87827b';ctx.stroke();
             for(let j=-2;j<=2;j++)line(-.175,.07*j,.175,.07*j,.031,'#918372');
@@ -519,7 +558,8 @@ function createStreetGround(T,world,renderer,phone) {
       refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
-    if(quality===2)material.onBeforeCompile=groundDetail;
+    if(cell.areas.some(o=>o.finish?.pond))material.onBeforeCompile=pondDetail;
+    else if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);
     mesh.receiveShadow=quality>0;
     mesh.name='Поверхность городского квартала';

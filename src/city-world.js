@@ -31,6 +31,25 @@ function createStreetWorld(survey, detail) {
     }
     return profile[profile.length-1][1];
   }
+  // Three measured pond outlines lie inside slopes on the coarser DEM.
+  // Flatten all four support vertices of each shoreline cell, then bring
+  // the terrain back to the hillside over a broad dry strip.
+  const ponds=areas.filter(a=>a[2]?.seat).map(a=>a[2].seat);
+  function pondGrade(x,z,h){
+    for(const [cx,cz,c,s,w,l,level,apron] of ponds){
+      const X=x-cx,Z=z-cz;
+      if(Math.abs(X)>w+l+apron||Math.abs(Z)>w+l+apron)continue;
+      const side=Math.max(0,Math.abs(X*c+Z*s)-w);
+      const end=Math.max(0,Math.abs(Z*c-X*s)-l);
+      const d=Math.hypot(side,end)-5.68;
+      if(d<0)return level;
+      if(d>=apron)continue;
+      const k=d/apron,r=Math.min(d/5.45,1);
+      const bank=level+.297*r*r*(3-2*r);
+      h=mix(bank,h,k*k*(3-2*k));
+    }
+    return h;
+  }
   function ground(x,z){
     let h=sample(x,z);
     if(x>-527&&x< -56&&z>1260&&z<2446){
@@ -39,7 +58,8 @@ function createStreetWorld(survey, detail) {
     }
     if(x< -3620&&x> -4120&&z>3159&&z<3604)
       h=pineCrossingGrade(x,z,h,at(x,z),nearest);
-    if(x< -3660&&x> -5054&&z>3210&&z<4610)h=pineLaneGrade(x,z,h);
+    if(x< -3660&&x> -5660&&z>3030&&z<4610)h=pineLaneGrade(x,z,h);
+    if(x< -5040&&x> -5740&&z>3150&&z<3640)h=pondGrade(x,z,h);
     for(const g of grades){
       const X=x-g.x,Z=z-g.z;
       if(Math.abs(X)>g.range||Math.abs(Z)>g.range)continue;
@@ -130,7 +150,8 @@ function createStreetWorld(survey, detail) {
       if(id===60228853&&atStart>14||id===457326478||id===867289121||id===867289120||
         id===992753206||id===270221503||id===537907199||id===537907200||
         id===325356394||id===1004345731||id===146623628||id===1004345734||
-        id===866328549||id===866328551||id===446901350||id===231217073||id===311490650||id===230625198||id===230625199||id===255254162||
+        id===866328549||id===866328551||id===446901350||id===231217073||id===311490650||id===301248745||id===301248709||
+        id===230625198||id===230625199||id===255254162||
         id===1004345735||id===1004345736)s.openVerge=true;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.

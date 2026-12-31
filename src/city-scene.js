@@ -104,7 +104,7 @@ function makeStreetScene(world,detail,hooks){
       const grove=(i<152?woods:bor).find(o=>world.inPolygon(x,z,o.p));
       if(!grove)continue;
       if(grove.kind==='bor'){
-        const lane=x< -3790&&x> -4980&&z>3300&&z<4370;
+        const lane=x< -3790&&x> -5670&&z>3090&&z<4370;
         if(lane&&pineLaneOpening(x,z))continue;
         const stand=Math.sin(.088*x+.029*z)*Math.cos(.13*z-.025*x);
         if(!valid(x,z,.838+stand*.135))continue;

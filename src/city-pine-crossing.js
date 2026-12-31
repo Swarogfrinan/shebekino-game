@@ -755,10 +755,10 @@ function drawPineWheels(B,side,d,o,q,r){
     disk(c,y,W+.016,r*.864,'#2b2c2d',.738,n);
     disk(c,y,W+.019,r*.688,samara||o.pineClassic?'#c2bbb4':steel?'#675e54':'#bcbdb7',.947,n);
     if(q){
-      const N=steel||silver?10:12;
+      const N=o.pineCompact?5:steel||silver?10:12;
       disk(c,y,W+.022,r*.586,samara||o.pineClassic?'#97918d':blue?'#837d76':hatch?'#4b4846':'#5f6062',.784,n);
       for(let i=0;i<N;i++){
-        const a=i*2*Math.PI/N,b=a+.257;
+        const a=i*2*Math.PI/N,b=a+(o.pineCompact?.561:.257);
         if(steel){
           disk(c+Math.sin(a)*r*.463,y+Math.cos(a)*r*.463,W+.026,r*.094,ink,.819,7);
           if(!(i%2))disk(c+Math.sin(a)*.068,y+Math.cos(a)*.068,W+.028,.013,'#858076',1,5);

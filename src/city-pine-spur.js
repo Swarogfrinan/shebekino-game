@@ -197,7 +197,7 @@ function detailPineSpur({spur,bank,site}){
   const lane=site(-4817.5,3737.19,Math.atan2(93.07,277.81));
   lane.zone('К базе «Нежеголь»',[-9,-10],[9,-10],[9,-272],[-9,-272]);
   detailNezhegolApproach(lane);
-
+  detailPineLoop(site);
 }
 
 // Local strokes use the same metre frame as paintBorSiding. Keeping the
@@ -493,7 +493,8 @@ function drawPineSpurProp(B,F,o,q,rod,relief,k,world){
       }
       break;
     }
-    default:return drawNezhegolGate(B,F,o,q,k,branch);
+    default:return k.startsWith('SpurWest')?drawPineLoopProp(B,F,o,q,k,branch):
+      drawNezhegolGate(B,F,o,q,k,branch);
   }
   return true;
 }
@@ -796,31 +797,6 @@ function detailNezhegolApproach(lane){
     [.977,-250.56],[.563,-249.454],[.874,-249.227]);
   detailNezhegolGate(lane,put);
 
-}
-
-function paintWesternTrack(g,q,s,cx,cz){
-  g.save();g.translate(s.x,s.z);g.rotate(Math.atan2(s.dz,s.dx));
-  const mid=(cx-s.x)*s.dx+(cz-s.z)*s.dz;
-  let seed=733147;
-  const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  g.lineCap='butt';
-  const stroke=(color,width)=>{g.strokeStyle=color;g.lineWidth=width;g.stroke()};
-  g.beginPath();g.moveTo(-2.39,0);g.lineTo(s.d,0);
-  stroke('#8a705acc',4.746);stroke('#746353ad',4.147);stroke('#73747bf7',3.371);
-  for(const d of [-1,1]){
-    g.beginPath();
-    for(let i=0;i<Math.floor(s.d*2);i++)g.lineTo(i*.5,d*(.807+.1*Math.sin(i*.155)));
-    stroke('#49434769',.741);stroke('#5049435e',.306);
-    g.beginPath();g.moveTo(7.188,d*7.534);g.bezierCurveTo(28,d*5.771,47.376,d*5.65,109.518,d*5.884);
-    stroke('#69452e65',1.747);stroke('#96674286',.897);stroke('#704d38ab',.268);
-  }
-  for(let i=0;i<(q?3283:666);i++){
-    const t=s.d*r(),v=(r()-.5)*4.667,w=.06+r()*.376;
-    if(Math.abs(mid-t)>73)continue;
-    g.fillStyle=['#a2957f6a','#98664372','#c5b6a14e','#3e3a343d','#573c2b40'][i%5];
-    g.fillRect(t,v,w,w*.471);
-  }
-  g.restore();
 }
 
 // Stroke in the coordinate system of the turn, after both shoulders

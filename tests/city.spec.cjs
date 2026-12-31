@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-spur', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-loop', 'city-pine-spur', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -622,7 +622,7 @@ test('Скругления у общих узлов, подъезд к рынк�
 
 test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
-  const source=['city-pine-spur','city-pine-lane','city-pine-crossing','city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
+  const source=['city-pine-loop','city-pine-spur','city-pine-lane','city-pine-crossing','city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
   // Glyph metrics and GPU state must not affect texture coordinates.
   const pen=new Proxy({},{get:()=>()=>pen});
   const canvas={getContext:()=>pen};
@@ -1314,6 +1314,13 @@ test('У Фрунзе зайти за курицей, оплатить, выйт
   await expect(page.locator('#grillOrder')).toContainText('Войти',{timeout:45000});
   await expect(page.locator('#grillOrder')).toBeVisible({timeout:45000});
   await expect(page.locator('#grillLeave')).toBeHidden();
+  // Return through the same HUD as the player. A direct #grill start
+  // has not yet rendered the quest, even once. Release the street tiles
+  // before making the browser load a second copy of the game.
+  await click('#leaveStreets');
+  await expect(page.locator('#streetHUD')).toBeHidden({timeout:45000});
+  expect(await page.evaluate(()=>streetMode.scene.cache.size)).toBe(0);
+  expect(await stock()).toMatchObject({grillVisit:true,grilled11:1,coins:2});
   await page.goto('/index.html?reload=1',{waitUntil:'domcontentloaded',timeout:90000});
   await expect(page.locator('html')).toHaveClass(/gameReady/,{timeout:60000});
   await page.keyboard.press('b');
@@ -2345,4 +2352,110 @@ test('Бор. Створка у «Нежеголи» сдвинута, воро�
         throw new Error(`Уход от оси ворот, направление ${dir}, смещение ${offset}, шаг ${i}`);
     }
   }
+});
+
+test('Бор. Две ветви у серебристой машины, петля в пойме и возврат через стоянку', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Одни данные для обоих движков');
+  const {world:w,detail}=loadModel();
+  const way=id=>w.segments.filter(s=>s.id===id);
+  const links=(x,z)=>w.points.get([x,z].join(',')).map(s=>s.id).sort();
+  const main=way(311490650),branch=way(301248745),through=way(301248709);
+  const tail=branch.at(-1),trunk=main[0],end=main.at(-1);
+  expect(links(tail.X,tail.Z)).toEqual([301248745,311490650,311490650]);
+  expect(links(through[0].x,through[0].z)).toEqual([301248709,301248745]);
+  expect(links(through.at(-1).X,through.at(-1).Z)).toContain(230625198);
+  expect(links(end.X,end.Z)).toEqual([311490650]);
+  const car=detail.props.find(p=>p.pineCompact);
+  expect(w.hit(car.x,car.z,0,false)?.kind).toBe('car');
+  const {warp,dx,dz}=w.carPlane(car);
+  expect(warp).toBeLessThan(.011);
+  expect(Math.hypot(dx,dz)).toBeGreaterThan(.054);
+  const turn=Math.acos(-trunk.dx*tail.dx-trunk.dz*tail.dz);
+  expect(turn*180/Math.PI).toBeCloseTo(32.71,1);
+  const R=42,start=-R*Math.tan(turn/2);
+  for(const dir of [1,-1]){
+    let p;
+    for(let i=0;i<=150;i++){
+      const t=turn*(dir>0?i:150-i)/150,c=Math.cos(t),s=Math.sin(t);
+      const u=start+R*s,v=R*(1-c);
+      const a=Math.atan2(dir*(trunk.dx*c-trunk.dz*s),dir*(trunk.dz*c+trunk.dx*s));
+      const x=tail.X+trunk.dx*u-trunk.dz*v+.445*Math.cos(a);
+      const z=tail.Z+trunk.dz*u+trunk.dx*v-.445*Math.sin(a);
+      if(!p){p={x,z,a,ride:true};continue}
+      const angle=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
+      if(!w.advance(p,x-p.x,z-p.z,angle)||Math.hypot(p.x-x,p.z-z)>.002||Math.cos(p.a-a)<.999999)
+        throw new Error(`Уход вправо у развилки, направление ${dir}, шаг ${i}`);
+    }
+  }
+  // A continuous lap includes the sharp elbow in the floodplain and the
+  // parked cars. Round each corner without jumping from one lane to the next.
+  const reverse=path=>path.slice().reverse().map(({x,z,X,Z,dx,dz,d})=>({x:X,z:Z,X:x,Z:z,dx:-dx,dz:-dz,d}));
+  const route=main.slice(0,main.findIndex(s=>s.x===tail.X&&s.z===tail.Z))
+    .concat(reverse(branch),through,reverse(way(230625198)));
+  expect([route[0].x,route[0].z]).toEqual([route.at(-1).X,route.at(-1).Z]);
+  function travel(path){
+    let p;
+    const go=(u,v,dx,dz)=>{
+      const a=Math.atan2(dx,dz),x=u+.445*Math.cos(a),z=v-.445*Math.sin(a);
+      if(!p){p={x,z,a,ride:true};return}
+      const angle=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
+      if(!w.advance(p,x-p.x,z-p.z,angle)||Math.hypot(p.x-x,p.z-z)>.002||Math.cos(p.a-a)<.999999)
+        throw new Error(`Застревание на петле у ворот в точке ${x}, ${z}`);
+    };
+    let from=0;
+    for(let i=0;i<path.length;i++){
+      const s=path[i],n=path[i+1];
+      const cut=n?Math.min(s.d*.45,n.d*.45,5.33):0;
+      const end=s.d-cut,count=Math.ceil((end-from)*3);
+      for(let j=0;j<=count;j++){
+        const d=from+(end-from)*j/count;
+        go(s.x+s.dx*d,s.z+s.dz*d,s.dx,s.dz);
+      }
+      if(!n)break;
+      for(let j=1;j<=40;j++){
+        const a=j/40,b=1-a;
+        go(s.X+(n.dx*a*a-s.dx*b*b)*cut,s.Z+(n.dz*a*a-s.dz*b*b)*cut,
+          n.dx*a+s.dx*b,n.dz*a+s.dz*b);
+      }
+      from=cut;
+    }
+  }
+  travel(route);travel(reverse(route));
+  for(const [path,length] of [[main,923.92],[branch,576.87],[through,540.88]]){
+    expect(path.at(-1).atStart+path.at(-1).d).toBeCloseTo(length,1);
+    for(const dir of [1,-1])for(const lane of path){
+      let h,last;
+      for(let i=0,n=Math.ceil(lane.d*2);i<=n;i++){
+        const q=w.lanePoint(lane,lane.d*(dir>0?i:n-i)/n,dir);
+        const y=w.surface(q.x,q.z);
+        if(i&&Math.abs(y-h)>.068)throw new Error(`Скачок высоты на ${lane.id}, шаг ${i}`);
+        if(last&&(!w.advance(last,q.x-last.x,q.z-last.z,0)||Math.hypot(last.x-q.x,last.z-q.z)>.002))
+          throw new Error(`Проезд по ${lane.id} от ${lane.atStart}, направление ${dir}, шаг ${i}`);
+        if(!last)last={...q,ride:true};
+        h=y;
+      }
+    }
+  }
+});
+
+test('Бор. Весь периметр каждого пруда горизонтален, за водой остаётся подъём', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Одни данные для обоих движков');
+  const w=loadWorld(),ponds=w.survey.areas.filter(o=>o[2]?.pond);
+  expect(ponds).toHaveLength(3);
+  for(const [kind,p,{seat}] of ponds){
+    expect(kind).toBe('water');
+    const [cx,cz,,,,,level]=seat;
+    expect(w.surface(cx,cz)).toBeCloseTo(level,4);
+    expect(w.hit(cx,cz,0,false)?.kind).toBe('water');
+    for(let j=0;j<p.length;j+=2){
+      const x=p[j],z=p[j+1],dx=p[(j+2)%p.length]-x,dz=p[(j+3)%p.length]-z;
+      for(let i=0,n=Math.ceil(Math.hypot(dx,dz)*2);i<n;i++){
+        if(Math.abs(w.surface(x+dx*i/n,z+dz*i/n)-level)>.001)
+          throw new Error(`Меняется уровень воды у ${x}, ${z} на шаге ${i}`);
+      }
+    }
+  }
+  const route=w.segments.filter(s=>s.id===301248709);
+  const foot=route.find(s=>s.atStart>242),gate=route.at(-1);
+  expect(w.surface(gate.X,gate.Z)-w.surface(foot.x,foot.z)).toBeGreaterThan(16);
 });

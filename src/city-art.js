@@ -1603,6 +1603,7 @@ function drawStreetProp(B,world,o,quality){
   if(o.orchardVan)return drawVineVan(B,f,o,quality);
   if(o.plumbingVan)return drawPlumbingVan(B,f,o,quality);
   if(o.coldStore)return drawIcebergTruck(B,f,o,quality);
+  if(o.pineCompact)return drawPineCompact(B,f,o,quality);
   if(o.samara)return drawPineSamara(B,f,o,quality);
   if(o.pineClassic)return drawPineClassic(B,f,o,quality);
   if(o.bootLip||o.pineHatch||o.pineSedan)return drawCrossingCar(B,f,o,quality);

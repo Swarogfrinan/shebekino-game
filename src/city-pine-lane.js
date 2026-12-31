@@ -20,8 +20,9 @@ function pineLaneGrade(x,z,h){
   const spur=ease((k+48)/71)*ease((815-k)/160)*ease((172-Math.abs(b))/149);
   const far=ease((l+58)/92)*ease((760-l)/181)*ease((183-Math.abs(c))/139);
   const approach=ease(u/45)*ease((866-u)/195)*ease((152-a)/133);
-  const north=k>411&&k<871&&b> -27&&b<450;
-  if(!spur&&!far&&!approach&&!north)return h;
+  const north=k>390&&k<1130&&b> -71&&b<600;
+  const west=k>612&&k<1325&&b> -201&&b<558;
+  if(!spur&&!far&&!approach&&!north&&!west)return h;
   const road=16.363+.0216*Math.min(423,u)+
     .872*ease(u/57)-.864*ease((u-72)/94)+.503*ease((u-237)/66)-
     1.07*ease((u-344)/104)-.927*ease((u-444)/173);
@@ -48,12 +49,12 @@ function pineLaneGrade(x,z,h){
   if(north){
     const t=-.31766*(x+4817.5)-.948204*(z-3737.19);
     const v=.948204*(x+4817.5)-.31766*(z-3737.19);
-    const fade=ease(t/29)*ease((396-t)/68)*ease((v+54)/34)*ease((206-v)/74);
+    const fade=ease(t/29)*ease((425-t)/97)*ease((v+131)/57)*ease((206-v)/74);
     const slope=21.884-.098*ease(t/48)-3.019*ease((t-46)/108)+
       3.415*ease((t-174)/111);
     h+=(slope-h)*fade;
   }
-  return h;
+  return west?pineLoopGrade(x,z,h,ease):h;
 }
 
 // Site metres measured along the road from the shared vertex. Keep the
@@ -259,7 +260,7 @@ function pineLaneOpening(x,z){
   if(u>283&&u<353&&v> -21&&v<29)return true;
   if(u>276&&u<369&&v>23&&v<113)return true;
   if(u>300&&u<357&&v< -17&&v> -52)return true;
-  if(k>646&&k<792&&b> -4.647&&b<4.185)return true;
+  if(k>628&&k<952&&pineLoopOpening(x,z))return true;
   if(k>411&&k<534&&b> -5.486&&b<5.573)return true;
   if(k>285&&k<422&&b> -5.974&&b<5.64)return true;
   if(k>328&&k<356&&b>4&&b<8.57)return true;

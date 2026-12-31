@@ -306,7 +306,7 @@ function shebekinoStreetDetails(){
     const len=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x),n=Math.ceil(len/3.2);
     for(let i=0;i<n;i++)part('barrier',x+(X-x)*(i+.5)/n,z+(Z-z)*(i+.5)/n,a,{step:len/n});
   }
-  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site),fineGrids:[pineSpurGrid]};
+  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site),fineGrids:[pineSpurGrid,pineLoopGrid]};
 }
 
 // In this block the even side faces north-west. The two opposite approaches

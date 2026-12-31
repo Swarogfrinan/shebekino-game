@@ -87,12 +87,13 @@ unclipped = {463657306, 1004292894, 1046464190, 1004292885, 1004292886,
              618716137, 992910162, 242971639, 940944330}
 # Both roads at the three-way fork beyond Titovka cross the
 # survey boundary. Retain the joint, including its access to the track.
-forest_fork = {231217073, 231217074, 255254162, 230625199, 230625198, 311490650}
+forest_fork = {231217073, 231217074, 255254162, 230625199, 230625198, 311490650,
+               301248745, 301248709}
 connectors.update(forest_fork)
 unclipped.update(forest_fork)
 bounds = box(*town.buffer(600).bounds)
 # The old pine forest continues past the resort road at the west edge.
-wood_bounds = box(bounds.bounds[0]-660, *bounds.bounds[1:])
+wood_bounds = box(bounds.bounds[0]-1480, *bounds.bounds[1:])
 roads, marks, plots, blocks, names = [], [], [], [], ['']
 ways = []
 road_surfaces = []
@@ -143,11 +144,12 @@ def simple_pieces(poly):
                 yield from simple_pieces(area.intersection(box(a, y - 1, b, Y + 1)))
 
 
-def add_area(poly, kind):
-    for g in simple_pieces(poly.intersection(wood_bounds if kind == 'bor' else bounds)):
+def add_area(poly, kind, *, finish=None, west=False):
+    extent = wood_bounds if west or kind in ('bor', 'water') else bounds
+    for g in simple_pieces(poly.intersection(extent)):
         coords = compact(list(g.exterior.coords)[:-1])
         if len(coords) >= 6:
-            plots.append([kind, coords])
+            plots.append([kind, coords, finish] if finish else [kind, coords])
             if kind == 'water':
                 water.append(g)
 
@@ -202,6 +204,81 @@ for e in read('pine2013'):
         for polygon in regions(e):
             add_area(polygon.difference(left_wood), 'bor' if e['id'] == 163568106 else 'wood')
 
+# Through the pines to the meadows at the Nezhegol bend. Use the
+# October-era stand for the first two junctions and the more complete
+# outline west of them. There are two small ponds behind the treeline.
+west_wood = {e['id']: e for e in read('westwood')}
+west_stand = unary_union(list(regions(west_wood[12163363])))
+old_stand = unary_union(list(regions(next(e for e in read('pine2013') if e['id'] == 163568106))))
+# Small standing waters appear later in the map history than the tracks.
+# Keep the three separate boundaries. Use a horizontal waterline and blend
+# back to the surrounding DEM outside the bank, independent of tile cuts.
+west_ponds = {key: unary_union(list(regions(west_wood[key])))
+              for key in (1098857474, 1098857475, 1098858578)}
+west_strip = box(-6015, 2835, -4856, 4122)
+old_west = old_stand.union(left_wood)
+add_area(west_stand.intersection(west_strip).difference(old_west), 'bor')
+far_bank = unary_union(list(regions(west_wood[4000610])))
+add_area(far_bank.intersection(west_strip).difference(west_stand.union(old_west)), 'wood', west=True)
+west_river = unary_union(list(regions(west_wood[3104686])))
+add_area(west_river, 'water')
+# Elevations are relative game metres. The 32 m cells on the eastern
+# slopes straddle water and hillside, so the marks are estimates.
+for key, level, apron in ((1098857474, 3.557, 22), (1098857475, 4.097, 36), (1098858578, 12.381, 48)):
+    pond = west_ponds[key]
+    q = list(pond.minimum_rotated_rectangle.exterior.coords)
+    width, length = math.dist(q[0], q[1]), math.dist(q[1], q[2])
+    cx, cz = (round((a+b)*.5, 3) for a, b in zip(q[0], q[2]))
+    ux, uz = (round((b-a)/width, 7) for a, b in zip(q[0], q[1]))
+    seat = [cx, cz, ux, uz, round(width/2, 2), round(length/2, 2), level, apron]
+    add_area(pond, 'water', finish={'pond': key, 'seat': seat})
+
+# Hand drawn zones, in the system of the first 166 m of the west track.
+# These describe the mix of trees, not a second set of road or river lines.
+# Cut around the mapped woods, the river and the open part of the meadow.
+def western_zone(*pts):
+    return Polygon([(-4817.5-.98667543*t+.16270096*v, 3737.19-.16270096*t-.98667543*v)
+                    for t, v in pts])
+
+
+willows = [
+    western_zone((825, -392), (1025, -368), (1205, -69), (861, 84),
+                 (788, 34), (765, -15), (713, -66), (695, -116), (803, -165)),
+    western_zone((652, 397), (849, 396), (829, 96), (802, 58), (761, 87),
+                 (789, 155), (775, 231), (752, 292), (693, 363)),
+    western_zone((308, 638), (516, 600), (784, 536), (698, 386), (623, 416), (563, 431),
+                 (531, 431), (476, 474), (398, 538), (317, 565), (228, 469), (173, 506)),
+    western_zone((235, 338), (251, 384), (275, 420), (332, 449), (379, 496),
+                 (392, 472), (300, 382), (257, 341)),
+    western_zone((580, 237), (596, 244), (615, 302), (604, 311), (582, 275)),
+    western_zone((419, 291), (456, 279), (479, 316), (463, 343), (455, 345), (446, 319)),
+    western_zone((392, 302), (367, 296), (333, 313), (353, 353), (377, 343), (364, 310)),
+]
+pines = [
+    western_zone((404, 123), (509, 175), (527, 220), (502, 234), (474, 220),
+                 (426, 194), (392, 176), (370, 182), (293, 95)),
+    western_zone((516, 60), (501, 153), (484, 156), (467, 183), (417, 160), (350, 103),
+                 (345, 45), (374, 11)),
+    western_zone((298, 173), (333, 120), (465, 221), (435, 263), (369, 280),
+                 (348, 305), (303, 343), (245, 296), (216, 245)),
+    western_zone((442, 231), (468, 228), (492, 242), (519, 278), (534, 294),
+                 (537, 320), (508, 330), (485, 315), (470, 285), (468, 265), (430, 259)),
+    western_zone((545, 204), (523, 233), (564, 260), (581, 254), (576, 238)),
+    western_zone((615, -30), (576, 45), (568, 8), (524, -60), (721, -111),
+                 (804, -158), (805, -148), (759, -79), (705, -32), (667, -15)),
+]
+openings = [
+    western_zone((378, 266), (397, 264), (433, 251), (437, 239), (409, 233), (381, 252)),
+    western_zone((337, 153), (353, 187), (366, 193), (375, 181), (372, 168), (347, 152)),
+    western_zone((704, -25), (777, -114), (829, -158), (835, -147),
+                 (761, -48), (702, 22), (641, 45), (617, 8), (608, -18), (660, -2)),
+]
+west_mask = unary_union([*openings, old_west, far_bank, west_stand, west_river,
+                         *[pond.buffer(1.7) for pond in west_ponds.values()]])
+groves = unary_union(willows)
+add_area(groves.difference(west_mask), 'wood', west=True)
+add_area(unary_union(pines).difference(west_mask.union(groves)), 'bor')
+
 # The road graph retains each shared OSM vertex. Never simplify by fitting
 # individual streets independently, which would detach minor junctions.
 street_items = read('streets')
@@ -244,6 +321,7 @@ def street_point(node, pos):
 autumn = {e['id']: e for e in read('oldroads') if e['type'] == 'way'}
 # The first vertex of the spur is just outside oldroads.ql's west edge.
 forest_2013 = {e['id']: e for e in read('gates2013') if e['type'] == 'way'}
+forest_2014 = {e['id']: e for e in read('pine2014') if e['type'] == 'way'}
 chkalova = autumn[160468987]
 shevchenko = autumn[201394135]
 assert autumn[201972152]['nodes'][-2:] == [2119694120, 2119694116]
@@ -1242,7 +1320,28 @@ for e in street_items:
     if e['id'] == 311490650:
         # The westbound part of the 2013 road received its own ID later.
         assert [e['nodes'][0], e['nodes'][2]] == forest_2013[230625199]['nodes'][1:3]
-        guide = guide[:2]
+        assert e['nodes'][1] == forest_2014[301248745]['nodes'][-1]
+        # A shallow bend before the Y. Both OSM junctions stay fixed.
+        origin, joint = guide[:2]
+        ux, uz = ((j-i) / math.dist(origin, joint) for i, j in zip(origin, joint))
+        guide[1:1] = [(round(origin[0]+t*ux-v*uz, 2), round(origin[1]+t*uz+v*ux, 2))
+                      for t, v in ((87.2, 0), (103.52, -.24), (119.81, -.91),
+                                   (126.26, -1.04), (136.22, -.82), (154.33, -.07))]
+    if e['id'] == 301248745:
+        # The fork was drawn nearly 160 m too far east on the first
+        # survey. Use the later position, visible in the October view.
+        assert (e['nodes'][0], e['nodes'][-1]) == (3049898101, 3049897912)
+    if e['id'] == 301248709:
+        # Loop back to the same sliding gate via the left side of the
+        # paved court. Allow for the end of the left row of parked cars.
+        assert e['nodes'][-1] == forest_2014[301248709]['nodes'][-1] == 2391097517
+        assert e['nodes'][-3] == 3053377165
+        a, b = points(by_way[230625198])
+        ux, uz = ((j-i) / math.dist(a, b) for i, j in zip(a, b))
+        guide[-2:-1] = [(round(a[0]+t*ux-v*uz, 2), round(a[1]+t*uz+v*ux, 2))
+                         for t, v in ((327.14, -47.18), (320.76, -25.42), (317.19, -13.74),
+                                      (314.85, -8.09), (311.94, -4.62), (307.88, -2.02),
+                                      (303.45, -.57), (298.18, -.07))]
     if e['id'] == 231217074:
         # Stored in reverse order. Stop at the historic end of the track.
         guide = guide[e['nodes'].index(autumn[231217074]['nodes'][0]):]
@@ -1394,6 +1493,10 @@ for e in street_items:
         level, width = 1, 3.17
     if e['id'] == 311490650:
         level, width = 3, 3.37
+    if e['id'] == 301248745:
+        level, width = 3, 2.83
+    if e['id'] == 301248709:
+        level, width = 2, 3.23
     if e['id'] == 231217074:
         level, width = 3, 2.92
     if e['id'] == 938767957:
