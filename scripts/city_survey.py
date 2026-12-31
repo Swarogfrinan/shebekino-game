@@ -87,10 +87,12 @@ unclipped = {463657306, 1004292894, 1046464190, 1004292885, 1004292886,
              618716137, 992910162, 242971639, 940944330}
 # Both roads at the three-way fork beyond Titovka cross the
 # survey boundary. Retain the joint, including its access to the track.
-forest_fork = {231217073, 231217074, 255254162}
+forest_fork = {231217073, 231217074, 255254162, 230625199}
 connectors.update(forest_fork)
 unclipped.update(forest_fork)
 bounds = box(*town.buffer(600).bounds)
+# The old pine forest continues past the resort road at the west edge.
+wood_bounds = box(bounds.bounds[0]-660, *bounds.bounds[1:])
 roads, marks, plots, blocks, names = [], [], [], [], ['']
 ways = []
 road_surfaces = []
@@ -142,7 +144,7 @@ def simple_pieces(poly):
 
 
 def add_area(poly, kind):
-    for g in simple_pieces(poly.intersection(bounds)):
+    for g in simple_pieces(poly.intersection(wood_bounds if kind == 'bor' else bounds)):
         coords = compact(list(g.exterior.coords)[:-1])
         if len(coords) >= 6:
             plots.append([kind, coords])
@@ -240,6 +242,8 @@ def street_point(node, pos):
 # Match historic and modern ways by shared node IDs, including ways split
 # at a more recent date. Use the 2013 branch name only where the nodes agree.
 autumn = {e['id']: e for e in read('oldroads') if e['type'] == 'way'}
+# The first vertex of the spur is just outside oldroads.ql's west edge.
+forest_2013 = {e['id']: e for e in read('gates2013') if e['type'] == 'way'}
 chkalova = autumn[160468987]
 shevchenko = autumn[201394135]
 assert autumn[201972152]['nodes'][-2:] == [2119694120, 2119694116]
@@ -1215,9 +1219,19 @@ for e in street_items:
                        park_field(350.3, 19.85)]
         guide[17:18] = [park_field(352.7, 107.3), park_field(278.72, 113.72)]
     if e['id'] == 255254162:
-        # Keep the approach as far as the original junction on 60228853.
-        assert 2391097506 in autumn[60228853]['nodes']
-        guide = guide[:e['nodes'].index(2391097506) + 1]
+        # Keep the hard-surface spur tied to the original junction on 60228853.
+        assert 2391097506 in autumn[60228853]['nodes'] and 2391097506 in e['nodes']
+        # An isolated shape vertex on a long, shallow left sweep in
+        # October 2013. Do not straighten or move either junction.
+        i = e['nodes'].index(748235311)
+        a, b, c = guide[i-1:i+2]
+        lo = LineString([b, a]).interpolate(37.8).coords[0]
+        hi = LineString([b, c]).interpolate(37.8).coords[0]
+        guide[i:i+1] = [
+            tuple(round((1-t)**2 * u + 2*t*(1-t)*v + t*t*w, 2)
+                  for u, v, w in zip(lo, b, hi))
+            for t in (j / 12 for j in range(13))
+        ]
     if e['id'] == 231217073:
         # The last bend and end of the asphalt differed in 2013. Join
         # at a vertex common to both surveys, after the track has split.
@@ -1365,7 +1379,12 @@ for e in street_items:
     if e['id'] == 231217073:
         level, width = 1, 3.68
     if e['id'] == 255254162:
-        level, width = 1, 4.93
+        # The wide wheel tracks are on sand, outside the pavement.
+        level, width = 1, 4.24
+    if e['id'] == 230625199:
+        # The 2013 map called this a track. The October view shows pavement.
+        assert e['nodes'] == forest_2013[230625199]['nodes'][:2]
+        level, width = 1, 3.04
     if e['id'] == 231217074:
         level, width = 3, 2.92
     if e['id'] == 938767957:

@@ -306,10 +306,21 @@ function createStreetGround(T,world,renderer,phone) {
         if(r>l)line(s.x+l*s.dx+k*s.dz,s.z+l*s.dz-k*s.dx,s.x+r*s.dx+k*s.dz,s.z+r*s.dz-k*s.dx,.078,'#dcd7c892');
       }
     }
-    for(const s of roads)if(s.id===866328551||s.id===231217073||s.id===255254162)
-      paintForestLane(ctx,quality,s);
-    for(const s of roads)if(s.id===255254162&&!s.atStart)
-      paintForestFork(ctx,quality,s);
+    for(const s of roads){
+      if(s.id===866328551||s.id===231217073)paintForestLane(ctx,quality,s);
+      else if(s.id===255254162)paintPineLane(ctx,quality,s);
+    }
+    for(const s of roads){
+      if(s.id===230625199)paintBorSiding(ctx,quality,s,x+size/2,z+size/2);
+      if(s.id!==255254162)continue;
+      if(!s.atStart)paintForestFork(ctx,quality,s);
+      const t=579-s.atStart;
+      if(t>=0&&t<s.d){
+        ctx.save();ctx.globalAlpha*=.78;
+        paintForestFork(ctx,quality,{x:s.x+t*s.dx,z:s.z+t*s.dz,dx:s.dx,dz:s.dz});
+        ctx.restore();
+      }
+    }
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.
     for(const o of areas)if(o.kind==='puddle'){
@@ -360,7 +371,7 @@ function createStreetGround(T,world,renderer,phone) {
             const t=k+.08+value()*.19,r=l+value()*.19-.095;
             line(k,l,t,r,.03+value()*.028,'#342B2a70');k=t;l=r;
           }
-          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==255254162){
+          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==230625199&&s.id!==255254162){
             ctx.beginPath();ctx.arc(0,0,.33,0,Math.PI*2);ctx.fillStyle='#484340';ctx.fill();
             ctx.lineWidth=.039;ctx.strokeStyle='#87827b';ctx.stroke();
             for(let j=-2;j<=2;j++)line(-.175,.07*j,.175,.07*j,.031,'#918372');

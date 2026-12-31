@@ -1350,7 +1350,9 @@ function drawStreetProp(B,world,o,quality){
   }
   if(kind==='bush'&&o.wild){
     const h=o.height||1.6,n=quality>1?8:quality?5:3;
-    const ink=o.silver?['#77968c','#6b968b','#7a9d8b','#92b9a2','#77937e']:['#93b163','#b5bb67','#a1b663','#b2b47a','#95ae55','#b7c373'];
+    const ink=o.pineLane?(o.pale?['#d3b345','#b4a447','#cba247','#e4bf54']:
+      ['#688756','#8f9e63','#7b8b59','#78905d','#a0af75']):
+      o.silver?['#77968c','#6b968b','#7a9d8b','#92b9a2','#77937e']:['#93b163','#b5bb67','#a1b663','#b2b47a','#95ae55','#b7c373'];
     for(let j=0;j<n;j++){
       const phi=seed*.4+2.4*j,dy=.56+.206*Math.sin(j*4.77+seed);
       const w=(.95-dy)*Math.min(h,1.52)*.69,dx=w*Math.cos(phi),dz=w*Math.sin(phi);
@@ -1601,7 +1603,7 @@ function drawStreetProp(B,world,o,quality){
   if(o.orchardVan)return drawVineVan(B,f,o,quality);
   if(o.plumbingVan)return drawPlumbingVan(B,f,o,quality);
   if(o.coldStore)return drawIcebergTruck(B,f,o,quality);
-  if(o.bootLip||o.pineHatch)return drawCrossingCar(B,f,o,quality);
+  if(o.bootLip||o.pineHatch||o.pineSedan)return drawCrossingCar(B,f,o,quality);
   if(o.smallHatch||o.longRoof)return drawMochalinaHatch(B,f,o,quality);
   if(o.villageVan)return drawNezhuryVan(B,f,o,quality);
   if(o.compact4x4)return drawOrchardCar(B,f,o,quality);

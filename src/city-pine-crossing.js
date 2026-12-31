@@ -726,12 +726,14 @@ function paintForestFork(g,q,{x,z,dx,dz}){
   g.restore();
 }
 
-// The two cars face opposite ways. Use independent glass, rear deck and
+// Use independent shapes for glass, rear deck and
 // shoulder sections, with the same axle positions as the terrain sampler.
 function drawCrossingCar(B,F,o,q){
   const {p,box}=F,{color,h,axles}=o,W=o.w*.5,L=o.l*.5,hatch=o.pineHatch;
-  const ink='#1c2023',trim='#383e43',pane=hatch?'#2a3841':'#313c43',shine='#c7d1d1';
-  const red='#b22129',amber='#ce7537',r=hatch?.319:.289,y=r+.014;
+  const silver=o.pineSedan==='silver',blue=o.pineSedan==='graphite';
+  const steel=hatch||blue;
+  const ink='#1c2023',trim='#383e43',pane=silver?'#1a272d':blue?'#2d3b49':hatch?'#2a3841':'#313c43',shine='#c7d1d1';
+  const red='#b22129',amber='#ce7537',r=hatch?.319:silver?.317:blue?.296:.289,y=r+.014;
   const line=(a,b,c,t=.012)=>B.rod(a,b,t,c,5);
   // Transverse curves are paired to round the wings without introducing
   // a seam through the windshield or a single flat slope across the boot.
@@ -740,20 +742,20 @@ function drawCrossingCar(B,F,o,q){
     p(w,y,back+corner),p(w-corner,y,back),p(-w+corner,y,back),
     p(-w,y,back+corner),p(-w,y,front-corner)
   ];
-  const wall=(a,b,c,k=1)=>{
+  const wall=(a,b,c,k=1,hood=false)=>{
     const tone=[.979,.93,.889,.813,.802,.753,.801,.911];
     for(let i=0;i<8;i++){
       const n=(i+1)%8;
-      B.quad(a[i],a[n],b[n],b[i],c,'',tone[i]*k);
+      B.quad(a[i],a[n],b[n],b[i],hood&&!i?'#252a31':c,'',tone[i]*k);
     }
   };
   const lower=contour(.212,W-.052,L-.102,-L+.108,.205);
   const lip=contour(.357,W-.012,L-.013,-L+.01,.169);
   const wing=contour(.542,W,L,-L,.167);
   const top=contour(hatch?.739:.692,W-.006,L-.107,-L+.057,.176);
-  const belt=contour(hatch?.913:.836,W-.039,1.08,-L+(hatch?.133:.092),.122);
-  const front=hatch?1.07:.944,rear=hatch?-1.963:-1.577;
-  const high=hatch?.037:.263,low=hatch?-1.625:-.935;
+  const belt=contour(hatch?.913:.836,W-.039,silver?1.271:1.08,-L+(hatch?.133:.092),.122);
+  const front=hatch?1.07:silver?1.182:.944,rear=hatch?-1.963:silver?-1.697:blue?-1.493:-1.577;
+  const high=hatch?.037:silver?.291:blue?.21:.263,low=hatch?-1.625:silver?-1.086:blue?-.85:-.935;
   const sill=hatch?.938:.884;
   const base=contour(sill,W-.067,front,rear,.079);
   const glass=contour(h-.129,W-.156,high+.11,low-.072,.082);
@@ -761,8 +763,8 @@ function drawCrossingCar(B,F,o,q){
   const roof=contour(h-.031,W-.23,high-.063,low+.049,.108);
   box(0,.177,0,o.w-.314,.149,o.l-.582,ink);
   wall(lower,lip,hatch?trim:color,.743);wall(lip,wing,color);
-  wall(wing,top,color,1.075);wall(top,belt,color,1.189);
-  wall(belt,base,color,1.232);wall(base,glass,pane);
+  wall(wing,top,color,1.075);wall(top,belt,color,1.189,silver);
+  wall(belt,base,color,1.232,silver);wall(base,glass,pane);
   wall(glass,edge,'#465966',1.148);wall(edge,roof,color,1.213);
   const mid=p(0,h,(high+low)*.5);
   for(let i=0;i<8;i++)B.tri(roof[i],roof[(i+1)%8],mid,color,1.129+(i%3)*.039);
@@ -780,15 +782,19 @@ function drawCrossingCar(B,F,o,q){
     const pt=(x,y,z)=>p(d*x,y,z);
     const dash=pt(W-.062,sill,front-.071),aft=pt(W-.061,sill,rear+.071);
     const peak=pt(W-.174,h-.078,high-.045),rearEdge=pt(W-.174,h-.078,low+.035);
-    line(dash,peak,color,.04);line(aft,rearEdge,color,hatch?.093:.063);
+    line(dash,peak,color,.04);line(aft,rearEdge,color,hatch?.093:silver?.088:.063);
+    if(silver){
+      line(pt(.553,.7,L-.103),pt(.615,.842,1.27),'#494f57',.011);
+      line(pt(W-.068,sill-.022,front-.071),pt(W-.066,sill-.022,rear+.071),shine,.009);
+    }
     line(pt(W-.063,sill,-.187),pt(W-.189,h-.057,-.295),ink,.045);
-    line(pt(W-.061,sill,-1.109),pt(W-.176,h-.1,hatch?-1.102:-.912),ink,.024);
+    line(pt(W-.061,sill,blue?-.984:-1.109),pt(W-.176,h-.1,hatch?-1.102:blue?-.642:-.912),ink,.024);
     line(peak,rearEdge,color,.032);line(dash,aft,ink,.02);
     // The rear three-quarter panel is shallower on the four-door.
     B.tri(aft,rearEdge,pt(W-.161,h-.129,low+.218),color,.892);
     box(d*(W+.037),sill+.056,front-.234,.179,.093,.132,hatch?color:ink);
     box(d*(W-.018),sill+.039,front-.206,.121,.064,.082,ink);
-    side.box(0,.511,W-.008,hatch?2.05:3.983,.063,.029,hatch?trim:'#82858a');
+    side.box(0,.511,W-.008,hatch?2.05:o.pineSedan?o.l-.326:3.983,.063,.029,steel?trim:'#82858a');
     if(q){
       box(d*(W+.051),sill+.075,front-.301,.129,.054,.022,'#829295');
       line(pt(W-.022,.269,axles[0]+r),pt(W-.022,.269,axles[1]-r),color,.034);
@@ -829,6 +835,10 @@ function drawCrossingCar(B,F,o,q){
       line(pt(W-.105,.804,-L+.03),pt(W-.096,.922,-2.059),shine,.051);
       line(pt(W-.108,.994,-2.037),pt(W-.172,h-.111,-1.748),'#e84c3c',.026);
       B.tri(rearLamp,rib,corner,red,.923);
+    }else if(o.pineSedan){
+      line(pt(.41,.613,-L-.017),pt(.653,.612,-L-.013),silver?'#da524a':'#d1975d',.02);
+      line(pt(.56,.697,-L-.012),pt(.639,.696,-L-.007),shine,.018);
+      if(q)line(pt(.028,.833,-L+.155),pt(.59,.833,-L+.155),trim,.005);
     }else{
       box(d*.576,.826,-L+.142,.109,.089,.073,color);
       line(pt(.376,.654,-L-.005),pt(.621,.654,-L-.005),'#d16151',.034);
@@ -842,32 +852,40 @@ function drawCrossingCar(B,F,o,q){
     }
     for(const z of axles){
       const n=q>1?24:q?16:9,c=-d*z;
-      const wheel=(a,R,w)=>side.p(c+Math.sin(a)*R,y+Math.cos(a)*R,w);
+      // On the dark car the steering is still turned toward the lane.
+      // Rotate the tyre and hub about the contact centre, not the body.
+      const turn=z>0?o.steer||0:0;
+      const hub=turn?B.frame(...side.p(c,0,W-.081),side.a+turn):side;
+      const u=turn?0:c,v=turn?.081:W;
+      const wheel=(a,R,w)=>hub.p(u+Math.sin(a)*R,y+Math.cos(a)*R,v+w-W);
+      const disk=(x,h,t,...args)=>hub.disk(u+x-c,h,v+t-W,...args);
       // A shallow wheel well covers the end of the sill at each tyre.
       side.disk(c,y,W+.002,r+.035,ink,.61,n);
       for(let j=0;j<n;j++){
         const a=j*2*Math.PI/n,b=(j+1)*2*Math.PI/n;
         B.quad(wheel(a,r,W-.175),wheel(b,r,W-.175),wheel(b,r,W+.012),
           wheel(a,r,W+.012),'#222328','',.794);
-        if(q&&Math.cos(a)>-.115&&Math.cos(b)>-.115)
-          line(wheel(a,r+.039,W),wheel(b,r+.039,W),color,.017);
+        if(q&&Math.cos(a)>-.115&&Math.cos(b)>-.115){
+          const rim=t=>side.p(c+Math.sin(t)*(r+.039),y+Math.cos(t)*(r+.039),W);
+          line(rim(a),rim(b),color,.017);
+        }
       }
-      side.disk(c,y,W+.013,r,'#222327',.797,n);
-      side.disk(c,y,W+.016,r*.864,'#2b2c2d',.738,n);
-      side.disk(c,y,W+.019,r*.688,hatch?'#675e54':'#bcbdb7',.947,n);
+      disk(c,y,W+.013,r,'#222327',.797,n);
+      disk(c,y,W+.016,r*.864,'#2b2c2d',.738,n);
+      disk(c,y,W+.019,r*.688,steel?'#675e54':'#bcbdb7',.947,n);
       if(q){
-        const N=hatch?10:12;
-        side.disk(c,y,W+.022,r*.586,hatch?'#4b4846':'#5f6062',.784,n);
+        const N=steel||silver?10:12;
+        disk(c,y,W+.022,r*.586,blue?'#837d76':hatch?'#4b4846':'#5f6062',.784,n);
         for(let i=0;i<N;i++){
           const a=i*2*Math.PI/N,b=a+.257;
-          if(hatch){
-            side.disk(c+Math.sin(a)*r*.463,y+Math.cos(a)*r*.463,W+.026,r*.094,ink,.819,7);
-            if(!(i%2))side.disk(c+Math.sin(a)*.068,y+Math.cos(a)*.068,W+.028,.013,'#858076',1,5);
+          if(steel){
+            disk(c+Math.sin(a)*r*.463,y+Math.cos(a)*r*.463,W+.026,r*.094,ink,.819,7);
+            if(!(i%2))disk(c+Math.sin(a)*.068,y+Math.cos(a)*.068,W+.028,.013,'#858076',1,5);
           }else B.quad(wheel(a,.073,W+.041),wheel(b+.055,.073,W+.041),
             wheel(b+.091,.181,W+.023),wheel(a+.091,.181,W+.023),shine,'',.914);
         }
-        side.disk(c,y,W+.043,r*.288,hatch?'#5c5347':'#a2a3a1',.994,13);
-        side.disk(c,y,W+.045,.045,hatch?'#414041':'#c6c6bf',.966,10);
+        disk(c,y,W+.043,r*.288,steel?'#5c5347':'#a2a3a1',.994,13);
+        disk(c,y,W+.045,.045,steel?'#414041':'#c6c6bf',.966,10);
       }
     }
   }
@@ -879,6 +897,13 @@ function drawCrossingCar(B,F,o,q){
     box(0,.814,-L+.054,.483,.042,.08,trim);
     box(0,.878,-L+.085,.102,.049,.043,'#627b86');
     line(p(0,h-.013,-1.173),p(0,h+.25,-1.538),ink,.011);
+  }else if(o.pineSedan){
+    box(0,.628,-L-.002,.817,.137,.036,silver?'#8a2327':trim);
+    box(0,.608,-L-.026,.526,.117,.037,'#e1ded1');
+    box(0,.776,-L+.027,.09,.033,.026,shine);
+    box(0,.498,-L,.995,.04,.019,trim);
+    if(silver)box(0,.564,-L-.021,1.257,.043,.018,red);
+    if(blue)box(0,.39,-L+.002,1.327,.037,.052,trim);
   }else{
     box(0,.889,-L+.145,1.463,.041,.157,color);
     box(0,.889,-L+.055,.355,.029,.031,red);

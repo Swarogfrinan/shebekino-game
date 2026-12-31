@@ -104,10 +104,12 @@ function makeStreetScene(world,detail,hooks){
       const grove=(i<152?woods:bor).find(o=>world.inPolygon(x,z,o.p));
       if(!grove)continue;
       if(grove.kind==='bor'){
+        const lane=x< -3790&&x> -4880&&z>3300&&z<4370;
+        if(lane&&pineLaneOpening(x,z))continue;
         const stand=Math.sin(.088*x+.029*z)*Math.cos(.13*z-.025*x);
         if(!valid(x,z,.838+stand*.135))continue;
         // An open bole, broken crowns and some much lower deciduous groups.
-        const pine=random()<.62+stand*.31,birch=!pine&&random()<.45;
+        const pine=random()<(lane?.795:.62)+stand*.31,birch=!pine&&random()<(lane?.18:.45);
         const height=pine?14.8+random()*6.41+stand*1.72:birch?10+random()*5.2:5.52+random()*5.76;
         if(i%8===0&&stand>.05){
           world.prop({kind:'bush',x,z,wild:true,height:.49+random()*1.27,bor:true});
