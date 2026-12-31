@@ -662,6 +662,7 @@ function createStreetPalette(T){
   },...reserve(64,64));
   paintPineBoards({rect,circle,paint,reserve,text,vertical});
   paintAgrosnabSigns({g,rect,circle,paint,reserve,text,vertical});
+  paintSpanBoards({g,rect,paint,reserve,text});
   paintLukoshko({g,rect,circle,paint,reserve,text,vertical});
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
@@ -1496,6 +1497,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind.startsWith('pineTrail'))return drawPineTrailProp(B,f,o,quality,world);
+  if(kind.startsWith('span'))return drawSpanProp(B,f,o,quality,world);
   if(kind.startsWith('agro'))return drawAgrosnabProp(B,f,o,quality,world);
   if(kind.startsWith('pineFork'))return drawPineForkProp(B,f,o,quality,world);
   if(kind==='noParking'){

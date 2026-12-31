@@ -37,7 +37,9 @@ function createStreetGround(T,world,renderer,phone) {
   scatter.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   function groundDetail(shader){surfaceDetail(shader,false)}
   function pondDetail(shader){surfaceDetail(shader,true)}
-  function forecourtDetail(shader){surfaceDetail(shader,true,agrosnabReflection())}
+  function forecourtDetail(shader){
+    surfaceDetail(shader,true,[...agrosnabReflection(),...overpassReflection(world.span)]);
+  }
   function surfaceDetail(shader,pond,local=[]){
     // One world-aligned texture, including two longer scales of ripples
     // on tiles with ponds. The reflection falls off at the near bank.
@@ -73,7 +75,7 @@ function createStreetGround(T,world,renderer,phone) {
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
-    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)});
+    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)||overpassRain(cell)});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
     ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
@@ -159,6 +161,11 @@ function createStreetGround(T,world,renderer,phone) {
       else drawArea(o);
     }
     for(const s of roads)if(s.level===6){
+      if(overpassTrack(s)){
+        paintSpanTrack(ctx,s,quality,x+size/2,z+size/2,size/2);
+        edgeLines(s,.76,.101,'#a69b90');
+        continue;
+      }
       if(s.id===474201707&&s.atStart>1190&&s.atStart<1540){
         paintPineBallast(ctx,s,quality);
         edgeLines(s,.76,.119,'#b3ada3');
@@ -212,10 +219,6 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     // The triangular gore is paved through to the island on the eastern side.
-    if(cell.roads.some(s=>s.id===44948981)){
-      poly([-2244,3835,-2219,3825,-2152,3807,-2144,3822,-2160,3835,-2198,3837,-2220,3840]);
-      ctx.fillStyle='#726f6d';ctx.fill();
-    }
     // Gravel has no painted outline. Draw planting beds after the paved
     // apron they interrupt and before laying down carriageways.
     for(const o of areas)if(o.kind==='gravel'){
@@ -418,7 +421,7 @@ function createStreetGround(T,world,renderer,phone) {
             const t=k+.08+value()*.19,r=l+value()*.19-.095;
             line(k,l,t,r,.03+value()*.028,'#342B2a70');k=t;l=r;
           }
-          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==301248745&&s.id!==301248709&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162&&!isPineSouth(s)){
+          if(state%7===0&&!s.interchange&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==301248745&&s.id!==301248709&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162&&!isPineSouth(s)){
             ctx.beginPath();ctx.arc(0,0,.33,0,Math.PI*2);ctx.fillStyle='#484340';ctx.fill();
             ctx.lineWidth=.039;ctx.strokeStyle='#87827b';ctx.stroke();
             for(let j=-2;j<=2;j++)line(-.175,.07*j,.175,.07*j,.031,'#918372');
@@ -469,7 +472,7 @@ function createStreetGround(T,world,renderer,phone) {
     // A roundabout has an island, not a branch through its centre. Render
     // arrows on its approaches only, leaving small circles free of clutter.
     if(quality)for(const s of roads){
-      if(!(s.flags&2)||s.flags&32||s.level>2||s.deck!=null||s.d<11||s.id===1004345733)continue;
+      if(!(s.flags&2)||s.flags&32||s.level>2||s.deck!=null||s.d<11||s.id===1004345733||s.interchange)continue;
       ctx.save();
       const n=Math.max(1,Math.floor(s.d/45));
       for(let j=0;j<n;j++){
@@ -498,6 +501,8 @@ function createStreetGround(T,world,renderer,phone) {
     paintFrunze(ctx,x,z,size,quality);
     paintFrunzeMill(ctx,x,z,size,quality);
     paintMuseumApron(ctx,world.museum,x,z,size,quality);
+    if(x< -1990&&x+size> -2340&&z<3984&&z+size>3660)
+      paintOverpass(ctx,quality,x+size/2,z+size/2,size/2);
     for(const crossing of marks)if(crossing.track){
       if(crossing.road.id===866328551)paintPineDeck(ctx,quality,crossing);
       else paintLevelCrossing(ctx,quality,crossing);
@@ -576,7 +581,7 @@ function createStreetGround(T,world,renderer,phone) {
       refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
-    if(agrosnabRain(cell))material.onBeforeCompile=forecourtDetail;
+    if(agrosnabRain(cell)||overpassRain(cell))material.onBeforeCompile=forecourtDetail;
     else if(cell.areas.some(o=>o.finish?.pond)||pineForkRain(cell))material.onBeforeCompile=pondDetail;
     else if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);
@@ -618,6 +623,7 @@ function drawStreetKerbs(batch,world,cell,quality){
   }
   drawCurvedStreetKerbs(batch,world,cell,quality,terrains);
   drawMuseumKerbs(batch,world,cell);
+  if(overpassRain(cell))drawSpanBeds(batch,world,cell,quality);
   for(const s of lanes){
     if(s.apron||s.openVerge||s.flags&1||s.level>=2&&!s.kerbed||s.interchange||s.id===160393867||s.id===201972170||s.id===201394133)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;

@@ -50,6 +50,7 @@ function createStreetWorld(survey, detail) {
     }
     return h;
   }
+  let earthworks=null;
   function ground(x,z){
     let h=sample(x,z);
     if(x>-527&&x< -56&&z>1260&&z<2446){
@@ -68,6 +69,8 @@ function createStreetWorld(survey, detail) {
       h=pineForkGrade(x,z,h,at(x,z),nearest,sample,interpolate);
     if(x> -2560&&x< -2200&&z>3596&&z<3954)
       h=agrosnabGrade(x,z,h,at(x,z),nearest,interpolate);
+    if(x> -2330&&x< -1990&&z>3610&&z<4032)
+      h=overpassGrade(x,z,h,at(x,z),nearest,interpolate,earthworks);
     if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
     if(x< -5040&&x> -5740&&z>3150&&z<3640||x< -2573&&x> -2659&&z>3484&&z<3568)
       h=pondGrade(x,z,h);
@@ -172,6 +175,8 @@ function createStreetWorld(survey, detail) {
       // Keep the entire length under one road ID for distance along it.
       if(id===255254162&&atStart>619)s.width=3.21;
       if(id===-166&&atStart>55)s.width=2.37;
+      // The short passage on the railway side of the concrete island.
+      if(id===325356744&&atStart>2840&&atStart<2925)s.width=4.748;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.
       if(level===2&&(id===1549030973||id===201483118||id===201483110||
@@ -221,19 +226,13 @@ function createStreetWorld(survey, detail) {
       span.deck=0;ramp.deck=-ramp.d;north.deck=-ramp.d-north.d;south.deck=span.d;
       const before=-north.deck,after=south.d;
       const elevation=Math.max(ground(span.x,span.z),ground(span.X,span.Z))+6.7;
-      span.piers=[];
-      for(const t of [9,34,65,94])for(const offset of [-4.6,-2.3,0,2.3,4.6]){
-        const x=span.x+span.dx*t+span.dz*offset,z=span.z+span.dz*t-span.dx*offset;
-        const p=[];
-        for(let i=0;i<10;i++)p.push(x+.344*Math.cos(i*.2*Math.PI),z+.344*Math.sin(i*.2*Math.PI));
-        solid(p,'pier');
-        span.piers.push({x,z,t,offset});
-      }
+      overpassStructure(span,solid);
       const smooth=t=>t*t*(3-2*t);
       const n=ground(north.x,north.z),s=ground(south.X,south.Z);
       span.profile=t=>t<0?mix(n,elevation,smooth(clamp(1+t/before,0,1))):
         t>span.d?mix(elevation,s,smooth(clamp((t-span.d)/after,0,1))):elevation;
       span.before=before;span.after=after;
+      earthworks=span;
     }
   }
   function deckAt(x,z){
@@ -413,7 +412,8 @@ function createStreetWorld(survey, detail) {
       const {x,z,a,step,fenceWidth}=o,dx=Math.sin(a),dz=Math.cos(a),p=[];
       for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]])
         p.push(x+dz*u*step/2+dx*v*fenceWidth/2,z-dx*u*step/2+dz*v*fenceWidth/2);
-      solid(p,'rail');
+      const rail=solid(p,'rail');
+      if(o.underpass)rail.underpass=true;
       if(o.address){
         // The number painted on a gate can be closer to a neighbouring
         // cottage than to its own facade. Count it as a street frontage.
@@ -444,7 +444,7 @@ function createStreetWorld(survey, detail) {
     }
     const cell=at(x,z);
     for(const o of cell.solids){
-      if(upper&&o.kind==='pier')continue;
+      if(upper&&(o.kind==='pier'||o.underpass))continue;
       if(x+r<o.x0||x-r>o.x1||z+r<o.z0||z-r>o.z1)continue;
       if(o.kind==='water'){
         // At a junction the nearest centreline may be a narrow footbridge.
@@ -646,15 +646,15 @@ function createStreetWorld(survey, detail) {
   function areaName(x,z){
     const zone=detail.zones?.find(o=>inPolygon(x,z,o.p));
     if(zone)return zone.name;
-    if(x> -3746&&x< -2160&&z>2820&&z<3880){
+    if(x> -3746&&x< -1990&&z>2820&&z<3940){
       const roads=at(x,z).roads;
       // Trail endpoints share the highway centreline. Keep its label
       // while on the carriageway, even where the shoulder is crossed.
-      const main=nearest(x,z,roads,s=>s.level===0);
+      const main=nearest(x,z,roads,s=>s.level===0&&s.deck==null);
       if(main&&main.dist<=main.s.width*.5+1.86)return pineTrailName(main);
-      const road=nearest(x,z,roads);
+      const road=nearest(x,z,roads,s=>s.deck==null);
       if(road&&road.dist<=road.s.width*.5+1.86)return pineTrailName(road);
-      return pineTrailName(nearest(x,z,roads,s=>s.level<=5));
+      return pineTrailName(nearest(x,z,roads,s=>s.level<=5&&s.deck==null));
     }
   }
   return {museum:detail.museum,levelCrossings,tileSize,at,tile,ground,meshStep,grids,fineGrid,fineVertex,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,

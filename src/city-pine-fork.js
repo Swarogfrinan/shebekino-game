@@ -322,7 +322,7 @@ function drawPineForkRail(B,F,o,q,world){
   for(let i=1;i<lips.length;i++){
     const [y,z]=lips[i-1],[Y,Z]=lips[i];
     B.quad(p(-half,h0+y,d*z),p(half,h1+y,d*z),p(half,h1+Y,d*Z),
-      p(-half,h0+Y,d*Z),'#bab8b0','',tint[i-1]);
+      p(-half,h0+Y,d*Z),o.steel||'#bab8b0','',tint[i-1]);
   }
   if(!o.support||o.level0<.117)return;
   // A short channel section, alternating reflective buttons and a

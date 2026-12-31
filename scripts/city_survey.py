@@ -1219,6 +1219,40 @@ for e in street_items:
         for branch in (589793970, 589776872, 804410716, 804410709, 804410717, 804410718):
             assert len(set(points(by_way[branch])).intersection(guide)) == 1
         guide = round_bends(guide)
+    if e['id'] == 136993562:
+        # The unbroken chord across the split would run through the
+        # foot of the fifth trestle. Keep both common nodes with
+        # Nezhegolskoye Shosse and the southbound ramp, and retain the
+        # crossing on the bridge centreline. Ease in and out of a short
+        # straight parallel to the raised divider, in the LOWER plane.
+        assert guide[0] in points(by_way[325356744])
+        assert guide[1] == points(by_way[44948990])[-1]
+        a, b = points(by_way[44948981])
+        vx, vz = ((b[0]-a[0])/math.dist(a, b), (b[1]-a[1])/math.dist(a, b))
+
+        def throat(offset):
+            t = 79.68 + .193 * offset
+            return (round(a[0]+t*vx+offset*vz, 2), round(a[1]+t*vz-offset*vx, 2))
+
+        def cubic(start, end, p, q):
+            for i in range(1, 7):
+                t = i/6
+                yield tuple(round((1-t)**3*x + 3*t*(1-t)*((1-t)*u+t*v) + t**3*y, 2)
+                            for x, u, v, y in zip(start, p, q, end))
+
+        first, last = throat(-6.19), throat(5.99)
+        approach = list(cubic(guide[0], first, (-2212.32, 3830.69), throat(-9.85)))
+        out = list(cubic(last, guide[1], throat(9.43), (-2188.4, 3832.78)))
+        guide = [guide[0], *approach, last, *out[:-1], *round_bends(guide[1:])]
+    if e['id'] in (44948989, 44948990, 258500485, 258500486, 136993560):
+        # The turns around the two planted islands have no sharp corner.
+        # Preserve the shared points of every spur.
+        if e['id'] == 44948990:
+            # Stay tangent at the fourth road crossing under the bridge.
+            p, q = guide[-3:-1]
+            guide[-2:-2] = [tuple(round(x+(y-x)*t, 2) for x, y in zip(p, q))
+                            for t in (.56, .82, .937)]
+        guide = round_bends(guide)
     if e['id'] == 44948984:
         # Keep the railway-side tangent, the two forecourt exits and
         # both woodland paths. Short shoulders localise the curvature

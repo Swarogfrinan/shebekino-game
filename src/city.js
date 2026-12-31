@@ -148,7 +148,7 @@ function createStreetMode(hooks){
   }
   function describe(now){
     const p=player,cell=world.at(p.x,p.z);
-    const closest=world.nearest(p.x,p.z,cell.roads,s=>s.name&&s.level<4);
+    const closest=world.nearest(p.x,p.z,cell.roads,s=>s.name&&s.level<4&&s.deck==null);
     const local=world.nearest(p.x,p.z);
     const name=closest&&closest.dist<44?closest.s.name:local&&local.dist<15?'Проезд':'Шебекино';
     const match=closest&&world.numberAt(p.x,p.z,p.look,closest.s);
