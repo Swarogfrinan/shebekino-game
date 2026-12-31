@@ -66,6 +66,8 @@ function createStreetWorld(survey, detail) {
       h=pineTrailGrade(x,z,h,sample,at(x,z),nearest);
     if(x> -2680&&x< -2240&&z>3392&&z<3770)
       h=pineForkGrade(x,z,h,at(x,z),nearest,sample,interpolate);
+    if(x> -2560&&x< -2200&&z>3596&&z<3954)
+      h=agrosnabGrade(x,z,h,at(x,z),nearest,interpolate);
     if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
     if(x< -5040&&x> -5740&&z>3150&&z<3640||x< -2573&&x> -2659&&z>3484&&z<3568)
       h=pondGrade(x,z,h);
@@ -163,7 +165,8 @@ function createStreetWorld(survey, detail) {
         id===230625198||id===230625199||id===255254162||id===255254169||
         id===867516432||id===866328553||id===600561269||
         id===255265943||id===492286207||id===-166||
-        id===136993565||id===44948983||id===44948984&&atStart<181||
+        id===136993565||id===44948983||id===44948984||id===1004292898||
+        id===1004292899||id===1004292900||
         id===1004345735||id===1004345736)s.openVerge=true;
       // Only the asphalt narrows beyond the branch to the river.
       // Keep the entire length under one road ID for distance along it.

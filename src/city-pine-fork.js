@@ -466,12 +466,7 @@ function pineForkRain(cell){
     cell.roads.some(s=>s.id===182828132||s.id===136993565);
 }
 
-function paintPineFork(g,q,cx,cz,reach){
-  const [x,z,a]=pineTrailOrigin,U=(cx-x)*Math.cos(a)-(cz-z)*Math.sin(a),V=(cx-x)*Math.sin(a)+(cz-z)*Math.cos(a);
-  const clip=1.415*reach+11;
-  if(U+clip< -11||U-clip>351||V-clip> -27||V+clip< -406)return;
-  const {highway,spur,rise,south,trail}=pineForkPaths();
-  const near=(u,v,r=0)=>Math.abs(u-U)<clip+r&&Math.abs(v-V)<clip+r;
+function pineRoadPaint(g){
   const stroke=(pts,w,col,dash=[],phase=0)=>{
     g.beginPath();
     for(let i=0;i<pts.length;i++){
@@ -493,6 +488,16 @@ function paintPineFork(g,q,cx,cz,reach){
     g.closePath();g.fillStyle=col;g.fill();
   };
   const line=(axis,l,r,b,w,col,dash)=>stroke(path(axis,l,r,b),w,col,dash);
+  return {stroke,path,fill,line};
+}
+
+function paintPineFork(g,q,cx,cz,reach){
+  const [x,z,a]=pineTrailOrigin,U=(cx-x)*Math.cos(a)-(cz-z)*Math.sin(a),V=(cx-x)*Math.sin(a)+(cz-z)*Math.cos(a);
+  const clip=1.415*reach+11;
+  if(U+clip< -11||U-clip>351||V-clip> -27||V+clip< -406)return;
+  const {highway,spur,rise,south,trail}=pineForkPaths();
+  const near=(u,v,r=0)=>Math.abs(u-U)<clip+r&&Math.abs(v-V)<clip+r;
+  const {stroke,path,fill,line}=pineRoadPaint(g);
   g.save();g.translate(x,z);g.rotate(-a);
   g.lineJoin='round';g.lineCap='butt';
   const base='#696868',lime='#e4e0d1',faded='#dedbcbbd',rubber='#302c291b';
@@ -588,9 +593,9 @@ function paintPineFork(g,q,cx,cz,reach){
       rise(19.564,3.209)],.116,lime);
     stroke([rise(17.92,0),[69.492,-221.139],[71.387,-220.589],[73.033,-219.613],
       [73.788,-218.361]],.103,faded,[.62,.547]);
-    line(south,0,186.38,0,.123,lime);
-    line(south,0,186.38,-3.381,.119,lime);
-    line(south,6.142,186.38,3.396,.118,lime);
+    line(south,0,81.89,0,.123,lime);
+    line(south,0,81.89,-3.381,.119,lime);
+    line(south,6.142,81.89,3.396,.118,lime);
   }
   g.setLineDash([]);g.lineDashOffset=0;
   if(near(13,-132,16)){

@@ -661,6 +661,7 @@ function createStreetPalette(T){
     g.strokeStyle='#16252c';g.lineWidth=10;g.stroke();
   },...reserve(64,64));
   paintPineBoards({rect,circle,paint,reserve,text,vertical});
+  paintAgrosnabSigns({g,rect,circle,paint,reserve,text,vertical});
   paintLukoshko({g,rect,circle,paint,reserve,text,vertical});
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
@@ -854,6 +855,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.brickShell)return drawBrickShell(batch,world,model,quality);
   if(model.tikhvin)return drawTikhvinBuilding(batch,world,model,quality);
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
+  if(model.agrosnab)return drawAgrosnabBuilding(batch,world,h,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);
   if(model.hall80)return drawMarketHall(T,batch,world,h,quality);
   if(model.ringSections)return drawRingSections(T,batch,world,h,model,quality);
@@ -1494,6 +1496,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind.startsWith('pineTrail'))return drawPineTrailProp(B,f,o,quality,world);
+  if(kind.startsWith('agro'))return drawAgrosnabProp(B,f,o,quality,world);
   if(kind.startsWith('pineFork'))return drawPineForkProp(B,f,o,quality,world);
   if(kind==='noParking'){
     const h=o.low?1.86:2.55;
@@ -1606,6 +1609,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
+  if(o.agroPark)return drawAgrosnabCar(B,f,o,quality);
   if(o.forestParking||o.pineForkParking)return drawPineTrailCar(B,f,o,quality);
   if(o.vineSedan)return drawVineSedan(B,f,o,quality);
   if(o.branchTruck)return drawBranchTruck(B,f,o,quality);

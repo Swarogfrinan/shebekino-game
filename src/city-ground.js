@@ -37,7 +37,8 @@ function createStreetGround(T,world,renderer,phone) {
   scatter.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   function groundDetail(shader){surfaceDetail(shader,false)}
   function pondDetail(shader){surfaceDetail(shader,true)}
-  function surfaceDetail(shader,pond){
+  function forecourtDetail(shader){surfaceDetail(shader,true,agrosnabReflection())}
+  function surfaceDetail(shader,pond,local=[]){
     // One world-aligned texture, including two longer scales of ripples
     // on tiles with ponds. The reflection falls off at the near bank.
     const detail=pond?[
@@ -51,6 +52,7 @@ function createStreetGround(T,world,renderer,phone) {
       '  float stripe = texture2D(streetAggregate, streetXZ.yx * vec2(.016,.00097) + eddy*.001).r-.5;',
       '  vec3 shine = vec3(.34,.45,.48) * (.79 + stripe*.55 + eddy*.32);',
       '  float mirror = clamp(horizon*horizon*(.34+coarse*.325+eddy*.31)+stripe*.26,.02,.68);',
+      ...local,
       '  diffuseColor.rgb = mix(diffuseColor.rgb,shine,water*mirror);',
       '}'
     ]:['diffuseColor.rgb *= 1.0 + fine * .87 + coarse * .24;'];
@@ -71,7 +73,7 @@ function createStreetGround(T,world,renderer,phone) {
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
-    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)});
+    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
     ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
@@ -431,7 +433,7 @@ function createStreetGround(T,world,renderer,phone) {
     if(x< -3060&&x+size> -3808&&z<3344&&z+size>2900)
       paintShishkina(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
-      if(s.id===136993565||s.id===44948983||s.id===44948984&&s.atStart<181||
+      if(s.id===136993565||s.id===44948983||s.id===44948984&&s.atStart<238||
         s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
@@ -460,6 +462,8 @@ function createStreetGround(T,world,renderer,phone) {
     }
     if(x< -2240&&x+size> -2680&&z<3822&&z+size>3392)
       paintPineFork(ctx,quality,x+size/2,z+size/2,size/2);
+    if(x< -2200&&x+size> -2540&&z<3970&&z+size>3612)
+      paintAgrosnab(ctx,quality,x+size/2,z+size/2,size/2);
     if(roads.some(s=>s.id===1004345735||s.id===146623628||s.id===1004345734))
       paintIcebergJunction(ctx,line);
     // A roundabout has an island, not a branch through its centre. Render
@@ -572,7 +576,8 @@ function createStreetGround(T,world,renderer,phone) {
       refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
-    if(cell.areas.some(o=>o.finish?.pond)||pineForkRain(cell))material.onBeforeCompile=pondDetail;
+    if(agrosnabRain(cell))material.onBeforeCompile=forecourtDetail;
+    else if(cell.areas.some(o=>o.finish?.pond)||pineForkRain(cell))material.onBeforeCompile=pondDetail;
     else if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);
     mesh.receiveShadow=quality>0;

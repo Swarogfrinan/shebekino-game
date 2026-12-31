@@ -1219,6 +1219,31 @@ for e in street_items:
         for branch in (589793970, 589776872, 804410716, 804410709, 804410717, 804410718):
             assert len(set(points(by_way[branch])).intersection(guide)) == 1
         guide = round_bends(guide)
+    if e['id'] == 44948984:
+        # Keep the railway-side tangent, the two forecourt exits and
+        # both woodland paths. Short shoulders localise the curvature
+        # to the approach and departure of the bend.
+        for other in (1004292898, 1004292899, 589846116, 849575409, 223729668):
+            count = len(set(guide).intersection(points(by_way[other])))
+            assert count == (2 if other == 1004292899 else 1)
+        p0, p1 = guide[2:4]
+        q0, q1 = guide[12:14]
+        def lead(start, end):
+            t = 17.5 / math.dist(start, end)
+            return tuple(round(u+(v-u)*t, 2) for u, v in zip(start, end))
+        guide.insert(13, lead(q0, q1))
+        guide.insert(3, lead(p1, p0))
+        guide = round_bends(guide)
+    if e['id'] == 1004292899:
+        assert guide[2] == points(by_way[1004292900])[0]
+        # Keep the approach clear of the kiosk. Leave a straight
+        # through the bay and turn by the trees behind it.
+        p, q = guide[0:2]
+        ux, uz = ((q[0]-p[0])/math.dist(p, q), (q[1]-p[1])/math.dist(p, q))
+        def bay(t, b):
+            return round(p[0]+t*ux+b*uz, 2), round(p[1]+t*uz-b*ux, 2)
+        guide[1:1] = [bay(9, .88), bay(17, 1.16), bay(29, 1.16)]
+        guide = round_bends(guide)
     if e['id'] == 136993565:
         # Pale, two-lane turn-off. Only the painted triangle separates
         # the two lanes at the fork in the September and October views.
@@ -2779,7 +2804,12 @@ fronts = [
     # dead-end track. Give the existing footprints stable local keys.
     (-901, -2614.8, 3762.5, 1, 'shed'),
     (-902, -2652.1, 3775.0, 1, 'shed'),
-    (-903, -2623.3, 3694.7, 1, 'shed')
+    (-903, -2623.3, 3694.7, 1, 'shed'),
+    # Agrosnab, the store to its rear and a narrow link between them.
+    (-911, -2432.9, 3836.0, 1, 'shop'),
+    (-912, -2449.4, 3850.0, 1, 'shed'),
+    (-913, -2432.3, 3844.6, 1, 'shed'),
+    (-914, -2462.2, 3807.4, 1, 'shed')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:

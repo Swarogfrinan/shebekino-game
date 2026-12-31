@@ -692,7 +692,8 @@ function pineTrailName(local){
     case 1004345736:return 'Трасса 14К-3';
     case 136993565:return 'Съезд к Ленина';
     case 44948983:return 'Подъём на 14К-3';
-    case 44948984:if(local.s.atStart<186)return 'Улица Ленина';break;
+    case 1004292898:case 1004292899:case 1004292900:return 'Проезд у «Агроснаба»';
+    case 44948984:if(local.s.atStart<380)return 'Улица Ленина';break;
     case 182828132:return 'Проезд в соснах';
     case 589776873:return 'Бор у улицы Шишкина';
     case 589776872:case 804410716:case 804410717:case 804410718:case 804410709:
