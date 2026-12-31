@@ -34,7 +34,8 @@ function dokStopGrade(b,t,u,d,level,h,a,verge,sample,smooth){
 }
 
 const dokStopPoles=[[-25.793,486.328],[-24.889,516.175],[-25.091,535.538],
-  [-24.948,565.661],[-23.594,609.733]];
+  [-24.948,565.661],[-23.594,609.733],[-23.31,643.09],
+  [-22.64,673.7],[-21.688,706.33]];
 
 function detailDokBuses({put,car,point},{item,panel,model}){
   let seed=932433;
@@ -157,7 +158,7 @@ function drawDokBus(B,F,o,q){
   const {p,box}=F,typ=o.dokBus,paint=o.color,stripe=o.stripe;
   const gas=typ!==2;
   const rubber='#202424',metal='#888d8a',cream='#e7e4d4',black='#161d22';
-  const blue=typ===1||typ===3,curtain=['','#506263','#43577b','#a78273','#c6978a'][typ];
+  const blue=typ===1||typ===3,curtain=['','#506263','#43577b','#a78273','#c6978a','','#5088a8'][typ];
   const front=B.frame(...p(0,0,3.456),F.a);
   const rear=B.frame(...p(0,0,-3.456),F.a+Math.PI);
   const wall=s=>B.frame(...p(s*1.194,0),F.a+s*Math.PI/2);
@@ -190,10 +191,10 @@ function drawDokBus(B,F,o,q){
     const f=wall(s);
     f.plane(0,2.645,.021,6.638,.028,'#827c64');
     f.plane(0,.344,.001,6.624,.079,'#544d46');
-    if(typ!==1)f.plane(0,1.152,.012,6.623,.049,stripe);
+    if(typ!==1&&typ!==6)f.plane(0,1.152,.012,6.623,.049,stripe);
     f.plane(0,1.241,.011,6.619,.049,stripe);
-    f.plane(0,.653,.011,6.603,.065,stripe);
-    f.plane(0,.908,.011,6.603,.03,'#74746b');
+    f.plane(0,.653,.011,6.603,.065,typ===6?'#433d38':stripe);
+    f.plane(0,.908,.011,6.603,.03,typ===6?'#bfb9ae':'#74746b');
     for(const z of o.axles){
       const x=-z*s;
       f.disk(x,.413,.023,.491,'#353432',.62,q?16:9);
@@ -211,12 +212,12 @@ function drawDokBus(B,F,o,q){
       dokLight(B,f,x,1.365,.006,w,1.189,.068,rubber);
       dokLight(B,f,x,1.408,.011,w-.081,1.103,.054,'#30424a');
       if(!driver&&typ!==1){
-        const c=typ===2?'#293964':typ===4?'#966f65':'#886258';
+        const c=typ===6?'#2f657f':typ===2?'#293964':typ===4?'#966f65':'#886258';
         for(const d of [-1,1]){
           const edge=x+d*(w*.5-.087);
           const cut=(y,k,z=.016)=>f.p(edge-d*k*(w-.186),y,z);
-          const part=(typ===4?.31:.153)+.13*Math.cos(u*5+d)**2;
-          const fold=typ===4?.484:.366;
+          const part=(typ===4?.31:typ===6?.236:.153)+.13*Math.cos(u*5+d)**2;
+          const fold=typ===4||typ===6?.484:.366;
           B.quad(cut(1.462,0),cut(1.462,part),cut(2.449,fold),cut(2.449,0),curtain,'',.795);
           if(q)for(let j=1;j<=4;j++){
             const top=fold*j*.203,low=part*j*.203;
@@ -252,7 +253,17 @@ function drawDokBus(B,F,o,q){
       dokBusDoor(B,f,.495,.984,paint,stripe,q,typ===3);
       f.plane(2.742,.933,.017,.577,.296,'#adada0');
       if(!q)continue;
-      f.plane(-.726,1.533,.037,.854,.314,'white','dokSevenSide',1.076);
+      if(typ!==6)f.plane(-.726,1.533,.037,.854,.314,'white','dokSevenSide',1.076);
+    }
+    if(typ===6){
+      // A paired orange and green flourish sweeps backwards from the
+      // waist rail. The two sides of the body are mirror images.
+      for(let j=0;j<2;j++){
+        const a=2.195+j*.391,pt=(x,y)=>f.p(s*(a+x),y,.038);
+        const c=j?'#418550':'#ca5928';
+        B.quad(pt(0,1.004),pt(.177,1.004),pt(.504,1.309),pt(.351,1.284),c,'',f.s);
+        B.quad(pt(.467,1.275),pt(.436,1.266),pt(.617,1.34),pt(.594,1.342),c,'',f.s);
+      }
     }
     if(typ===1)for(let k=0;k<2;k++){
       const u=-s*(-2.17+.24*k);
@@ -394,10 +405,16 @@ function dokBusEnds(B,front,rear,o,blue,curtain,q){
       rear.plane(s*.907,.635+j*.141,.062,.157,.115,['#e4d4b8','#962c24','#ca7427'][j]);
     if(q)for(let j=0;j<8;j++)rear.plane(s*.554,.667+.061*j,.041,.301,.027,'#575451');
   }
-  front.plane(-.573,1.435,.088,.794,.299,'white','dokSevenSide',1.126);
+  if(typ!==6)front.plane(-.573,1.435,.088,.794,.299,'white','dokSevenSide',1.126);
   if(typ===2)front.plane(-.856,1.464,.093,.034,.218,'#863d36');
-  rear.plane(0,1.13,.013,2.171,.116,o.stripe);
-  rear.plane(0,1.255,.012,2.174,.047,o.stripe);
+  if(typ!==6){
+    rear.plane(0,1.13,.013,2.171,.116,o.stripe);
+    rear.plane(0,1.255,.012,2.174,.047,o.stripe);
+  }else{
+    rear.box(0,.622,.016,1.397,.709,.026,'#a6a69d');
+    rear.box(0,.629,.03,1.364,.674,.019,o.color);
+    rear.box(0,1.215,.046,.128,.051,.041,'#55544d');
+  }
   dokLight(B,rear,0,1.418,.018,2.054,1.118,.077,rim);
   dokLight(B,rear,0,1.473,.023,1.958,.996,.054,curtain,.71);
   if(q)for(let i=-7;i<=7;i++){

@@ -994,5 +994,8 @@ function paintDokWorkshops(g,q,brush,cx,cz,r){
   // loading yard is culled on one of them.
   seed=271449;
   if(cz>489-r&&cz<633+r)paintDokBuses(g,q,brush,tracks,dust,shale,ash,rand);
+  if(cz>578-r&&cz<594+r)paintDokCourt(g,q);
+  seed=61433;
+  if(cz>590-r&&cz<749+r)paintDokKiosk(g,q,brush,tracks,dust,shale,ash,rand);
   g.restore();
 }

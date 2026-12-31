@@ -603,6 +603,8 @@ function drawPineApproach(B,F,o,q,world){
   if(k==='Lamp'){
     post(0,-.165,0,.138,1.899,'#e1e0d2',.129,8);
     post(0,1.733,0,.129,6.293,'#8e8879',.086,8);
+    if(q&&(o.dokStopLamp===5||o.dokStopLamp===6))
+      drawDokKioskProp(B,F,o,q,world,'Ad');
     if(q&&o.dokStopLamp===4){
       const f=B.frame(...p(-.135,0,0),F.a-Math.PI/2);
       f.plane(0,1.248,0,.174,.322,'#eee8d4');

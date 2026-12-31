@@ -344,7 +344,7 @@ function drawNorthTruck(B,F,o,q){
   // A black high cab and a blue curtain-sided, three-axle semitrailer.
   box(0,.522,3.988,1.984,.462,7.311,dark);
   box(0,.862,-1.455,2.328,.329,13.418,'#454746');
-  box(0,1.165,-1.456,2.477,2.752,13.467,o.coldStore?'#e4e0d6':'#435874');
+  box(0,1.165,-1.456,2.477,2.752,13.467,o.coldStore||o.plainWhite?'#e4e0d6':'#435874');
   box(0,3.899,-1.456,2.505,.094,13.484,'#73787b');
   box(0,.753,6.908,2.387,1.073,2.524,color);
   box(0,1.799,6.908,2.359,1.126,2.522,glass);
@@ -357,7 +357,7 @@ function drawNorthTruck(B,F,o,q){
   for(let j=0;j<5;j++)nose.box(0,1.013+j*.147,.062,1.582,.031,.064,'#555b5e');
   nose.box(0,.476,.008,.588,.133,.05,edge);
   nose.box(0,2.83,-.041,2.37,.136,.184,dark);
-  rear.plane(0,1.113,.001,2.479,2.819,o.coldStore?'#dadbd2':'#977947');
+  rear.plane(0,1.113,.001,2.479,2.819,o.coldStore||o.plainWhite?'#dadbd2':'#977947');
   rear.box(0,.426,-.106,2.408,.128,.26,edge);
   for(const d of [-1,1]){
     const s=side(d);
@@ -369,7 +369,7 @@ function drawNorthTruck(B,F,o,q){
     s.box(-d*7.92,2.416,.048,.282,.088,.352,dark);
     s.box(-d*1.47,.554,-.297,2.402,.547,.36,'#868781');
     s.box(d*1.431,1.19,-.029,13.469,.091,.092,'#6b675e');
-    if(o.coldStore){
+    if(o.coldStore||o.plainWhite){
       for(const h of [1.209,3.827])s.box(d*1.451,h,-.024,13.469,.067,.078,'#adaea6');
       s.box(d*1.468,.492,-.247,3.851,.594,.375,'#8e928e');
       rear.box(d*1.183,1.032,-.006,.082,2.895,.047,edge);

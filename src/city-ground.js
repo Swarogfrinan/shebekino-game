@@ -38,7 +38,7 @@ function createStreetGround(T,world,renderer,phone) {
   function groundDetail(shader){surfaceDetail(shader,false)}
   function pondDetail(shader){surfaceDetail(shader,true)}
   function forecourtDetail(shader){
-    surfaceDetail(shader,true,[...agrosnabReflection(),...overpassReflection(world.span),...pineBayReflection()]);
+    surfaceDetail(shader,true,[...agrosnabReflection(),...overpassReflection(world.span),...pineBayReflection(),...dokYardReflection()]);
   }
   function surfaceDetail(shader,pond,local=[]){
     // One world-aligned texture, including two longer scales of ripples

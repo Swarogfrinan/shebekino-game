@@ -73,7 +73,7 @@ function createStreetWorld(survey, detail) {
       h=overpassGrade(x,z,h,at(x,z),nearest,interpolate,earthworks);
     if(x> -2220&&x< -1700&&z>3512&&z<3820)
       h=pineBayGrade(x,z,h,at(x,z),nearest,interpolate);
-    if(x> -1900&&x< -1208&&z>3072&&z<3708)
+    if(x> -1900&&x< -1176&&z>3024&&z<3708)
       h=dokGrade(x,z,h,interpolate);
     if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
     if(x< -5040&&x> -5740&&z>3150&&z<3640||x< -2573&&x> -2659&&z>3484&&z<3568)
@@ -173,7 +173,7 @@ function createStreetWorld(survey, detail) {
         id===867516432||id===866328553||id===600561269||
         id===255265943||id===492286207||id===-166||
         id===136993565||id===44948983||id===44948984||id===1004292898||
-        id===1004292899||id===1004292900||id===223729668&&atStart>280||
+        id===1004292899||id===1004292900||id===223729668&&atStart>196||id===270221543||id===270221547||
         id===201972147&&atStart<85||id===1004345764||
         id===1004345752||id===1004345753||id===1004345754||id===1004345755||id===1004345756||
         id===1004345735||id===1004345736)s.openVerge=true;

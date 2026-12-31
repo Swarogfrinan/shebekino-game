@@ -108,7 +108,7 @@ function makeStreetScene(world,detail,hooks){
       if(x> -2536&&x< -2232&&z>3600&&z<3914&&agrosnabOpening(x,z))continue;
       if(x> -2320&&x< -2020&&z>3672&&z<3990&&overpassClearing(x,z))continue;
       if(x> -2220&&x< -1700&&z>3512&&z<3820&&pineBayOpening(x,z))continue;
-      if(x> -1900&&x< -1208&&z>3072&&z<3708&&dokClearing(x,z))continue;
+      if(x> -1900&&x< -1176&&z>3024&&z<3708&&dokClearing(x,z))continue;
       if(grove.kind==='bor'){
         const lane=x< -3730&&x> -5670&&z>3090&&z<4620;
         if(lane&&pineLaneOpening(x,z))continue;

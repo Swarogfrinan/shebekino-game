@@ -1368,6 +1368,12 @@ for e in street_items:
         arc = guide[ix-2:ix+1]
         assert len(arc) == 3
         guide[ix-2:ix+1] = round_bends(arc)
+        # Keep the long straight a single alignment, but make the change
+        # of shoulder treatment independent of the next junction.
+        assert guide[1] == points(by_way[270221543])[0]
+        a, b = guide[:2]
+        t = 1 - 84 / math.dist(a, b)
+        guide.insert(1, tuple(round(v+(u-v)*t, 2) for v, u in zip(a, b)))
     if e['id'] == 810112729:
         assert guide[0] == street_point(5631880277, points(by_way[201972147])[1])
         assert guide[-1] == points(by_way[270221534])[0]
@@ -3024,7 +3030,13 @@ fronts = [
     (-974, -1456.44, 3329.95, 1, 'shop'),
     (-979, -1440.39, 3462.95, 1, 'hall'),
     (-980, -1415.83, 3301.85, 1, 'tower'),
-    (-981, -1362.56, 3234.75, 2, 'apartments')
+    (-981, -1362.56, 3234.75, 2, 'apartments'),
+    (-983, -1363.76, 3215.85, 1, 'shop'),
+    (-984, -1394.95, 3162.85, 1, 'house'),
+    (-985, -1321.65, 3248.50, 2, 'hall'),
+    (-986, -1324.95, 3196.00, 1, 'hall'),
+    (-987, -1312.28, 3218.85, 1, 'hall'),
+    (-988, -1310.68, 3159.40, 1, 'hall')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 
@@ -3072,7 +3084,16 @@ dok_fronts = {
     -978: ('shed', -49.893, 499.75, 2.273, 10.631, -0.067),
     -980: ('tower', -61.065, 523.009, 4.798, 5.184, -0.023),
     -981: ('apartments', -51.591, 609.743, 33.731, 11.747, 0.435),
-    -982: ('shed', -52.126, 513.547, 8.564, 5.741, -0.015)
+    -982: ('shed', -52.126, 513.547, 8.564, 5.741, -0.015),
+    # Kiosk, lodge in the pines, two faces on the side drive and the
+    # blind side of the long hall. The shallow booth and porches have
+    # their own outlines so both open canopies stay accessible.
+    -983: ('shop', -40.185, 620.045, 8.431, 5.734, 0.049),
+    -984: ('house', 9.881, 634.936, 24.104, 13.007, -2.86),
+    -985: ('hall', -98.183, 632.144, 12.352, 13.681, 1.894),
+    -986: ('hall', -55.301, 656.602, 16.546, 10.075, -1.174),
+    -987: ('hall', -80.449, 648.894, 33.381, 9.875, -1.202),
+    -988: ('hall', -37.785, 697.613, 52.844, 8.855, 0.019)
 }
 dok_numbers = {-934: '18', -945: '12', -971: '10', -950: '8', -954: '6',
                -974: '2', -976: '4'}

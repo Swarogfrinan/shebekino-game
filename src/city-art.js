@@ -664,6 +664,8 @@ function createStreetPalette(T){
   paintAgrosnabSigns({g,rect,circle,paint,reserve,text,vertical});
   paintSpanBoards({g,rect,paint,reserve,text});
   paintDokSigns({g,rect,circle,text,paint,reserve});
+  paintDokKioskSigns({g,rect,circle,text,paint,reserve});
+  paintDokTablets({g,rect,circle,text,paint,reserve});
   paintLukoshko({g,rect,circle,paint,reserve,text,vertical});
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
@@ -859,6 +861,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
   if(model.pineGable)return drawPineGable(batch,world,h,quality);
   if(model.dokHall)return drawDokHall(T,batch,world,h,quality);
+  if(model.dokKiosk)return drawDokKioskBuilding(batch,world,h,quality);
   if(model.dokStop)return drawDokStopHouse(batch,world,h,quality);
   if(model.dok)return drawDokuchaevaHouse(batch,world,h,quality);
   if(model.agrosnab)return drawAgrosnabBuilding(batch,world,h,quality);
@@ -1282,6 +1285,7 @@ function drawStreetProp(B,world,o,quality){
   const {kind,x,z,a=0}=o, y=o.meshSeat?world.surface(x,z):world.ground(x,z);
   const f=B.frame(x,y,z,a),{box,post,plane,p}=f;
   const seed=Math.abs(Math.round(x*703+z*359)),height=o.height||7.2+seed%42*.1;
+  if(o.courtLime)return drawDokCourtLime(B,f,height,seed,quality);
   if(o.lowWillow)return drawPineBayWillow(B,f,o,height,quality);
   if(o.willow)return drawBankWillow(B,f,o,height,seed,quality);
   if(kind==='tree'||kind==='fir'){
@@ -1632,10 +1636,12 @@ function drawStreetProp(B,world,o,quality){
   if(o.smallHatch||o.longRoof)return drawMochalinaHatch(B,f,o,quality);
   if(o.villageVan)return drawNezhuryVan(B,f,o,quality);
   if(o.compact4x4)return drawOrchardCar(B,f,o,quality);
+  if(o.creditVan)return drawDokCreditVan(B,f,o,quality);
   if(o.grillVan)return drawGrillPanelVan(B,f,o,quality);
   if(['van','minibus','boxVan'].includes(o.shape))return drawLaneVan(B,f,o,quality);
   if(o.shape==='tipper')return drawMochalinaTruck(B,f,o,quality);
   if(o.shape==='sleeper')return drawServiceHauler(B,f,o,quality);
+  if(o.dokSilver)return drawDokPineSedan(B,f,o,quality);
   if(o.dokBus)return drawDokBus(B,f,o,quality);
   if(o.dokEstate)return drawDokEstate(B,f,o,quality);
   if(o.shape==='semi'||o.shape==='bus41')return drawNorthTruck(B,f,o,quality);

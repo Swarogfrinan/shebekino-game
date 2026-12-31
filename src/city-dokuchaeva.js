@@ -22,7 +22,10 @@ const dokGrids=[
   {x:-1584,X:-1440,z:3264,Z:3336,pitch:1},
   {x:-1536,X:-1440,z:3176,Z:3264,pitch:1},
   {x:-1440,X:-1320,z:3144,Z:3352,pitch:1},
-  {x:-1320,X:-1296,z:3184,Z:3304,pitch:1}
+  {x:-1320,X:-1296,z:3184,Z:3304,pitch:1},
+  {x:-1416,X:-1320,z:3072,Z:3144,pitch:1},
+  {x:-1320,X:-1224,z:3072,Z:3184,pitch:1},
+  {x:-1296,X:-1248,z:3184,Z:3264,pitch:1}
 ];
 const dokRoad=[[0,28.495],[10,28.71],[23.25,28.944],[42,29.223],[52,29.302],
   [70,29.409],[81,29.501],[98,29.693],[116,29.928],[135,30.208],[155,30.366],
@@ -30,13 +33,15 @@ const dokRoad=[[0,28.495],[10,28.71],[23.25,28.944],[42,29.223],[52,29.302],
   [346,28.542],[358,28.648],[378,28.966],[393,29.25],[409,29.698],[420,30.023],
   [435.95,30.443],[453,30.883],[472,31.463],[497,31.974],[522.21,32.416],
   [538,32.539],[559.14,32.624],[573,32.596],[587,32.462],[607,32.273],
-  [623,32.052],[640,31.791],[661,31.47]];
+  [623,32.052],[640,31.791],[661,31.47],[678,31.105],[699,30.752],
+  [717,30.428],[738,29.949],[756,29.671],[778,29.431]];
 const dokBack=[[147.56,28.089],[162,27.761],[180,27.327],[210,26.549],
   [230,26.281],[242,26.166],[268,25.986],[290,26.037],[313,26.19],
   [334,26.514],[349.39,26.828],[371,27.292],[389,27.775],[408,28.166],
   [421,28.528],[429,28.838],[446,29.346],[469,29.98],[497,30.545],[522,31.016],
   [547,31.244],[565.8,31.302],[583,31.199],[606,30.974],[625,30.716],
-  [641,30.446],[661,30.17]];
+  [641,30.446],[661,30.17],[678,29.852],[699,29.459],
+  [717,29.162],[738,28.763],[756,28.694],[778,28.503]];
 const dokAxis=(t,b=0)=>{
   const u=t<24.95?.17+(t-24.95)*.0037:
     t<97.33?.17+(t-24.95)*.00372:
@@ -53,10 +58,10 @@ const dokRamp=b=>134.95+(b-.35)*.0885;
 
 function dokGrade(x,z,h,sample){
   const [b,t]=dokLocal(x,z);
-  if(t<=1.26||t>661||b< -142||b>42)return h;
+  if(t<=1.26||t>778||b< -142||b>42)return h;
   const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
   const a=sample(dokRoad,t),u=b-dokAxis(t)[0],r=Math.abs(u),d=Math.max(0,r-3.68);
-  const match=smooth((t-1.26)/13.37)*smooth((661-t)/40);
+  const match=smooth((t-1.26)/13.37)*smooth((778-t)/42);
   const extension=smooth((t-265)/54);
   const edge=u>0?smooth((42-b)/(26+13*extension)):
     smooth((82+60*extension+b)/(16+7*extension));
@@ -139,12 +144,15 @@ function dokGrade(x,z,h,sample){
     level+=.927*smooth(1.614*(1-bank));
   }
   if(t>474)level=dokStopGrade(b,t,u,d,level,h,a,verge,sample,smooth);
+  if(b< -70&&b> -99&&t>570&&t<603)level=dokCourtGrade(b,t,level,smooth);
+  if(t>588)level=dokKioskGrade(b,t,u,d,level,h,a,verge,smooth);
   return h+(level-h)*edge*match;
 }
 
 function dokClearing(x,z){
   const [b,t]=dokLocal(x,z);
-  return t>13&&t<609&&b<(t>487?9:dokAxis(t,21)[0])&&b> -95;
+  if(t>608.1)return t<725&&b<(t<655?8:4)&&b> -94;
+  return t>13&&b<(t>487?9:dokAxis(t,21)[0])&&b> -95;
 }
 
 function detailDokuchaeva(site,model){
@@ -224,6 +232,7 @@ function detailDokuchaeva(site,model){
   item('EdgeFoot',...dokChimney,0,{step:5.86,fenceWidth:5.86});
   detailDokBakery(front,{item,panel});
   detailDokBuses(front,{item,panel,model});
+  detailDokKiosk(front,{item,panel,model});
   detailDokDistant(site);
 }
 
@@ -698,6 +707,7 @@ function drawDokuchaevaProp(B,F,o,q,world){
   if(['Outbuilding','Lopped','Tank','GardenPipe','WoodStack','WheelPot','Flowers'].includes(k))
     return drawDokGarden(B,F,o,q,world,k);
   if(k.startsWith('Stop'))return drawDokStop(B,F,o,q,world,k.slice(4));
+  if(k.startsWith('Kiosk'))return drawDokKioskProp(B,F,o,q,world,k.slice(5));
   if(k.startsWith('Edge'))return drawDokEdge(B,F,o,q,world,k.slice(4));
   if(k==='Panel')return dokPanel(B,F,o,q);
   if(k==='Post'){
@@ -805,7 +815,7 @@ function dokWet(cell){
 // lane forks once behind the garages and has no crossing over the rails.
 function paintDokuchaeva(g,q,cx,cz,reach){
   const [b,t]=dokLocal(cx,cz),r=reach*1.415+6;
-  if(b>r+25||b< -r-134||t< -r||t>r+648)return;
+  if(b>r+25||b< -r-134||t< -r||t>r+749)return;
   g.save();
   g.translate(dokOrigin[0],dokOrigin[1]);g.rotate(-dokOrigin[2]);
   const {stroke,fill,line}=pineRoadPaint(g);
@@ -976,7 +986,7 @@ function paintDokuchaeva(g,q,cx,cz,reach){
   scatter(54,4.397,166.829,.494,1.843,['#e8e2d5','#d9d4c7','#bab2a4']);
   dokShade(g,stroke);
   paintDokBend(g,q,pineRoadPaint(g),rand,scatter,tracks);
-  if(t>258-r&&t<648+r)paintDokWorkshops(g,q,pineRoadPaint(g),b,t,r);
+  if(t>258-r&&t<749+r)paintDokWorkshops(g,q,pineRoadPaint(g),b,t,r);
   // Old patches and the transverse seam at the garage entrance.
   if(q){
     const seam=[[-3.348,36.69],[-2.441,36.72],[-1.38,36.606],[-.033,36.928],[1.139,36.767],
