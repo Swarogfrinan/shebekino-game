@@ -240,6 +240,7 @@ function detailPineLane({site}){
         16.63+3.095*Math.cos(i*4.854+l),{lean:Math.sin(i*3.47+side)*.889});
     }
   }
+  detailPineSouth({site,at,fixture,trunk,scrub});
 }
 
 // Reserve the visible track and the two rutted margins when adding the
@@ -250,6 +251,7 @@ function pineLaneOpening(x,z){
   const A=x+4204.29,C=z-3840.06;
   const k=-.98622*A-.16544*C,b=.16544*A-.98622*C;
   const j=-.43798*A+.89899*C,y=-.89899*A-.43798*C;
+  if(z>3844&&pineSouthOpening(x,z))return true;
   if(k>527&&k<621&&b> -5.316&&b<5.415)return true;
   if(k>608&&k<659&&b> -8.587&&b<4.2)return true;
   const u=-.31766*(x+4817.5)-.9482*(z-3737.19);
@@ -277,6 +279,7 @@ function pineLaneOpening(x,z){
 }
 
 function drawPineLaneProp(B,F,o,q,rod,relief,k,world){
+  if(k.startsWith('GroveSouth'))return drawPineSouth(B,F,o,q,k.slice(10),world);
   const {p,box,post,plane}=F,white='#d8d8d0',red='#af3536';
   switch(k){
     case 'GroveBarrier':{

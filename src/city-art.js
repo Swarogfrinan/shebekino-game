@@ -692,6 +692,7 @@ function createStreetPalette(T){
     for(let i=0;i<6;i++)for(let j=0;j<4;j++)rect(5+j*18,21+i*6,10+(i*j)%7,2,'#645f58');
   },...reserve(80,64));
   paintStoneYards(g,{rect,text,circle,paint,reserve,vertical});
+  paintFireNotice(g,{rect,paint,reserve});
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;

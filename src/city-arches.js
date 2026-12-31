@@ -540,10 +540,11 @@ function drawMochalinaHatch(B,F,o,q){
         }
         for(const z of [-.439,-1.337]){
           box(x,h+.007,z,.083,.087,.168,black);
+          if(o.forestPair)continue;
           box(0,h+.074,z,1.596,.058,.081,'#696e69');
           box(d*.797,h+.072,z,.067,.067,.103,iron);
         }
-        rod(edge(W-.198,.869,-L+.104),edge(W-.168,.536,-L-.009),.061,'#892325');
+        if(!o.forestPair)rod(edge(W-.198,.869,-L+.104),edge(W-.168,.536,-L-.009),.061,'#892325');
       }
       for(const v of (o.roofBasket?[.763,-.717]:[.763,-.232,-1.132])){
         const A=edge(W-.046,.907,v),M=edge(W+.002,.581,v-.035),C=edge(W-.023,.29,v+.019);
@@ -585,7 +586,8 @@ function drawMochalinaHatch(B,F,o,q){
       rod(lamp(W-.15,.729,-L-.063),lamp(W-.129,.812,-L-.035),.044,'#ebdbb3');
       if(q)rod(lamp(W-.111,1.016,-L+.05),lamp(W-.177,h-.137,-L+.222),.019,'#eb5044');
     }
-    B.quad(lamp(.478,.579,-L-.022),lamp(.688,.582,-L-.021),lamp(.684,.797,-L+.056),lamp(.469,.764,-L+.034),red,'',1.115);
+    const tail=o.forestPair?'#762b30':red;
+    B.quad(lamp(.478,.579,-L-.022),lamp(.688,.582,-L-.021),lamp(.684,.797,-L+.056),lamp(.469,.764,-L+.034),tail,'',1.115);
     B.quad(lamp(.688,.582,-L-.021),lamp(.855,.584,-L+.145),lamp(.83,.798,-L+.191),lamp(.684,.797,-L+.056),red,'',.933);
     B.quad(lamp(.855,.584,-L+.145),lamp(.856,.609,-L+.388),lamp(.828,.781,-L+.457),lamp(.83,.798,-L+.191),red,'',.872);
     if(o.roundBack){
@@ -616,6 +618,18 @@ function drawMochalinaHatch(B,F,o,q){
     if(estate){
       box(0,.266,-L,1.381,.068,.071,trim);
       box(0,.608,-L+.01,.347,.036,.047,iron);
+      if(o.forestPair){
+        // Tinted horizontal lights and a dark infill panel under the
+        // tailgate glass, with slim silver trim below.
+        box(0,.595,-L-.008,.955,.161,.038,'#383337');
+        box(0,.579,-L-.019,1.262,.019,.016,'#b4b1a9');
+        box(0,.699,-L-.027,.162,.026,.008,'#ccc7bb');
+        for(const d of [-1,1]){
+          box(.417*d,.61,-L-.032,.122,.094,.014,'#7f272b');
+          box(.738*d,.619,-L+.036,.097,.097,.059,'#682e38');
+          box(.541*d,.646,-L-.019,.095,.086,.02,'#ada79c');
+        }
+      }
       rod(p(-.447,.902,-L+.127),p(.447,.902,-L+.127),.024,'#b1b2ac');
       box(0,h-.076,-1.937,.432,.048,.124,'#bb2f1e');
     }

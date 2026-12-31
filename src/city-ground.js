@@ -329,8 +329,10 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const s of roads){
       if(s.id===866328551||s.id===231217073)paintForestLane(ctx,quality,s);
-      else if(s.id===255254162)paintPineLane(ctx,quality,s);
+      else if(s.id===255254162&&s.atStart<619)paintPineLane(ctx,quality,s);
     }
+    if(x< -3730&&x+size> -5610&&z<4620&&z+size>3838)
+      paintPineSouth(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     if(x< -4796&&x+size> -5007&&z<3760&&z+size>3683)paintPineClearing(ctx);
     // Lay all shoulders first, so that a round cap at a bend cannot
     // leave a transverse band of dirt across the next strip of asphalt.
@@ -414,7 +416,7 @@ function createStreetGround(T,world,renderer,phone) {
             const t=k+.08+value()*.19,r=l+value()*.19-.095;
             line(k,l,t,r,.03+value()*.028,'#342B2a70');k=t;l=r;
           }
-          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==301248745&&s.id!==301248709&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162){
+          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==301248745&&s.id!==301248709&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162&&!isPineSouth(s)){
             ctx.beginPath();ctx.arc(0,0,.33,0,Math.PI*2);ctx.fillStyle='#484340';ctx.fill();
             ctx.lineWidth=.039;ctx.strokeStyle='#87827b';ctx.stroke();
             for(let j=-2;j<=2;j++)line(-.175,.07*j,.175,.07*j,.031,'#918372');

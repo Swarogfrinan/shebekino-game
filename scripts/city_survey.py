@@ -88,7 +88,7 @@ unclipped = {463657306, 1004292894, 1046464190, 1004292885, 1004292886,
 # Both roads at the three-way fork beyond Titovka cross the
 # survey boundary. Retain the joint, including its access to the track.
 forest_fork = {231217073, 231217074, 255254162, 230625199, 230625198, 311490650,
-               301248745, 301248709}
+               301248745, 301248709, 255254169, 867516432, 600561269, 866328553}
 connectors.update(forest_fork)
 unclipped.update(forest_fork)
 bounds = box(*town.buffer(600).bounds)
@@ -1310,6 +1310,66 @@ for e in street_items:
                   for u, v, w in zip(lo, b, hi))
             for t in (j / 12 for j in range(13))
         ]
+        # The trees on the inside of the S are visible past the curve.
+        # Ease the steering through the unshared bends, in ground metres.
+        # The pair of junctions at the end must remain 6.58 m apart.
+        for node, radius in ((8074923381, 23), (748234942, 33)):
+            i = guide.index(points(e)[e['nodes'].index(node)])
+            a, b, c = guide[i-1:i+2]
+            lo = LineString([b, a]).interpolate(radius).coords[0]
+            hi = LineString([b, c]).interpolate(radius).coords[0]
+            guide[i:i+1] = [
+                tuple((1-t)**2*u + 2*t*(1-t)*v + t*t*w for u, v, w in zip(lo, b, hi))
+                for t in (j/6 for j in range(7))
+            ]
+        assert e['nodes'][-2:] == [748234806, 2609644093]
+        a, b, c = guide[-3:]
+        # Approach from the northeast, on a shallow sweep between the
+        # ploughed verges. The final arc is tangent to the cross road.
+        u, v = LineString([b, a]).interpolate(17.5).coords[0]
+        guide[-2:-2] = [(u, v), (b[0]+5.99, b[1]-9.52),
+                       (b[0]+3.14, b[1]-4.74), (b[0]+1.66, b[1]-2.12)]
+        guide[-1:-1] = [(b[0]-1.74, b[1]+1.31), (c[0]+2.27, c[1]-.12)]
+    if e['id'] == 255254169:
+        # Drawn from the far end. The tip by the two twisted pines is
+        # shared with the straight sandy track and the oncoming asphalt.
+        assert e['nodes'][-1] == forest_2014[255254169]['nodes'][-1]
+        # A shallow dip between two staggered pools, then an S over
+        # the crest. Only interpolate the inside of these two chords.
+        # The lane is traversed east to west, opposite to OSM order.
+        i = e['nodes'].index(2609648354)
+        a, b, c = guide[i-1:i+2]
+        ux, uz = ((x-y)/math.dist(b, c) for x, y in zip(b, c))
+        def curve_site(t, offset):
+            return b[0]+t*ux-uz*offset, b[1]+t*uz+ux*offset
+        p = curve_site(-61, 1.28)
+        q = curve_site(0, -.99)
+        def bezier(s, l, r, f, n):
+            return [tuple((1-t)**3*w + 3*t*(1-t)**2*x + 3*t*t*(1-t)*y + t**3*z
+                          for w, x, y, z in zip(s, l, r, f))
+                    for t in (j/n for j in range(1, n+1))]
+        curve = bezier(c, curve_site(-84, .17), curve_site(-75, 1.28), p, 5)
+        curve += bezier(p, curve_site(-38, 1.28), curve_site(-18, -2.52), q, 8)
+        curve += bezier(q, curve_site(21, .795), curve_site(41, 13.95), a, 8)
+        guide[i:i+1] = reversed(curve[:-1])
+        a, b = guide[-2:]
+        guide[-1:-1] = [LineString([b, a]).interpolate(10.23).coords[0],
+                        (b[0]-4.39, b[1]-.46)]
+    if e['id'] == 867516432:
+        # The mouth of the transverse firebreak is offset to the north
+        # of the west approach. Keep the loop as far as the second cut.
+        assert forest_2013[163568104]['nodes'][-1] == e['nodes'][-1]
+        guide = guide[e['nodes'].index(5632427785):]
+    if e['id'] == 866328553:
+        assert e['nodes'][0] == 5632427785
+        guide = guide[:e['nodes'].index(1752436204)+1]
+    if e['id'] == 600561269:
+        assert e['nodes'] == [2609644093, 1752436204]
+        assert e['nodes'][-1] in autumn[60228853]['nodes']
+        # Taper from the broad muddy clearing to the southbound ruts.
+        a, b = guide
+        guide[1:1] = [(a[0]-2.12, a[1]+6.78), (a[0]-11.09, a[1]+15.47),
+                      LineString([a, b]).interpolate(42.89).coords[0]]
     if e['id'] == 231217073:
         # The last bend and end of the asphalt differed in 2013. Join
         # at a vertex common to both surveys, after the track has split.
@@ -1484,6 +1544,14 @@ for e in street_items:
     if e['id'] == 255254162:
         # The wide wheel tracks are on sand, outside the pavement.
         level, width = 1, 4.24
+    if e['id'] == 255254169:
+        level, width = 1, 3.28
+    if e['id'] == 600561269:
+        level, width = 3, 3.54
+    if e['id'] == 867516432:
+        level, width = 3, 3.12
+    if e['id'] == 866328553:
+        level, width = 3, 2.92
     if e['id'] == 230625199:
         # The 2013 map called this a track. The October view shows pavement.
         assert e['nodes'] == forest_2013[230625199]['nodes'][:2]
