@@ -660,6 +660,7 @@ function createStreetPalette(T){
     g.bezierCurveTo(78,52,60,55,60,44);g.lineTo(60,40);
     g.strokeStyle='#16252c';g.lineWidth=10;g.stroke();
   },...reserve(64,64));
+  paintPineBoards({rect,circle,paint,reserve,text,vertical});
   paintLukoshko({g,rect,circle,paint,reserve,text,vertical});
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
@@ -1264,7 +1265,8 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
 }
 
 function drawStreetProp(B,world,o,quality){
-  const {kind,x,z,a=0}=o, y=world.ground(x,z), f=B.frame(x,y,z,a),{box,post,plane,p}=f;
+  const {kind,x,z,a=0}=o, y=o.meshSeat?world.surface(x,z):world.ground(x,z);
+  const f=B.frame(x,y,z,a),{box,post,plane,p}=f;
   const seed=Math.abs(Math.round(x*703+z*359)),height=o.height||7.2+seed%42*.1;
   if(o.willow)return drawBankWillow(B,f,o,height,seed,quality);
   if(kind==='tree'||kind==='fir'){
@@ -1309,12 +1311,12 @@ function drawStreetProp(B,world,o,quality){
       }
       const count=o.bor?(quality>1?8:quality?5:3):quality>1?(pine?11:18):quality?(pine?7:13):(pine?4:8);
       for(let i=0;i<count;i++){
-        const a=i*2.4+seed*.61,t=i/count,ty=pine?.52+t*.29:.22+t*.57;
-        const radius=height*(pine?.18:.157)*(1-.68*t*t)*(.79+.23*Math.cos(a*1.52));
+        const a=i*2.4+seed*.61,t=i/count,ty=o.young?.127+t*.719:pine?.52+t*.29:.22+t*.57;
+        const radius=height*(o.young?.217:pine?.18:.157)*(1-.68*t*t)*(.79+.23*Math.cos(a*1.52));
         const start=trunk(ty),x0=start[0]+radius*Math.cos(a),z0=start[2]+radius*Math.sin(a);
         const y0=y+height*(ty+(pine?.08:.123));
         if(quality)B.rod(start,[x0,y0,z0],r*(pine?.275:.21),pine?'#69513f':'#786d59',3,.023);
-        const h=height*(pine?.187:.267)*(quality?.96:1.26),angle=a+Math.PI*.48;
+        const h=height*(o.young?.346:pine?.187:.267)*(quality?.96:1.26),angle=a+Math.PI*.48;
         const shade=pine?['#c4c6b7','#e8dcb9','#bfc9bf'][i%3]:['#dad890','#cddf9d','#c2d69b','#bac78e'][seed%4];
         const k=pine?7+(seed+i)%3:10;
         B.tree(k,x0,y0-h*(pine?.09:.52),z0,h,angle,shade,pine?1:.75);
@@ -1599,6 +1601,7 @@ function drawStreetProp(B,world,o,quality){
   if(o.orchardVan)return drawVineVan(B,f,o,quality);
   if(o.plumbingVan)return drawPlumbingVan(B,f,o,quality);
   if(o.coldStore)return drawIcebergTruck(B,f,o,quality);
+  if(o.bootLip||o.pineHatch)return drawCrossingCar(B,f,o,quality);
   if(o.smallHatch||o.longRoof)return drawMochalinaHatch(B,f,o,quality);
   if(o.villageVan)return drawNezhuryVan(B,f,o,quality);
   if(o.compact4x4)return drawOrchardCar(B,f,o,quality);

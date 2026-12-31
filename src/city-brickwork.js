@@ -134,14 +134,6 @@ function detailBrickwork(ctx){
     [1655.848,88.36,1.529],[1652.249,92.093,1.893],[1658.531,92.708,1.496],
     [1665.381,94.389,1.928],[1668.418,88.117,2.38],[1676.486,96.239,1.574],
     [1676.236,97.862,2.188],[1676.689,99.897,2.415],[1676.799,101.775,1.858]])bush(...p);
-  // Broken treeline beyond the track. Leave the ballast and the
-  // approach from the fork clear.
-  for(let i=0;i<23;i++){
-    const v=39.07+3.717*i+1.246*Math.cos(1.48*i),u=1763.69+.211*(v-33.41);
-    if(i===5||i===14)continue;
-    tree(u+4.18*Math.sin(i*12.23),v,9.74+2.86*Math.cos(.933*i));
-    if(i%4===0)tree(u+7.36,v+1.07,11.31+1.981*Math.sin(i*.68));
-  }
 }
 
 // The white return on the blue-trimmed cottage runs right up to the

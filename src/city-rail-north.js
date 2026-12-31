@@ -116,6 +116,7 @@ function drawStreetTrack(B,world,cell,q){
   for(const s of cell.roads){
     if(s.level!==6)continue;
     const {x,z,dx,dz,d}=s;
+    const lightTies=s.id===474201707&&s.atStart>1190&&s.atStart<1540;
     const approach=cell.roads.filter(t=>t.level<6&&t.deck==null&&!(t.flags&1));
     const edge=(t,v)=>{
       const X=x+t*dx-v*dz,Z=z+t*dz+v*dx;
@@ -163,10 +164,10 @@ function drawStreetTrack(B,world,cell,q){
         return a;
       };
       B.quad(seat(t-.12,-1.318,.067),seat(t-.12,1.318,.067),
-        seat(t+.12,1.318,.067),seat(t+.12,-1.318,.067),brown);
+        seat(t+.12,1.318,.067),seat(t+.12,-1.318,.067),lightTies?'#b9b1a3':brown);
       for(const dir of [-1,1]){
         const a=t+dir*.12;
-        B.quad(seat(a,-1.318,-.016),seat(a,1.318,-.016),seat(a,1.318,.067),seat(a,-1.318,.067),'#473e37');
+        B.quad(seat(a,-1.318,-.016),seat(a,1.318,-.016),seat(a,1.318,.067),seat(a,-1.318,.067),lightTies?'#857e76':'#473e37');
       }
     }
   }

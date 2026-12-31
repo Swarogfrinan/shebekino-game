@@ -85,6 +85,11 @@ extent = town.buffer(90)
 connectors = {1046464190, 1004292885, 1004292886, 618716137, 992910162, 336665653}
 unclipped = {463657306, 1004292894, 1046464190, 1004292885, 1004292886,
              618716137, 992910162, 242971639, 940944330}
+# Both roads at the three-way fork beyond Titovka cross the
+# survey boundary. Retain the joint, including its access to the track.
+forest_fork = {231217073, 231217074, 255254162}
+connectors.update(forest_fork)
+unclipped.update(forest_fork)
 bounds = box(*town.buffer(600).bounds)
 roads, marks, plots, blocks, names = [], [], [], [], ['']
 ways = []
@@ -167,6 +172,9 @@ for e in land + parks:
         # Tall mixed skyline above the houses on Shishkina. Keep both
         # walking tracks in their own layer through the pine stand.
         kind = 'bor'
+    elif e['type'] == 'relation' and e['id'] == 12238570:
+        # Tall pines and low mixed growth on the left of the forest road.
+        kind = 'bor'
     elif natural in ('wood', 'scrub') or use == 'forest':
         kind = 'pine' if tags.get('leaf_type') == 'needleleaved' else 'wood'
     elif e['id'] == 929165427:
@@ -182,6 +190,15 @@ for e in land + parks:
         kind = 'green'
     for polygon in regions(e):
         add_area(polygon, kind)
+
+# The two other stands do not intersect the current municipal boundary.
+# Clip the small overlap at the inside of the bend. Retain the open strip
+# between the side road and the embankment, and the gap around its spur.
+left_wood = unary_union(list(regions(next(e for e in parks if e['id'] == 12238570))))
+for e in read('pine2013'):
+    if e['id'] in (163568106, 3102888):
+        for polygon in regions(e):
+            add_area(polygon.difference(left_wood), 'bor' if e['id'] == 163568106 else 'wood')
 
 # The road graph retains each shared OSM vertex. Never simplify by fitting
 # individual streets independently, which would detach minor junctions.
@@ -892,6 +909,10 @@ marks.append(['crossing', *meadow_plot(673.43, 3.23), ''])
 # the former dormitory were unpainted in 2013.
 marks.extend([['crossing', *vertex(364460501, 3685052247), ''],
               ['crossing', *vertex(248990141, 4586496640), '']])
+# At the edge of the survey the point layer misses this crossing.
+# Use the common vertex of the road and railway, not an interpolated point.
+assert vertex(866328551, 719097912) == vertex(474201707, 719097912)
+marks.append(['rail_crossing', *vertex(866328551, 719097912), ''])
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
@@ -1193,6 +1214,20 @@ for e in street_items:
         guide[7:10] = [park_field(276.19, 26.55), park_field(332.79, 21.75),
                        park_field(350.3, 19.85)]
         guide[17:18] = [park_field(352.7, 107.3), park_field(278.72, 113.72)]
+    if e['id'] == 255254162:
+        # Keep the approach as far as the original junction on 60228853.
+        assert 2391097506 in autumn[60228853]['nodes']
+        guide = guide[:e['nodes'].index(2391097506) + 1]
+    if e['id'] == 231217073:
+        # The last bend and end of the asphalt differed in 2013. Join
+        # at a vertex common to both surveys, after the track has split.
+        old = autumn[231217073]
+        pivot = e['nodes'].index(2396231961)
+        assert guide[pivot] == points(old)[old['nodes'].index(2396231961)]
+        guide[pivot:] = points(old)[old['nodes'].index(2396231961):]
+    if e['id'] == 231217074:
+        # Stored in reverse order. Stop at the historic end of the track.
+        guide = guide[e['nodes'].index(autumn[231217074]['nodes'][0]):]
     if e['id'] == 1549283394:
         guide = guide[:2]
     if e['id'] == 1548268754:
@@ -1327,6 +1362,12 @@ for e in street_items:
         width = 3.56
     if e['id'] == 866328551:
         width = 5.43
+    if e['id'] == 231217073:
+        level, width = 1, 3.68
+    if e['id'] == 255254162:
+        level, width = 1, 4.93
+    if e['id'] == 231217074:
+        level, width = 3, 2.92
     if e['id'] == 938767957:
         width = 5.19
     if e['id'] == 1004345794:

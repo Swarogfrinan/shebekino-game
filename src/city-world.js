@@ -37,6 +37,8 @@ function createStreetWorld(survey, detail) {
       const rail=nearest(x,z,at(x,z).roads,s=>s.id===1004345725);
       if(rail&&rail.dist<8.5)h=railwayGrade(rail,h,sample);
     }
+    if(x< -3620&&x> -4120&&z>3159&&z<3604)
+      h=pineCrossingGrade(x,z,h,at(x,z),nearest);
     for(const g of grades){
       const X=x-g.x,Z=z-g.z;
       if(Math.abs(X)>g.range||Math.abs(Z)>g.range)continue;
@@ -127,7 +129,7 @@ function createStreetWorld(survey, detail) {
       if(id===60228853&&atStart>14||id===457326478||id===867289121||id===867289120||
         id===992753206||id===270221503||id===537907199||id===537907200||
         id===325356394||id===1004345731||id===146623628||id===1004345734||
-        id===866328549||id===866328551||id===446901350||
+        id===866328549||id===866328551||id===446901350||id===231217073||id===255254162||
         id===1004345735||id===1004345736)s.openVerge=true;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.

@@ -75,6 +75,7 @@ function detailWestCrossing(context){
   detailNezhuryLink(context);
   detailBrickwork(context);
   detailLukoshko(context);
+  detailPineCrossing(context);
   detailTitovkaGardens(context);
   detailSplitGables(context);
   detailNezhuryArch(context);
@@ -606,6 +607,7 @@ function drawTitovkaSquares(B,F,q,rod){
 function drawWestCrossingProp(B,F,o,q,rod,relief,k,world){
   if(drawVineyardProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawNezhuryLinkProp(B,F,o,q,rod,relief,k,world))return true;
+  if(drawPineCrossingProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawBrickworkProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawTitovkaGardensProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawSplitGablesProp(B,F,o,q,rod,relief,k,world))return true;

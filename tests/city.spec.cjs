@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -622,7 +622,7 @@ test('Скругления у общих узлов, подъезд к рынк�
 
 test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
-  const source=['city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
+  const source=['city-pine-crossing','city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
   // Glyph metrics and GPU state must not affect texture coordinates.
   const pen=new Proxy({},{get:()=>()=>pen});
   const canvas={getContext:()=>pen};
@@ -2126,4 +2126,65 @@ test('Мочалина, «Лукошко». Три выезда, крыльцо 
   for(const [frame,x,z] of [[front,4.18,.66],[stop,.868,.151],[stop,3,-1.112],
     [stop,5.476,.151],[stop,6.59,.316]])
     expect(w.hit(...shift(frame,x,z),0,false)?.kind).toBe('rail');
+});
+
+test('Мочалина за переездом. Общий настил, развилка у бора и концы дорог 2013 года', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Карта одинакова в обоих браузерах');
+  const {world:w,detail}=loadModel();
+  const a=-2.482894656329236,c=Math.cos(a),s=Math.sin(a);
+  const point=(u,v)=>[-2429.301904540591+c*u+s*v,2266.5259479496713-s*u+c*v];
+  // The track crosses the through road, but is not a drivable turn.
+  // The service branch and its track share only the junction by the wood.
+  const deck=w.levelCrossings.filter(o=>o.road.id===866328551);
+  expect(deck).toHaveLength(1);
+  expect(deck[0]).toMatchObject({kind:'rail_crossing',foot:false,track:{id:474201707}});
+  expect(deck[0].half).toBeGreaterThan(2.7);
+  for(const [u,v,expected] of [
+    [1740.3,.5,[866328551,866328551]],
+    [1771.33,-7.27,[231217073,255254162,866328551]],
+    [1833.2,196.5,[231217073,231217073,231217074]],
+    [2245.8,458.7,[231217073]],[1673.1,628.6,[231217074]]
+  ]){
+    const [x,z]=point(u,v);
+    const joint=[...w.points].find(([key])=>{
+      const [X,Z]=key.split(',').map(Number);
+      return Math.hypot(X-x,Z-z)<.15;
+    });
+    expect(joint?.[1].map(s=>s.id).sort((a,b)=>a-b)).toEqual(expected);
+  }
+  const both=detail.props.filter(p=>p.kind==='titWestCrossLight');
+  expect(both.map(o=>o.first).sort()).toEqual([false,true]);
+  for(const o of both)expect(w.hit(o.x,o.z,0,false)?.kind).toBe('rail');
+  const shoulder=detail.props.filter(p=>p.bootLip||p.pineHatch);
+  expect(shoulder).toHaveLength(2);
+  expect(Math.cos(shoulder[0].a-shoulder[1].a)).toBeLessThan(-.81);
+  for(const p of shoulder)expect(w.carPlane(p).warp).toBeLessThan(.02);
+  expect(detail.props.filter(p=>p.kind==='titWestForestBoard')).toHaveLength(2);
+  const road=w.segments.filter(k=>[866328551,231217073,231217074,255254162].includes(k.id));
+  const run=road.reduce((length,link)=>length+link.d,0);
+  expect(run).toBeGreaterThan(1950);
+  let steepest=0;
+  for(const b of road){
+    let h=w.surface(b.x,b.z);
+    const count=Math.ceil(b.d/.5);
+    for(let i=1;i<=count;i++){
+      const t=b.d*i/count;
+      const H=w.surface(b.x+b.dx*t,b.z+b.dz*t);
+      steepest=Math.max(steepest,Math.abs((H-h)*count/b.d));h=H;
+    }
+    for(const dir of [-1,1]){
+      const at=t=>w.lanePoint(b,dir===1?t:b.d-t,dir);
+      const rider={...at(0),ride:true};
+      for(let i=1;i<=count;i++){
+        const end=at(b.d*i/count);
+        w.advance(rider,end.x-rider.x,end.z-rider.z,0);
+        if(Math.hypot(rider.x-end.x,rider.z-end.z)>.035)
+          throw new Error(`Проезд у бора ${b.id}, направление ${dir}, шаг ${i}`);
+      }
+    }
+  }
+  expect(steepest).toBeLessThan(.11);
+  const crest=w.surface(deck[0].x,deck[0].z);
+  expect(crest-w.surface(...point(1686,37.13))).toBeGreaterThan(3.9);
+  expect(crest-w.surface(...point(1771.33,-7.27))).toBeGreaterThan(1.48);
 });
