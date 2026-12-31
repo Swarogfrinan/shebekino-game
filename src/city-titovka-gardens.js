@@ -127,7 +127,7 @@ function detailPinesVerge({lot,patches,panel,apron,tree,bush,sheet,garden,gate})
   // The two series of poles are staggered and do not follow the bend
   // together. The taller supports carry the line past the gable.
   put('borPole',1601.591,66.431,-.039,{index:128,num:21,next:point(1626.286,66.492)});
-  put('borPole',1626.286,66.492,.145,{index:129,num:22});
+  put('borPole',1626.286,66.492,.145,{index:129,num:22,next:point(1647.771,60.451)});
   // A staggered pine belt forms the skyline behind Shishkina. Keep
   // a clear strip within the bend of the dirt track to the railway.
   for(let i=0;i<99;i++){

@@ -356,6 +356,7 @@ function createStreetPalette(T){
     ['109','#27599b','#ecebdc'],['202','#ebe8db','#333734'],
     ['131','#2d756e','#e6d9bb'],['ПРОДАЕТСЯ','#9a3634','#faf3dc'],
     ['218','#266297','#e3e1cf'],['222','#6d372c','#ebe2cf'],
+    ['МАСТЕРСКАЯ','#ddc166','#3d3123'],
     ['65','#345799','#eeeae0'],['134','#e5e3d8','#28262a'],['138','#dedbd1','#302722'],
     ['59','#ede9de','#293148'],['61','#ddd8c9','#27262a'],['63','#e8e2d1','#322723'],
     ['49','#314663','#f4e3a9'],['ЛЕНИНА  81',null,'#f3dbb3'],['Ленина  78','#2e5690','#fffbed'],['Ленина  87','#2e5690','#fffbed'],
@@ -659,6 +660,7 @@ function createStreetPalette(T){
     g.bezierCurveTo(78,52,60,55,60,44);g.lineTo(60,40);
     g.strokeStyle='#16252c';g.lineWidth=10;g.stroke();
   },...reserve(64,64));
+  paintLukoshko({g,rect,circle,paint,reserve,text,vertical});
   paintGrillDetails({g,rect,circle,paint,reserve,text,vertical});
   paintMeadowPlates({g,rect,circle,paint,reserve,text});
   paintPrichal({g,rect,circle,paint,reserve,text,vertical});
@@ -844,6 +846,7 @@ function createStreetMesh(T,palette,trees){
 
 function drawStreetBuilding(T,batch,world,h,model,quality){
   const {p,id,x,z,seed,type}=h, {frame,tri,quad}=batch;
+  if(model.lukoshko)return drawLukoshko(batch,world,h,model,quality);
   if(model.archWing)return drawTitovkaArches(batch,world,h,model,quality);
   if(model.brickShell)return drawBrickShell(batch,world,model,quality);
   if(model.tikhvin)return drawTikhvinBuilding(batch,world,model,quality);

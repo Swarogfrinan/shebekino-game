@@ -783,6 +783,10 @@ def meadow_node(way, index, u, v):
     return joint
 
 
+# The two gravel paths skirt opposite sides of the stop. The back
+# approach meets Mochalina before Shishkina, at its own junction.
+shop_exit = meadow_node(1004345731, len(by_way[1004345731]['nodes'])-2, 1678.63, 44.20)
+
 # Two wheel tracks cross the paving and meet at the building site. They
 # serve a private lot. The separate public descent is OSM way 446901341.
 elm_in = meadow_node(325356394, 18, 19.2, .88)
@@ -1030,6 +1034,18 @@ for e in street_items:
         guide[0] = bypass_2013
     if e['id'] == 1004345731:
         guide[:1] = [bypass_2013, meadow_plot(929.48, 21.58), meadow_plot(939.616, 18.16)]
+    if e['id'] == 866328546:
+        guide[:1] = [shop_exit] + [meadow_plot(u, v) for u, v in [
+            (1682.07, 46.29), (1685.42, 49.94), (1688.58, 54.058), (1690.63, 58.138),
+            (1694.7, 66.782), (1696.75, 76.4), (1698.74, 86.05)]]
+    if e['id'] == 866328550:
+        # The 2013 alignment of 231218936 still shared this node with the
+        # through road. Retain the current junction behind the brick wall.
+        main = by_way[1004345731]
+        guide[:2] = [points(main)[main['nodes'].index(2396250721)]] + [
+            meadow_plot(u, v) for u, v in [
+                (1643.22, 71.637), (1650.041, 72.691), (1659.717, 74.582), (1667.315, 76.281),
+                (1674.634, 78.639), (1681.987, 81.278), (1691.66, 85.686)]]
     if e['id'] == 1004345733:
         # Circulate on the outer side of the unloading bays, preserving
         # both driveways on the bypass.
@@ -1305,6 +1321,12 @@ for e in street_items:
         level, width = 3, 3.31
     if e['id'] == 519137507:
         level, width = 3, 3.17
+    if e['id'] in (866328546, 866328550):
+        level, width = 3, 3.94
+    if e['id'] == 866328549:
+        width = 3.56
+    if e['id'] == 866328551:
+        width = 5.43
     if e['id'] == 938767957:
         width = 5.19
     if e['id'] == 1004345794:
@@ -2188,6 +2210,33 @@ meadow_block(-769, 1625.510, 41.880, 4.51, 6.89, -.435, kind='shed')
 meadow_block(-770, 1634.790, 35.490, 4.74, 11.07, -.219, kind='shed')
 meadow_block(-771, 1597.168, 46.569, 4.274, 10.067, -.129, kind='shed')
 meadow_block(-772, 1600.016, 99.431, 5.462, 7.681, -.18, kind='shed')
+
+# Gardens on the bend opposite the Titovka stop.
+meadow_block(-773, 1643.830, 54.082, 7.757, 9.061, -.19)
+meadow_block(-774, 1640.370, 43.810, 4.031, 6.661, -.274, kind='shed')
+meadow_block(-775, 1649.320, 43.312, 5.052, 11.534, -.191, kind='shed')
+meadow_block(-776, 1663.036, 35.689, 11.78, 11.497, -.256, floors=2)
+meadow_block(-777, 1670.090, 24.974, 14.934, 6.845, -.189, kind='shed')
+meadow_block(-778, 1677.269, 34.186, 4.37, 6.919, -.079, kind='shed')
+meadow_block(-779, 1633.402, 102.723, 7.832, 12.181, -.471, floors=2)
+meadow_block(-780, 1639.306, 105.618, 5.033, 11.981, -.471)
+meadow_block(-781, 1651.802, 117.918, 10.392, 10.42, -.305, floors=2)
+meadow_block(-782, 1656.254, 100.918, 3.728, 12.292, -.321, kind='shed')
+meadow_block(-783, 1656.560, 133.094, 6.307, 9.218, -.451, kind='shed')
+meadow_block(-784, 1672.380, 125.820, 8.94, 9.9, -.547)
+meadow_block(-785, 1693.240, 108.144, 6.36, 4.471, -.237, kind='shed')
+# Chamfered grocery by the fork. The covered bench alongside is open
+# to pedestrians and therefore not part of this obstacle.
+shop_slope = -1.968
+shop_c, shop_s = math.cos(shop_slope), math.sin(shop_slope)
+lukoshko = Polygon([meadow_plot(1678.941 + shop_c*x + shop_s*z,
+                                54.527 - shop_s*x + shop_c*z)
+                    for x, z in [(0, 0), (4.086, 0), (4.086, -.217), (9.753, -.217),
+                                 (12.388, -2.698), (12.388, -5.536), (14.534, -7.64),
+                                 (14.534, -11.2), (1.041, -8.623), (1.041, -7.785),
+                                 (.08, -7.785), (.08, -4.285), (0, -4.285)]])
+record_block(-786, '', '', 1, 'shop', lukoshko)
+building_shapes.append(lukoshko)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

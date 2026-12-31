@@ -226,6 +226,7 @@ function drawTitovkaArches(B,world,h,m,q){
 
 
 function drawArchedRowReturn(B,F,L,H,q,i,m,{window,rod,door,arc}){
+  if(drawBrickworkReturn(B,F,L,H,q,i,m,window,rod))return true;
   if(drawGardensReturn(B,F,L,H,q,i,m,window,rod))return true;
   if(drawSplitReturn(B,F,L,H,q,i,m,window,rod))return true;
   if(m.noReturns||m.tit==='peachEnd'&&i===2)return true;

@@ -33,7 +33,7 @@ function detailNezhuryArch(ctx){
   for(const p of [[1564.497,100.878,5.427],[1569.244,104.124,5.246],[1571.001,111.241,7.127],
     [1559.875,111.476,4.812],[1563.157,113.157,6.183],[1577.953,103.412,4.55]])tree(...p);
   put('titWestLine',1566.148,74.327,Math.PI-.104,{step:.215,fenceWidth:.204,bends:true,next:point(1609.781,78.731)});
-  put('titWestLine',1609.781,78.731,Math.PI-.054,{step:.215,fenceWidth:.204,next:point(1641.185,73.299)});
+  put('titWestLine',1609.781,78.731,Math.PI-.054,{step:.215,fenceWidth:.204,next:point(1652.53,84.47)});
 }
 
 function drawNezhuryArchFront(B,F,L,H,q,m,{window,rod,door}){

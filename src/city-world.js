@@ -127,6 +127,7 @@ function createStreetWorld(survey, detail) {
       if(id===60228853&&atStart>14||id===457326478||id===867289121||id===867289120||
         id===992753206||id===270221503||id===537907199||id===537907200||
         id===325356394||id===1004345731||id===146623628||id===1004345734||
+        id===866328549||id===866328551||id===446901350||
         id===1004345735||id===1004345736)s.openVerge=true;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.

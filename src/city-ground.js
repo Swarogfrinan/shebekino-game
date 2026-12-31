@@ -210,7 +210,10 @@ function createStreetGround(T,world,renderer,phone) {
       edgeLines(s,.848,.37,'#a39686');
       if(quality)drawSouthRuts(ctx,s);
     }
-    for(const o of areas)if(o.kind==='parking')drawArea(o,o.finish?.bypass?0:.19);
+    for(const o of areas)if(o.kind==='parking'){
+      drawArea(o,o.finish?.bypass||o.finish?.busYard?0:.19);
+      if(o.finish?.busYard)paintLukoshkoBay(ctx,o.finish,quality);
+    }
     for(const o of areas)if(o.kind==='flowers'){
       drawArea(o,.24);
       if(quality===2){
