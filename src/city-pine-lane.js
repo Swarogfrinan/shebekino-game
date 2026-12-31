@@ -20,7 +20,8 @@ function pineLaneGrade(x,z,h){
   const spur=ease((k+48)/71)*ease((815-k)/160)*ease((172-Math.abs(b))/149);
   const far=ease((l+58)/92)*ease((760-l)/181)*ease((183-Math.abs(c))/139);
   const approach=ease(u/45)*ease((866-u)/195)*ease((152-a)/133);
-  if(!spur&&!far&&!approach)return h;
+  const north=k>411&&k<871&&b> -27&&b<450;
+  if(!spur&&!far&&!approach&&!north)return h;
   const road=16.363+.0216*Math.min(423,u)+
     .872*ease(u/57)-.864*ease((u-72)/94)+.503*ease((u-237)/66)-
     1.07*ease((u-344)/104)-.927*ease((u-444)/173);
@@ -29,8 +30,30 @@ function pineLaneGrade(x,z,h){
   h+=(road-bank-h)*approach;
   const ridge=junction+7.13*ease((l-24)/318)-8.14*ease((l-322)/263);
   h+=(ridge-h)*far;
-  const siding=junction+1.23*ease((k-27)/149)-3.36*ease((k-193)/393);
-  return h+(siding-h)*spur;
+  let siding=junction+1.23*ease((k-27)/149)-3.36*ease((k-193)/393);
+  // Slope down to the right of the clearing. There is a gap in the
+  // left cut behind the sand lay-by, then a short second scarp with moss.
+  if(k>410&&k<526&&Math.abs(b)<21){
+    const scarp=.539*ease((k-411)/17)*ease((449-k)/9)+
+      1.167*ease((k-453)/17)*ease((507-k)/23);
+    const rill=.197*ease((k-415)/9)*ease((501-k)/11);
+    const rim=ease((-b-3.137-.193*Math.sin(k*.39))/1.899);
+    const ditch=ease((-b-1.715)/1.134)*ease((b+3.829)/.887);
+    const valley=ease((k-424)/34)*ease((524-k)/42)*ease((b-2.614)/8.614);
+    siding+=((scarp*rim-rill*ditch)-1.541*valley)*ease((20.58-Math.abs(b))/7.53);
+  }
+  h+=(siding-h)*spur;
+  // The straight approach tips gently down toward a dip. The small
+  // amount of daylight beyond the clearing comes from the opposite rise.
+  if(north){
+    const t=-.31766*(x+4817.5)-.948204*(z-3737.19);
+    const v=.948204*(x+4817.5)-.31766*(z-3737.19);
+    const fade=ease(t/29)*ease((396-t)/68)*ease((v+54)/34)*ease((206-v)/74);
+    const slope=21.884-.098*ease(t/48)-3.019*ease((t-46)/108)+
+      3.415*ease((t-174)/111);
+    h+=(slope-h)*fade;
+  }
+  return h;
 }
 
 // Site metres measured along the road from the shared vertex. Keep the
@@ -118,6 +141,7 @@ function detailPineLane({site}){
         {side,start,first,last,step,meshSeat:true});
     }
   }
+  detailPineSpur({spur,bank,site});
   bank(-1,20.3,96.81,3.015);bank(1,11.44,103.767,3.087);
   for(const [t,v,y] of [[32.24,-4.511,5.25],[42.519,-3.86,3.542],[55.169,5.121,4.96],
     [64.581,-5.989,6.192],[77.297,-6.323,7.618],[81.443,5.946,6.252],[89.753,4.518,7.607],
@@ -225,6 +249,24 @@ function pineLaneOpening(x,z){
   const A=x+4204.29,C=z-3840.06;
   const k=-.98622*A-.16544*C,b=.16544*A-.98622*C;
   const j=-.43798*A+.89899*C,y=-.89899*A-.43798*C;
+  if(k>527&&k<621&&b> -5.316&&b<5.415)return true;
+  if(k>608&&k<659&&b> -8.587&&b<4.2)return true;
+  const u=-.31766*(x+4817.5)-.9482*(z-3737.19);
+  const v=.9482*(x+4817.5)-.31766*(z-3737.19);
+  if(u>0&&u<295&&v> -5.886&&v<(u<75?7.177:9.78))return true;
+  if(u>31&&u<218&&v>5&&v<64&&u+1.6*v>75)return true;
+  if(u>81&&u<276&&v< -4.7&&v> -8.91)return true;
+  if(u>283&&u<353&&v> -21&&v<29)return true;
+  if(u>276&&u<369&&v>23&&v<113)return true;
+  if(u>300&&u<357&&v< -17&&v> -52)return true;
+  if(k>646&&k<792&&b> -4.647&&b<4.185)return true;
+  if(k>411&&k<534&&b> -5.486&&b<5.573)return true;
+  if(k>285&&k<422&&b> -5.974&&b<5.64)return true;
+  if(k>328&&k<356&&b>4&&b<8.57)return true;
+  if(k>385&&k<399&&b>2&&b<22.732)return true;
+  if(k>384&&k<415&&b<0&&b> -8.891-(k-384)*.401)return true;
+  if(k>97&&k<128&&b>2&&b<12)return true;
+  if(k>96&&k<159&&b< -3&&b> -6.21)return true;
   if(k>0&&k<630&&b>(k<25?-4.29:-3.69)&&b<3.62)return true;
   if(j> -22&&j<50&&y> -5.88&&y<6.12)return true;
   if(y< -4.5&&y> -27&&Math.abs(j+1.381)<3.54)return true;
@@ -677,6 +719,7 @@ function paintBorSiding(g,q,s,cx,cz){
       g.fillRect(t,v,.06+rand()*.31,.039+rand()*.073);
     }
   }
+  paintPineDitches(g,q,center);
   if(s.atStart<1&&Math.abs(center)<84){
     // The outlet is nearly perpendicular to the main road. Run the
     // fillets across both gravel seams, leaving no furrow in the turn.

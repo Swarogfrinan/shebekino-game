@@ -6,7 +6,7 @@ const vm = require('node:vm');
 function loadWorld() { return loadModel().world; }
 
 function loadModel() {
-  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
+  const sources = ['city-data', 'city-world', 'city-streets', 'city-pine-spur', 'city-pine-lane', 'city-pine-crossing', 'city-lukoshko', 'city-brickwork', 'city-titovka-gardens', 'city-split-gables', 'city-nezhury-arch', 'city-white-arches', 'city-arcade-shell', 'city-nezhury-link', 'city-vineyard', 'city-tyre-lane', 'city-stone-yard', 'city-west-crossing', 'city-iceberg', 'city-blue-gates', 'city-palisades', 'city-arches', 'city-prichal', 'city-nezhury', 'city-titovka-west', 'city-tikhvin', 'city-carport', 'city-meadow', 'city-titovka', 'city-grill', 'city-service', 'city-resort', 'city-bor', 'city-mochalina', 'city-frunze-mill', 'city-frunze-east', 'city-michurina-end', 'city-orchard', 'city-michurina', 'city-stadium', 'city-school', 'city-yards', 'city-parkovaya', 'city-crossing', 'city-rail-north', 'city-rail', 'city-coop', 'city-lenina-south', 'city-lenina-west', 'city-museum', 'city-circle', 'city-ring', 'city-bhz', 'city-junctions', 'city-market', 'city-frunze', 'city-dairy', 'city-nezhegol', 'city-dolphin', 'city-lesnaya', 'city-rabochiy', 'city-trade', 'city-church', 'city-square'].map(key =>
     readFileSync(join(__dirname, '../src/', key + '.js'), 'utf8'));
   return vm.compileFunction(sources.join('\n') +
     '\nconst detail=shebekinoStreetDetails();return {world:createStreetWorld(townSurvey,detail), grill:streetGrill,detail};')();
@@ -622,7 +622,7 @@ test('Скругления у общих узлов, подъезд к рынк�
 
 test('Номера домов, окна и вывески занимают непересекающиеся участки общей текстуры', ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'chrome', 'Раскладка не зависит от браузера');
-  const source=['city-pine-lane','city-pine-crossing','city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
+  const source=['city-pine-spur','city-pine-lane','city-pine-crossing','city-lukoshko','city-stone-yard','city-prichal','city-nezhury','city-meadow','city-grill','city-art'].map(n=>readFileSync(join(__dirname,'../src/'+n+'.js'),'utf8')).join('\n');
   // Glyph metrics and GPU state must not affect texture coordinates.
   const pen=new Proxy({},{get:()=>()=>pen});
   const canvas={getContext:()=>pen};
@@ -2233,6 +2233,116 @@ test('Бор. Две стоянки на развилке, открытый по
         throw new Error(`Проезд в бору, направление ${dir}, шаг ${i}`);
       if(!p)p={...q,ride:true};
       h=height;
+    }
+  }
+});
+
+test('Бор. Стоянка за просекой, узкая канава и стык двух сеток рельефа', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Одни данные для обоих движков');
+  const {world:w,detail}=loadModel();
+  const spur=w.segments.find(s=>s.id===230625199);
+  const local=(t,v)=>[spur.x+t*spur.dx-v*spur.dz,spur.z+t*spur.dz+v*spur.dx];
+  const height=(t,v)=>w.surface(...local(t,v));
+  const hatch=detail.props.filter(p=>p.samara);
+  expect(hatch).toHaveLength(1);
+  const car=hatch[0];
+  expect(Math.hypot(car.x-local(395.34,-3.14)[0],car.z-local(395.34,-3.14)[1])).toBeLessThan(.02);
+  expect(w.carPlane(car).warp).toBeLessThan(.01);
+  expect(w.hit(car.x,car.z,0,false)?.kind).toBe('car');
+  const rail=detail.props.find(p=>p.kind==='titWestSpurRail');
+  expect(w.hit(rail.x,rail.z,0,false)?.kind).toBe('rail');
+  expect(height(476,-5)-height(476,0)).toBeGreaterThan(.82);
+  expect(height(476,0)-height(476,11)).toBeGreaterThan(1.23);
+  expect(height(449,-5)-height(449,0)).toBeLessThan(.1);
+  expect(Math.abs(height(476,1)-height(476,-1))).toBeLessThan(.022);
+  const grid=w.fineGrid(...local(476,-4));
+  expect(grid.pitch).toBe(1);
+  const delta=.0001;
+  let jump=0;
+  for(let x=grid.x;x<=grid.X;x+=.5)for(const z of [grid.z,grid.Z]){
+    jump=Math.max(jump,Math.abs(w.surface(x,z-delta)-w.surface(x,z+delta)));
+  }
+  for(let z=grid.z;z<=grid.Z;z+=.5)for(const x of [grid.x,grid.X]){
+    jump=Math.max(jump,Math.abs(w.surface(x-delta,z)-w.surface(x+delta,z)));
+  }
+  expect(jump).toBeLessThan(.001);
+  for(const t of [439,444,456,469,483,491]){
+    for(let i=-32;i<32;i++){
+      const [x,z]=local(t,i*.25);
+      if(Math.abs(w.travelHeight({x,z})-w.surface(x,z))>.001)throw new Error('Высота у откоса '+t);
+    }
+  }
+});
+
+test('Бор. Асфальт к базе, старая дорога прямо и поворот «Урала» в обе стороны', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Одни данные для обоих движков');
+  const {world:w,detail}=loadModel();
+  const approach=w.segments.find(s=>s.id===230625199);
+  const road=w.segments.find(s=>s.id===230625198);
+  const track=w.segments.find(s=>s.id===311490650);
+  expect(w.points.get([road.x,road.z].join(',')).map(s=>s.id).sort()).toEqual([230625198,230625199,311490650]);
+  expect(road.width).toBeCloseTo(3.17);
+  expect(road.d).toBeCloseTo(292.99,1);
+  expect(approach.dx*track.dx+approach.dz*track.dz).toBeGreaterThan(.99);
+  const classic=detail.props.find(p=>p.pineClassic);
+  expect(w.carPlane(classic).warp).toBeLessThan(.02);
+  expect(w.hit(classic.x,classic.z,0,false)?.kind).toBe('car');
+  const phi=Math.acos(approach.dx*road.dx+approach.dz*road.dz);
+  expect(phi*180/Math.PI).toBeCloseTo(61.96,0);
+  // Follow the centre of the painted arc. Include the offset of the
+  // sidecar and the rotation including a complete reverse journey.
+  const R=12.4,start=-R*Math.tan(phi/2);
+  for(const dir of [1,-1]){
+    let p;
+    for(let i=0;i<=120;i++){
+      const t=phi*(dir>0?i:120-i)/120,c=Math.cos(t),s=Math.sin(t);
+      const u=start+R*s,v=R*(1-c);
+      const a=Math.atan2(dir*(approach.dx*c-approach.dz*s),dir*(approach.dz*c+approach.dx*s));
+      const x=road.x+approach.dx*u-approach.dz*v+.445*Math.cos(a);
+      const z=road.z+approach.dz*u+approach.dx*v-.445*Math.sin(a);
+      if(!p){p={x,z,a,ride:true};continue}
+      const angle=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));
+      if(!w.advance(p,x-p.x,z-p.z,angle)||Math.hypot(p.x-x,p.z-z)>.002||Math.cos(p.a-a)<.999999)
+        throw new Error(`Уход вправо у базы, направление ${dir}, шаг ${i}`);
+    }
+    for(const lane of [road,track]){
+      let h,last;
+      for(let i=0,n=Math.ceil(lane.d*2);i<=n;i++){
+        const q=w.lanePoint(lane,lane.d*(dir>0?i:n-i)/n,dir);
+        const y=w.surface(q.x,q.z);
+        if(i&&Math.abs(y-h)>.043)throw new Error(`Скачок высоты на ${lane.id}, шаг ${i}`);
+        if(last&&(!w.advance(last,q.x-last.x,q.z-last.z,0)||Math.hypot(last.x-q.x,last.z-q.z)>.002))
+          throw new Error(`Проезд у базы по ${lane.id}, направление ${dir}, шаг ${i}`);
+        if(!last)last={...q,ride:true};
+        h=y;
+      }
+    }
+  }
+});
+
+test('Бор. Створка у «Нежеголи» сдвинута, ворота и парковка проезжаются в обе стороны', ({},testInfo)=>{
+  test.skip(testInfo.project.name!=='chrome','Одни данные для обоих движков');
+  const {world:w,detail}=loadModel();
+  const road=w.segments.find(s=>s.id===230625198);
+  const pos=(t,v=0)=>({x:road.x+t*road.dx-road.dz*v,z:road.z+t*road.dz+road.dx*v});
+  for(const suffix of ['Lodge','Slide','Limit']){
+    const prop=detail.props.find(p=>p.kind==='titWestSpur'+suffix);
+    expect(w.hit(prop.x,prop.z,.015,false)?.kind).toBe('rail');
+  }
+  expect(detail.props.filter(p=>p.camp&&p.kind==='car')).toHaveLength(5);
+  for(const prop of detail.props.filter(p=>p.camp)){
+    expect(w.hit(prop.x,prop.z,0,false)?.kind).toBe('car');
+    expect(w.carPlane(prop).warp).toBeLessThan(.02);
+  }
+  for(const dir of [1,-1])for(const offset of [-1,0,1.05]){
+    const a=Math.atan2(dir*road.dx,dir*road.dz);
+    const from=dir===1?288:316;
+    const player={...pos(from,offset),a,ride:true};
+    for(let i=1;i<=112;i++){
+      const target=pos(from+i*dir*.25,offset);
+      if(!w.advance(player,target.x-player.x,target.z-player.z,0)||
+         Math.hypot(player.x-target.x,player.z-target.z)>.002)
+        throw new Error(`Уход от оси ворот, направление ${dir}, смещение ${offset}, шаг ${i}`);
     }
   }
 });

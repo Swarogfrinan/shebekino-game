@@ -87,7 +87,7 @@ unclipped = {463657306, 1004292894, 1046464190, 1004292885, 1004292886,
              618716137, 992910162, 242971639, 940944330}
 # Both roads at the three-way fork beyond Titovka cross the
 # survey boundary. Retain the joint, including its access to the track.
-forest_fork = {231217073, 231217074, 255254162, 230625199}
+forest_fork = {231217073, 231217074, 255254162, 230625199, 230625198, 311490650}
 connectors.update(forest_fork)
 unclipped.update(forest_fork)
 bounds = box(*town.buffer(600).bounds)
@@ -1239,6 +1239,10 @@ for e in street_items:
         pivot = e['nodes'].index(2396231961)
         assert guide[pivot] == points(old)[old['nodes'].index(2396231961)]
         guide[pivot:] = points(old)[old['nodes'].index(2396231961):]
+    if e['id'] == 311490650:
+        # The westbound part of the 2013 road received its own ID later.
+        assert [e['nodes'][0], e['nodes'][2]] == forest_2013[230625199]['nodes'][1:3]
+        guide = guide[:2]
     if e['id'] == 231217074:
         # Stored in reverse order. Stop at the historic end of the track.
         guide = guide[e['nodes'].index(autumn[231217074]['nodes'][0]):]
@@ -1385,6 +1389,11 @@ for e in street_items:
         # The 2013 map called this a track. The October view shows pavement.
         assert e['nodes'] == forest_2013[230625199]['nodes'][:2]
         level, width = 1, 3.04
+    if e['id'] == 230625198:
+        assert e['nodes'] == forest_2013[230625198]['nodes']
+        level, width = 1, 3.17
+    if e['id'] == 311490650:
+        level, width = 3, 3.37
     if e['id'] == 231217074:
         level, width = 3, 2.92
     if e['id'] == 938767957:

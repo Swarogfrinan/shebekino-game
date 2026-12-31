@@ -610,6 +610,7 @@ function drawWestCrossingProp(B,F,o,q,rod,relief,k,world){
   if(drawNezhuryLinkProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawPineCrossingProp(B,F,o,q,rod,relief,k,world))return true;
   if(k.startsWith('Grove')&&drawPineLaneProp(B,F,o,q,rod,relief,k,world))return true;
+  if(k.startsWith('Spur')&&drawPineSpurProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawBrickworkProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawTitovkaGardensProp(B,F,o,q,rod,relief,k,world))return true;
   if(drawSplitGablesProp(B,F,o,q,rod,relief,k,world))return true;

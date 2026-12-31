@@ -130,7 +130,7 @@ function createStreetWorld(survey, detail) {
       if(id===60228853&&atStart>14||id===457326478||id===867289121||id===867289120||
         id===992753206||id===270221503||id===537907199||id===537907200||
         id===325356394||id===1004345731||id===146623628||id===1004345734||
-        id===866328549||id===866328551||id===446901350||id===231217073||id===230625199||id===255254162||
+        id===866328549||id===866328551||id===446901350||id===231217073||id===311490650||id===230625198||id===230625199||id===255254162||
         id===1004345735||id===1004345736)s.openVerge=true;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.
@@ -214,7 +214,7 @@ function createStreetWorld(survey, detail) {
   function travelHeight(p,x=p.x,z=p.z){
     const q=p.deck&&deckAt(x,z);
     if(q)return q.y;
-    const floor=ground(x,z)+trafficRise(x,z);
+    const floor=(fineGrid(x,z)?surface(x,z):ground(x,z))+trafficRise(x,z);
     for(const o of steps){
       const X=x-o.x,Z=z-o.z,u=X*o.c-Z*o.s,v=X*o.s+Z*o.c;
       if(Math.abs(u)>o.half||v<o.profile[0][0]||v>o.profile[o.profile.length-1][0])continue;
@@ -513,11 +513,30 @@ function createStreetWorld(survey, detail) {
   // Match the exact diagonal and vertex pitch of the rendered terrain.
   // Sample the contact patches instead of levelling a car on its centre.
   const meshStep=4;
+  const grids=detail.fineGrids||[];
+  function fineGrid(x,z){
+    for(const g of grids)if(x>=g.x&&x<g.X&&z>=g.z&&z<g.Z)return g;
+  }
+  function fineVertex(x,z,g){
+    // Along a coarse edge extra vertices must lie on the same straight
+    // segment as the old triangles. This also applies at a tile seam.
+    if(x===g.x||x===g.X){
+      const b=Math.floor(z/meshStep)*meshStep;
+      return mix(ground(x,b),ground(x,b+meshStep),(z-b)/meshStep);
+    }
+    if(z===g.z||z===g.Z){
+      const l=Math.floor(x/meshStep)*meshStep;
+      return mix(ground(l,z),ground(l+meshStep,z),(x-l)/meshStep);
+    }
+    return ground(x,z);
+  }
   function surface(x,z){
-    const l=Math.floor(x/meshStep)*meshStep,b=Math.floor(z/meshStep)*meshStep;
-    const r=l+meshStep,f=b+meshStep,u=(x-l)/meshStep,v=(z-b)/meshStep;
-    return u+v<=1?ground(l,b)*(1-u-v)+ground(r,b)*u+ground(l,f)*v:
-      ground(r,f)*(u+v-1)+ground(r,b)*(1-v)+ground(l,f)*(1-u);
+    const g=fineGrid(x,z),step=g?g.pitch:meshStep;
+    const l=Math.floor(x/step)*step,b=Math.floor(z/step)*step;
+    const r=l+step,f=b+step,u=(x-l)/step,v=(z-b)/step;
+    const atVertex=g?fineVertex:ground;
+    return u+v<=1?atVertex(l,b,g)*(1-u-v)+atVertex(r,b,g)*u+atVertex(l,f,g)*v:
+      atVertex(r,f,g)*(u+v-1)+atVertex(r,b,g)*(1-v)+atVertex(l,f,g)*(1-u);
   }
   // A low continuous profile leaves the gutters open. Use the same
   // function for the rendered tarmac, walking height and contact patches.
@@ -585,6 +604,6 @@ function createStreetWorld(survey, detail) {
     return result;
   }
   function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {museum:detail.museum,levelCrossings,tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
+  return {museum:detail.museum,levelCrossings,tileSize,at,tile,ground,meshStep,grids,fineGrid,fineVertex,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

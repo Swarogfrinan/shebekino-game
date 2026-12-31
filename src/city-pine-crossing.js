@@ -726,6 +726,51 @@ function paintForestFork(g,q,{x,z,dx,dz}){
   g.restore();
 }
 
+function drawPineWheels(B,side,d,o,q,r){
+  const {color,axles,pineHatch:hatch,samara}=o,W=o.w*.5,y=r+.014;
+  const silver=o.pineSedan==='silver',blue=o.pineSedan==='graphite';
+  const steel=hatch||blue||samara||o.pineClassic,ink='#1c2023',shine='#c7d1d1';
+  const line=(a,b,c,t)=>B.rod(a,b,t,c,5);
+  for(const z of axles){
+    const n=q>1?24:q?16:9,c=-d*z;
+    // On the dark car the steering is still turned toward the lane.
+    // Rotate the tyre and hub about the contact centre, not the body.
+    const turn=z>0?o.steer||0:0;
+    const hub=turn?B.frame(...side.p(c,0,W-.081),side.a+turn):side;
+    const u=turn?0:c,v=turn?.081:W;
+    const wheel=(a,R,w)=>hub.p(u+Math.sin(a)*R,y+Math.cos(a)*R,v+w-W);
+    const disk=(x,h,t,...args)=>hub.disk(u+x-c,h,v+t-W,...args);
+    // A shallow wheel well covers the end of the sill at each tyre.
+    side.disk(c,y,W+.002,r+.035,ink,.61,n);
+    for(let j=0;j<n;j++){
+      const a=j*2*Math.PI/n,b=(j+1)*2*Math.PI/n;
+      B.quad(wheel(a,r,W-.175),wheel(b,r,W-.175),wheel(b,r,W+.012),
+        wheel(a,r,W+.012),'#222328','',.794);
+      if(q&&Math.cos(a)>-.115&&Math.cos(b)>-.115){
+        const rim=t=>side.p(c+Math.sin(t)*(r+.039),y+Math.cos(t)*(r+.039),W);
+        line(rim(a),rim(b),color,.017);
+      }
+    }
+    disk(c,y,W+.013,r,'#222327',.797,n);
+    disk(c,y,W+.016,r*.864,'#2b2c2d',.738,n);
+    disk(c,y,W+.019,r*.688,samara||o.pineClassic?'#c2bbb4':steel?'#675e54':'#bcbdb7',.947,n);
+    if(q){
+      const N=steel||silver?10:12;
+      disk(c,y,W+.022,r*.586,samara||o.pineClassic?'#97918d':blue?'#837d76':hatch?'#4b4846':'#5f6062',.784,n);
+      for(let i=0;i<N;i++){
+        const a=i*2*Math.PI/N,b=a+.257;
+        if(steel){
+          disk(c+Math.sin(a)*r*.463,y+Math.cos(a)*r*.463,W+.026,r*.094,ink,.819,7);
+          if(!(i%2))disk(c+Math.sin(a)*.068,y+Math.cos(a)*.068,W+.028,.013,'#858076',1,5);
+        }else B.quad(wheel(a,.073,W+.041),wheel(b+.055,.073,W+.041),
+          wheel(b+.091,.181,W+.023),wheel(a+.091,.181,W+.023),shine,'',.914);
+      }
+      disk(c,y,W+.043,r*.288,samara||o.pineClassic?'#b9b3ad':steel?'#5c5347':'#a2a3a1',.994,13);
+      disk(c,y,W+.045,.045,steel?'#414041':'#c6c6bf',.966,10);
+    }
+  }
+}
+
 // Use independent shapes for glass, rear deck and
 // shoulder sections, with the same axle positions as the terrain sampler.
 function drawCrossingCar(B,F,o,q){
@@ -733,7 +778,7 @@ function drawCrossingCar(B,F,o,q){
   const silver=o.pineSedan==='silver',blue=o.pineSedan==='graphite';
   const steel=hatch||blue;
   const ink='#1c2023',trim='#383e43',pane=silver?'#1a272d':blue?'#2d3b49':hatch?'#2a3841':'#313c43',shine='#c7d1d1';
-  const red='#b22129',amber='#ce7537',r=hatch?.319:silver?.317:blue?.296:.289,y=r+.014;
+  const red='#b22129',amber='#ce7537',r=hatch?.319:silver?.317:blue?.296:.289;
   const line=(a,b,c,t=.012)=>B.rod(a,b,t,c,5);
   // Transverse curves are paired to round the wings without introducing
   // a seam through the windshield or a single flat slope across the boot.
@@ -850,44 +895,7 @@ function drawCrossingCar(B,F,o,q){
         line(pt(.011,.842,-L+.436),pt(.569,.839,-L+.428),'#686d72',.008);
       }
     }
-    for(const z of axles){
-      const n=q>1?24:q?16:9,c=-d*z;
-      // On the dark car the steering is still turned toward the lane.
-      // Rotate the tyre and hub about the contact centre, not the body.
-      const turn=z>0?o.steer||0:0;
-      const hub=turn?B.frame(...side.p(c,0,W-.081),side.a+turn):side;
-      const u=turn?0:c,v=turn?.081:W;
-      const wheel=(a,R,w)=>hub.p(u+Math.sin(a)*R,y+Math.cos(a)*R,v+w-W);
-      const disk=(x,h,t,...args)=>hub.disk(u+x-c,h,v+t-W,...args);
-      // A shallow wheel well covers the end of the sill at each tyre.
-      side.disk(c,y,W+.002,r+.035,ink,.61,n);
-      for(let j=0;j<n;j++){
-        const a=j*2*Math.PI/n,b=(j+1)*2*Math.PI/n;
-        B.quad(wheel(a,r,W-.175),wheel(b,r,W-.175),wheel(b,r,W+.012),
-          wheel(a,r,W+.012),'#222328','',.794);
-        if(q&&Math.cos(a)>-.115&&Math.cos(b)>-.115){
-          const rim=t=>side.p(c+Math.sin(t)*(r+.039),y+Math.cos(t)*(r+.039),W);
-          line(rim(a),rim(b),color,.017);
-        }
-      }
-      disk(c,y,W+.013,r,'#222327',.797,n);
-      disk(c,y,W+.016,r*.864,'#2b2c2d',.738,n);
-      disk(c,y,W+.019,r*.688,steel?'#675e54':'#bcbdb7',.947,n);
-      if(q){
-        const N=steel||silver?10:12;
-        disk(c,y,W+.022,r*.586,blue?'#837d76':hatch?'#4b4846':'#5f6062',.784,n);
-        for(let i=0;i<N;i++){
-          const a=i*2*Math.PI/N,b=a+.257;
-          if(steel){
-            disk(c+Math.sin(a)*r*.463,y+Math.cos(a)*r*.463,W+.026,r*.094,ink,.819,7);
-            if(!(i%2))disk(c+Math.sin(a)*.068,y+Math.cos(a)*.068,W+.028,.013,'#858076',1,5);
-          }else B.quad(wheel(a,.073,W+.041),wheel(b+.055,.073,W+.041),
-            wheel(b+.091,.181,W+.023),wheel(a+.091,.181,W+.023),shine,'',.914);
-        }
-        disk(c,y,W+.043,r*.288,steel?'#5c5347':'#a2a3a1',.994,13);
-        disk(c,y,W+.045,.045,steel?'#414041':'#c6c6bf',.966,10);
-      }
-    }
+    drawPineWheels(B,side,d,o,q,r);
   }
   if(hatch){
     box(0,h-.107,-1.708,1.296,.063,.193,color);

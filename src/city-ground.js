@@ -312,6 +312,8 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const s of roads){
       if(s.id===230625199)paintBorSiding(ctx,quality,s,x+size/2,z+size/2);
+      if(s.id===230625198)paintSpurRise(ctx,quality,s,x+size/2,z+size/2);
+      if(s.id===311490650)paintWesternTrack(ctx,quality,s,x+size/2,z+size/2);
       if(s.id!==255254162)continue;
       if(!s.atStart)paintForestFork(ctx,quality,s);
       const t=579-s.atStart;
@@ -321,6 +323,8 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.restore();
       }
     }
+    if(Math.abs(x+size/2+4817.5)<size/2+17&&Math.abs(z+size/2-3737.19)<size/2+17)
+      paintNezhegolTurn(ctx);
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.
     for(const o of areas)if(o.kind==='puddle'){
@@ -371,7 +375,7 @@ function createStreetGround(T,world,renderer,phone) {
             const t=k+.08+value()*.19,r=l+value()*.19-.095;
             line(k,l,t,r,.03+value()*.028,'#342B2a70');k=t;l=r;
           }
-          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==230625199&&s.id!==255254162){
+          if(state%7===0&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162){
             ctx.beginPath();ctx.arc(0,0,.33,0,Math.PI*2);ctx.fillStyle='#484340';ctx.fill();
             ctx.lineWidth=.039;ctx.strokeStyle='#87827b';ctx.stroke();
             for(let j=-2;j<=2;j++)line(-.175,.07*j,.175,.07*j,.031,'#918372');
@@ -511,7 +515,8 @@ function createStreetGround(T,world,renderer,phone) {
       const x=cell.x+size/2+p.getX(i),z=cell.z+size/2+p.getZ(i);
       p.setXYZ(i,x,world.ground(x,z),z);
     }
-    if(cell.humps.length)refineSpeedTables(T,world,geo,cell,count);
+    if(cell.humps.length||world.grids.some(g=>cell.x<g.X&&cell.x+size>g.x&&cell.z<g.Z&&cell.z+size>g.z))
+      refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
     if(quality===2)material.onBeforeCompile=groundDetail;
