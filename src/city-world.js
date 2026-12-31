@@ -60,6 +60,7 @@ function createStreetWorld(survey, detail) {
       h=pineCrossingGrade(x,z,h,at(x,z),nearest);
     if(x< -3660&&x> -5660&&z>3030&&z<4610)h=pineLaneGrade(x,z,h);
     if(x< -3730&&x> -5610&&z>3844&&z<4620)h=pineSouthGrade(x,z,h);
+    if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
     if(x< -5040&&x> -5740&&z>3150&&z<3640)h=pondGrade(x,z,h);
     for(const g of grades){
       const X=x-g.x,Z=z-g.z;
@@ -154,10 +155,12 @@ function createStreetWorld(survey, detail) {
         id===866328549||id===866328551||id===446901350||id===231217073||id===311490650||id===301248745||id===301248709||
         id===230625198||id===230625199||id===255254162||id===255254169||
         id===867516432||id===866328553||id===600561269||
+        id===255265943||id===492286207||id===-166||
         id===1004345735||id===1004345736)s.openVerge=true;
       // Only the asphalt narrows beyond the branch to the river.
       // Keep the entire length under one road ID for distance along it.
       if(id===255254162&&atStart>619)s.width=3.21;
+      if(id===-166&&atStart>55)s.width=2.37;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.
       if(level===2&&(id===1549030973||id===201483118||id===201483110||

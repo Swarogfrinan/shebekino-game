@@ -4,6 +4,7 @@
 // separately in city-data.js. These are hand modelled details in local metres.
 function shebekinoStreetDetails(){
   const props=[],patches=[],zones=[],grades=[],stairs=[],buildings=new Map();
+  modelTwoRivers(model);
   function model(id,style){buildings.set(id,style)}
   function part(kind,x,z,a=0,opts={}){props.push({kind,x,z,a,...opts})}
   function park(x,z,a,color,shape='saloon',options={}){
@@ -306,7 +307,7 @@ function shebekinoStreetDetails(){
     const len=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x),n=Math.ceil(len/3.2);
     for(let i=0;i<n;i++)part('barrier',x+(X-x)*(i+.5)/n,z+(Z-z)*(i+.5)/n,a,{step:len/n});
   }
-  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site),fineGrids:[pineSpurGrid,pineLoopGrid,...pineSouthGrids]};
+  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site),fineGrids:[pineSpurGrid,pineLoopGrid,...pineSouthGrids,...twoRiversGrids]};
 }
 
 // In this block the even side faces north-west. The two opposite approaches

@@ -285,6 +285,14 @@ street_items = read('streets')
 extra_ids = connectors - {item['id'] for item in street_items if item['type'] == 'way'}
 street_items.extend(e for e in read('links') if e['id'] in extra_ids)
 
+# These continuations are outside both the municipal boundary and the
+# central links excerpt. Include each way once, with its own node IDs.
+rivers = {e['id']: e for e in read('rivers') if e['type'] == 'way'}
+rivers_roads = {255265943, 378280094, 866328552, 589846123, 492286207}
+unclipped.update(rivers_roads)
+street_items.extend(rivers[j] for j in sorted(rivers_roads -
+                    {e['id'] for e in street_items if e['type'] == 'way'}))
+
 # Four narrow courtyards would otherwise paint the estimated 3.8 m wide
 # service road through a wall (as little as 0.57 m from the centre line).
 # Offsets in local metres respect the join on every incident way, including
@@ -995,6 +1003,28 @@ marks.extend([['crossing', *vertex(364460501, 3685052247), ''],
 # Use the common vertex of the road and railway, not an interpolated point.
 assert vertex(866328551, 719097912) == vertex(474201707, 719097912)
 marks.append(['rail_crossing', *vertex(866328551, 719097912), ''])
+# Branch in the pine forest. Keep the nearly southward mapped lane and
+# the uncharted approach to the parking lot separate. All coordinates
+# below are in metres in the local frame of the poplar avenue.
+def bor_plot(t, v):
+    return round(-4471.51-.989521*t+.144319*v, 2), round(4294.48-.144319*t-.989521*v, 2)
+
+
+hotel_fork = bor_plot(971.92, 83.41)
+gravel_entry = bor_plot(1026.85, 69.55)
+rail_reach(-166, 2, 2.98, [hotel_fork, bor_plot(988.4, 78.51), bor_plot(1007.05, 73.47),
+                           bor_plot(1016.72, 70.99), gravel_entry, bor_plot(1032.07, 69.25),
+                           bor_plot(1037.32, 69.53), bor_plot(1043.45, 70.25),
+                           bor_plot(1048.19, 70.89), bor_plot(1054.29, 72.19),
+                           bor_plot(1062.72, 74.67), bor_plot(1076.08, 79.49),
+                           bor_plot(1098.31, 87.37), bor_plot(1125.96, 96.54),
+                           bor_plot(1147.02, 102.96)])
+# Narrow, open leaf in the wider metal gate. The drive to the right of
+# it is independent and remains open under the cantilevered sign.
+hotel_wicket = bor_plot(1045.67, 64.42)
+rail_reach(-167, 4, 1.12, [gravel_entry, bor_plot(1037.46, 65.49), hotel_wicket,
+                           bor_plot(1051.32, 63.53), bor_plot(1064.75, 58.86)])
+
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
@@ -1352,6 +1382,20 @@ for e in street_items:
         curve += bezier(p, curve_site(-38, 1.28), curve_site(-18, -2.52), q, 8)
         curve += bezier(q, curve_site(21, .795), curve_site(41, 13.95), a, 8)
         guide[i:i+1] = reversed(curve[:-1])
+        # The north-facing side trail and the transverse cut must meet
+        # the same vertex. Fair the approach through the two inside bends.
+        assert e['nodes'][:7] == [2609648366, 2609648364, 5632427790, 2609648362,
+                                   2609648360, 2609648358, 5632427789]
+        end, south, sweep, junction, west, knot, start = guide[:7]
+        arc = bezier(start, bor_plot(730.16, 25.13), bor_plot(754.38, 28.87), knot, 8)
+        arc += bezier(knot, bor_plot(805.26, 53.09), bor_plot(814.73, 52.56),
+                      bor_plot(847.46, 70.8), 9)
+        arc += bezier(arc[-1], bor_plot(864.05, 80.04), bor_plot(876.82, 87.98), west, 6)
+        arc += bezier(west, bor_plot(901.55, 98.52), bor_plot(910.79, 99.87), junction, 6)
+        arc += bezier(junction, bor_plot(931.7, 96.49), bor_plot(942.97, 93.35), sweep, 5)
+        arc += bezier(sweep, bor_plot(961.7, 87.22), bor_plot(966.07, 85.49), hotel_fork, 4)
+        arc += bezier(hotel_fork, bor_plot(978.71, 80.99), bor_plot(980.34, 75.99), south, 6)
+        guide[:6] = [end] + arc[::-1]
         a, b = guide[-2:]
         guide[-1:-1] = [LineString([b, a]).interpolate(10.23).coords[0],
                         (b[0]-4.39, b[1]-.46)]
@@ -1362,7 +1406,23 @@ for e in street_items:
         guide = guide[e['nodes'].index(5632427785):]
     if e['id'] == 866328553:
         assert e['nodes'][0] == 5632427785
-        guide = guide[:e['nodes'].index(1752436204)+1]
+        assert 1752436204 in e['nodes']
+    if e['id'] == 255265943:
+        assert e['nodes'][0] == by_way[255254169]['nodes'][0]
+        assert e['nodes'][-1] == by_way[866328553]['nodes'][-1]
+    if e['id'] == 378280094:
+        assert e['nodes'][0] in by_way[311490650]['nodes']
+        assert e['nodes'][-1] == by_way[866328552]['nodes'][0]
+        # Single mouth on sand, then the path turns north into the pines.
+        guide[-1:-1] = [bor_plot(949.48, 147.23), bor_plot(938.08, 132.44),
+                        bor_plot(930.82, 118.36), bor_plot(927.74, 105.11), bor_plot(925.01, 101.09)]
+    if e['id'] == 866328552:
+        assert e['nodes'][-1] == by_way[492286207]['nodes'][0]
+        guide[1:1] = [bor_plot(925.22, 99.69), bor_plot(932.87, 104.94), bor_plot(944.92, 109.62)]
+    if e['id'] == 492286207:
+        assert e['nodes'][-1] == by_way[311490650]['nodes'][-1]
+    if e['id'] == 589846123:
+        assert e['nodes'][0] in by_way[255265943]['nodes']
     if e['id'] == 600561269:
         assert e['nodes'] == [2609644093, 1752436204]
         assert e['nodes'][-1] in autumn[60228853]['nodes']
@@ -1546,6 +1606,12 @@ for e in street_items:
         level, width = 1, 4.24
     if e['id'] == 255254169:
         level, width = 1, 3.28
+    if e['id'] == 255265943:
+        level, width = 3, 3.08
+    if e['id'] == 492286207:
+        level, width = 3, 2.92
+    if e['id'] in (378280094, 866328552, 589846123):
+        level, width = 5, 1.48 if e['id'] != 589846123 else 1.16
     if e['id'] == 600561269:
         level, width = 3, 3.54
     if e['id'] == 867516432:
@@ -2477,6 +2543,15 @@ lukoshko = Polygon([meadow_plot(1678.941 + shop_c*x + shop_s*z,
                                  (.08, -7.785), (.08, -4.285), (0, -4.285)]])
 record_block(-786, '', '', 1, 'shop', lukoshko)
 building_shapes.append(lukoshko)
+
+# Buildings on the far side of the gates. The 2015 outlines reach well
+# beyond the original street excerpt. The shed at the northern gate
+# (378281937) is already in the game as a custom open-sided structure.
+for key in (378281391, 378281393, 378281395, *range(378281926, 378281937)):
+    shape = Polygon(points(rivers[key]))
+    assert shape.is_valid and not any(b[0] == key for b in blocks)
+    record_block(key, '', '', 3 if key == 378281391 else 1, 'hotel' if key == 378281391 else 'yes', shape)
+    building_shapes.append(shape)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]

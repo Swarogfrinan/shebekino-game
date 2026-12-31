@@ -5,7 +5,8 @@
 // Both axes have their lateral coordinate positive on the driver's right.
 function isPineSouth(s){
   return s.id===255254162&&s.atStart>619||s.id===255254169||
-    s.id===867516432||s.id===866328553||s.id===600561269;
+    s.id===867516432||s.id===866328553||s.id===600561269||
+    s.id===255265943||s.id===492286207||s.id===-166;
 }
 
 const pineSouthGrids=Array.from({length:8},(_,i)=>{
@@ -83,6 +84,7 @@ function pineSouthOpening(x,z){
   const c=pineSouthSide(t,-.8620054*a-.5068991*b);
   if(t>42&&t<533&&c> -7.442&&c<(t<220?7.197:t<381?8.392:14.42))return true;
   const X=x+4471.51,Z=z-4294.48,u=-.989524*X-.144316*Z,v=.144316*X-.989524*Z;
+  if(u>=706&&twoRiversOpening(u,v))return true;
   if(u>=591&&u<706&&Math.abs(v-pineCrestOffset(u))<8.76)return true;
   if(u>377&&u<591&&v> -6.79&&v<8.218)return true;
   if(u>539&&u<552&&v> -54&&v< -4.784)return true;
@@ -157,6 +159,7 @@ function detailPineSouth({site,at,fixture,trunk,scrub}){
   detailPoplarBelt(turn,pine,bush,deciduous,part);
   detailPineLayby(turn,pine,bush,deciduous,part);
   detailPineCrest(turn,pine,bush,deciduous,part);
+  detailTwoRivers(turn,pine,bush,deciduous,part);
 }
 
 function detailPineSouthWood(trunk,scrub,turn,pine,deciduous,bush,part){
@@ -547,7 +550,10 @@ function paintPineApex(g,q){
 // cross-section is sampled on the same lattice in all neighbouring tiles.
 function paintPineSouth(g,q,roads,patch,cx,cz,reach){
   const south=roads.filter(isPineSouth);
-  if(!south.length)return;
+  if(!south.length){
+    if(cx< -5120+reach)paintTwoRiversGround(g,q,cx,cz,reach);
+    return;
+  }
   g.save();
   const ids=new Set(south.map(s=>s.id)),asphalt=s=>s.id===255254162||s.id===255254169;
   const stroke=(color,w)=>{g.strokeStyle=color;g.lineWidth=w;g.stroke()};
@@ -561,6 +567,7 @@ function paintPineSouth(g,q,roads,patch,cx,cz,reach){
   }
   for(const s of south)if(!asphalt(s))patch(s,.532,'#a99575');
   paintPineLayby(g,q,cx,cz,reach);
+  if(cx< -5120+reach)paintTwoRiversGround(g,q,cx,cz,reach);
   const paint=(id)=>{
     const chain=south.filter(s=>s.id===id).sort((a,b)=>a.atStart-b.atStart);
     const first=chain[0],last=chain[chain.length-1];
@@ -599,6 +606,10 @@ function paintPineSouth(g,q,roads,patch,cx,cz,reach){
       g.beginPath();g.ellipse(x,z,r,h,Math.atan2(Z-z,X-x)+a,0,Math.PI*2);g.fill();
     }
     // Clods and compressed ribs on the sandy tracks beyond the pavement.
+    if(id===-166){
+      paintTwoRiversLane({g,q,run,spot,stroke,noise,jitter,start,end,ease});
+      return;
+    }
     if(!asphalt(first)){
       const diagonal=id===600561269,across=id===867516432;
       const dirt=diagonal?'#b29d7e':across?'#a8977b':'#9a8668';
@@ -637,6 +648,7 @@ function paintPineSouth(g,q,roads,patch,cx,cz,reach){
       // The left lane has grass between two deep tracks. The ochre one
       // on the right follows the asphalt until the trees thin out.
       if(west){
+        if(start<403)paintTwoRiversVerge({g,q,run,spot,stroke,noise,jitter,start,end,ease,d,side});
         paintPoplarVerge({g,q,run,spot,stroke,side,jitter,noise,start,end,d});
         continue;
       }
@@ -709,6 +721,7 @@ function paintPineSouth(g,q,roads,patch,cx,cz,reach){
       }
     }
     if(west){
+      if(start<403)paintTwoRiversWear({g,q,run,spot,stroke,noise,jitter,start,end,ease,xy});
       for(const [x,v,a,l] of [[1011.82,-.079,-1.481,2.94],[947.282,.05,.024,4.17],[945.423,.04,1.461,1.83],
         [890.611,-.573,-1.121,2.137],[1090.34,.9,.09,2.57],[711.122,.016,1.449,3.126],
         [672.249,.191,.051,5.622],[625.335,-.221,-.077,7.248],[599.842,.077,.321,4.657]]){
@@ -755,13 +768,13 @@ function paintPineSouth(g,q,roads,patch,cx,cz,reach){
 function paintPoplarVerge({g,q,run,spot,stroke,side,jitter,noise,start,end,d}){
   const north=d<0;
   // Chainages on this road count from the far end of the asphalt.
-  const west=1105.476;
+  const west=1110.701;
   const at=Math.max(start,west-386.134);
   const to=Math.min(west-5.143,end);
-  if(start<at){
-    run(start,at,side);
+  if(start<at&&at>403){
+    run(Math.max(start,403),at,side);
     stroke('#71574390',2.716);stroke('#98745290',1.852);
-    run(start,at,t=>side(t)-.229*d);
+    run(Math.max(start,403),at,t=>side(t)-.229*d);
     stroke('#60443371',.381);
     if(north){
       run(west-711,west-554,t=>side(t)-.444-
@@ -950,6 +963,7 @@ function paintFireNotice(g,{rect,paint,reserve}){
 }
 
 function drawPineSouth(B,F,o,q,k,world){
+  if(k.startsWith('Hotel'))return drawTwoRivers(B,F,o,q,k.slice(5),world);
   const {box,post,plane,p}=F;
   const branch=(a,b,r,t,color,n=q?7:4)=>B.rod(p(...a),p(...b),r,color,n,t);
   const bark='#574131',dark='#40342b',twig='#70533a';

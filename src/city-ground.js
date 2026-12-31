@@ -331,7 +331,7 @@ function createStreetGround(T,world,renderer,phone) {
       if(s.id===866328551||s.id===231217073)paintForestLane(ctx,quality,s);
       else if(s.id===255254162&&s.atStart<619)paintPineLane(ctx,quality,s);
     }
-    if(x< -3730&&x+size> -5610&&z<4620&&z+size>3838)
+    if(x< -3730&&x+size> -5740&&z<4620&&z+size>3670)
       paintPineSouth(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     if(x< -4796&&x+size> -5007&&z<3760&&z+size>3683)paintPineClearing(ctx);
     // Lay all shoulders first, so that a round cap at a bend cannot

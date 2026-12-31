@@ -693,6 +693,7 @@ function createStreetPalette(T){
   },...reserve(80,64));
   paintStoneYards(g,{rect,text,circle,paint,reserve,vertical});
   paintFireNotice(g,{rect,paint,reserve});
+  paintTwoRiversSigns(g,{rect,paint,reserve});
   function sign(s,bg,fg){
     if(slots.has(s))return;
     const units=s.length-.48*(s.match(/\s/g)||[]).length;
@@ -1620,7 +1621,7 @@ function drawStreetProp(B,world,o,quality){
   if(o.shape==='yardTruck'||o.shape==='trailer')return drawYardVehicle(B,f,o,quality);
   if(o.shape==='flatbed')return drawStreetTruck(B,f,o,quality);
   const {w,l,h,shape,color}=o,L=l/2,W=w/2,H=h*.594;
-  const pickup=shape==='pickup',high=shape==='jeep'||pickup,wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic')||o.laneLada;
+  const pickup=shape==='pickup',high=shape==='jeep'||pickup,wagon=high||shape==='wagon'||shape==='hatch',classic=shape.startsWith('classic')||o.laneLada||o.boxEstate;
   const hood=high?.64:classic?.7:.61,front=L-1.09;
   const glass=classic?'#354552':'#3e505e',frame='#1e2426';
   const ring=(r,k,n,t)=>[p(-r,k,n),p(r,k,n),p(r,k,t),p(-r,k,t)];
