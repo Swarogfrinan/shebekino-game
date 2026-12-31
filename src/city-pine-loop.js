@@ -723,7 +723,7 @@ function detailPineGarden(site,west,{put,sapling,bush}){
   // Reed tufts along the two short sides of the open water. Keep the
   // view from the curve over the longer shore largely clear.
   for(const [,p,finish] of townSurvey.areas){
-    if(!finish?.pond)continue;
+    if(!finish?.pond||finish.pond===866328547)continue;
     const [cx,cz]=finish.seat;
     for(let i=0;i<p.length;i+=2){
       const x=p[i],z=p[i+1],dx=p[(i+2)%p.length]-x,dz=p[(i+3)%p.length]-z;
@@ -797,7 +797,7 @@ function detailPineGarden(site,west,{put,sapling,bush}){
 // colour map. The street shader can use that mask without a second tile.
 function paintForestPond(g,{p,finish},q){
   const [x,z,,,l,w]=finish.seat;
-  const clear=finish.pond===1098857475;
+  const clear=finish.pond===1098857475,marsh=finish.pond===866328547;
   g.save();
   function trace(){
     g.beginPath();g.moveTo(p[0],p[1]);
@@ -808,7 +808,9 @@ function paintForestPond(g,{p,finish},q){
   g.strokeStyle=clear?'#848244':'#5f6536';g.lineWidth=3.492;g.stroke();
   g.strokeStyle=clear?'#a69878':'#736043';g.lineWidth=1.703;g.stroke();
   const depth=g.createRadialGradient(x,z,1.315,x,z,Math.max(w,l)*1.414);
-  depth.addColorStop(0,'#42666d');depth.addColorStop(.571,'#50726c');depth.addColorStop(1,'#667859');
+  depth.addColorStop(0,marsh?'#328489':'#42666d');
+  depth.addColorStop(.571,marsh?'#347979':'#50726c');
+  depth.addColorStop(1,'#667859');
   g.fillStyle=depth;g.fill();
   g.save();g.clip();
   for(const [d,c] of [[11.7,'#4051343b'],[6.1,'#414b3662'],[2.2,'#303a268c'],[.566,'#2d2b22ba']]){
@@ -822,6 +824,7 @@ function paintForestPond(g,{p,finish},q){
     g.beginPath();g.moveTo(u,v);g.lineTo(u+len,v+len*.119+.052*rand());
     g.lineWidth=.035+.071*rand();g.strokeStyle=i%4?'#cedcd727':'#1c37364a';g.stroke();
   }
+  if(marsh)paintPineDuckweed(g,x,z,q);
   trace();
   g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.68)';g.fill();
   g.restore();

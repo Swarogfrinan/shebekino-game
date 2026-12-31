@@ -426,6 +426,8 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.lineCap='round';
     }
+    if(x< -2250&&x+size> -3750&&z<3730&&z+size>2820)
+      paintPineTrails(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     if(x< -3060&&x+size> -3808&&z<3344&&z+size>2900)
       paintShishkina(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
@@ -437,6 +439,11 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.setLineDash([]);
         line(s.x,s.z,s.X,s.Z,.104,'#e1ddc99c');
         edgeLines(s,s.width*.5-.163,.113,'#dfdac8a0');
+      }else if(s.id===1004345736&&s.atStart+s.d>pineTrailStation+12){
+        const d=Math.max(0,pineTrailStation+12-s.atStart);
+        if(d>0)line(s.x,s.z,s.x+s.dx*d,s.z+s.dz*d,.129,'#dfdcd2');
+        ctx.setLineDash([]);
+        line(s.x+s.dx*d,s.z+s.dz*d,s.X,s.Z,.122,'#e1ded1');
       }else if(s.id===154319938){
         const d=Math.min(s.d,Math.max(0,182-s.atStart));
         line(s.x,s.z,s.x+s.dx*d,s.z+s.dz*d,.122,'#dcd7ca99');

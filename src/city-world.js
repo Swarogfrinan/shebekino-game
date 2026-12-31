@@ -31,7 +31,7 @@ function createStreetWorld(survey, detail) {
     }
     return profile[profile.length-1][1];
   }
-  // Three measured pond outlines lie inside slopes on the coarser DEM.
+  // The forest ponds sit on slopes on the coarser DEM.
   // Flatten all four support vertices of each shoreline cell, then bring
   // the terrain back to the hillside over a broad dry strip.
   const ponds=areas.filter(a=>a[2]?.seat).map(a=>a[2].seat);
@@ -62,8 +62,11 @@ function createStreetWorld(survey, detail) {
     if(x< -3730&&x> -5610&&z>3844&&z<4620)h=pineSouthGrade(x,z,h);
     if(x> -3742&&x< -3058&&z>2913&&z<3335)
       h=shishkinaGrade(x,z,h,sample,at(x,z),nearest);
+    if(x> -3746&&x< -2240&&z>2895&&z<3720)
+      h=pineTrailGrade(x,z,h,sample,at(x,z),nearest);
     if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
-    if(x< -5040&&x> -5740&&z>3150&&z<3640)h=pondGrade(x,z,h);
+    if(x< -5040&&x> -5740&&z>3150&&z<3640||x< -2573&&x> -2659&&z>3484&&z<3568)
+      h=pondGrade(x,z,h);
     for(const g of grades){
       const X=x-g.x,Z=z-g.z;
       if(Math.abs(X)>g.range||Math.abs(Z)>g.range)continue;
@@ -634,7 +637,20 @@ function createStreetWorld(survey, detail) {
     }
     return result;
   }
-  function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
+  function areaName(x,z){
+    const zone=detail.zones?.find(o=>inPolygon(x,z,o.p));
+    if(zone)return zone.name;
+    if(x> -3746&&x< -2160&&z>2820&&z<3880){
+      const roads=at(x,z).roads;
+      // Trail endpoints share the highway centreline. Keep its label
+      // while on the carriageway, even where the shoulder is crossed.
+      const main=nearest(x,z,roads,s=>s.level===0);
+      if(main&&main.dist<=main.s.width*.5+1.86)return pineTrailName(main);
+      const road=nearest(x,z,roads);
+      if(road&&road.dist<=road.s.width*.5+1.86)return pineTrailName(road);
+      return pineTrailName(nearest(x,z,roads,s=>s.level<=5));
+    }
+  }
   return {museum:detail.museum,levelCrossings,tileSize,at,tile,ground,meshStep,grids,fineGrid,fineVertex,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

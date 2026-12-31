@@ -1489,6 +1489,7 @@ function drawStreetProp(B,world,o,quality){
     box(0,-.055,0,o.step,.19,.192,Math.round((x+z)*3)%3?'#ece7db':'#464545');
     return;
   }
+  if(kind.startsWith('pineTrail'))return drawPineTrailProp(B,f,o,quality,world);
   if(kind==='noParking'){
     const h=o.low?1.86:2.55;
     post(0,-.1,0,.033,h+.15,'#928f86');
@@ -1600,6 +1601,7 @@ function drawStreetProp(B,world,o,quality){
   if(kind!=='car'&&drawBoulevardProp(B,f,o,quality))return;
   if(kind!=='car'&&drawChurchProp(B,f,o,quality,world))return;
   if(kind!=='car')return drawSquareProp(B,f,o,quality);
+  if(o.forestParking)return drawPineTrailCar(B,f,o,quality);
   if(o.vineSedan)return drawVineSedan(B,f,o,quality);
   if(o.branchTruck)return drawBranchTruck(B,f,o,quality);
   if(o.orchardVan)return drawVineVan(B,f,o,quality);

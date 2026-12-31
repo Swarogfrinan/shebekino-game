@@ -224,8 +224,15 @@ west_river = unary_union(list(regions(west_wood[3104686])))
 add_area(west_river, 'water')
 # Elevations are relative game metres. The 32 m cells on the eastern
 # slopes straddle water and hillside, so the marks are estimates.
-for key, level, apron in ((1098857474, 3.557, 22), (1098857475, 4.097, 36), (1098858578, 12.381, 48)):
-    pond = west_ponds[key]
+# Open water inside the wooded swamp. The wetland outline is surveyed,
+# the smaller waterline and its irregular reed beds are estimates.
+marsh = next(e for e in land if e['id'] == 866328547)
+assert marsh['tags'].get('wetland') == 'swamp'
+pool = Polygon(points(marsh)).buffer(-7.23).buffer(2.61, 4)
+ponds = {**west_ponds, 866328547: pool}
+for key, level, apron in ((1098857474, 3.557, 22), (1098857475, 4.097, 36),
+                          (1098858578, 12.381, 48), (866328547, 27.079, 13)):
+    pond = ponds[key]
     q = list(pond.minimum_rotated_rectangle.exterior.coords)
     width, length = math.dist(q[0], q[1]), math.dist(q[1], q[2])
     cx, cz = (round((a+b)*.5, 3) for a, b in zip(q[0], q[2]))
@@ -1180,6 +1187,31 @@ for e in street_items:
                  meadow_plot(1680.139, -13.511), meadow_plot(1679.301, -19.509),
                  meadow_plot(1678.631, -23.263), meadow_plot(1677.935, -26.205), c,
                  meadow_plot(1675.798, -31.881), d, meadow_plot(1672.469, -36.651), bend]
+    if e['id'] == 589776873:
+        # Keep *all* survey nodes, especially the six path crossings.
+        # Between consecutive points on the bends, ease into the tangent
+        # of the next segment. Cap handles on long asymmetric corners.
+        assert guide[0] in points(by_way[1004345736])
+        assert guide[-1] == points(by_way[446901350])[0]
+        for branch in (589793970, 589776872, 804410716, 804410709, 804410717, 804410718):
+            assert len(set(points(by_way[branch])).intersection(guide)) == 1
+        legs = [complex(b[0]-a[0], b[1]-a[1]) for a, b in zip(guide, guide[1:])]
+        route = [guide[0]]
+        for k, leg in enumerate(legs):
+            left = legs[k-1] if k else leg
+            right = legs[k+1] if k+1 < len(legs) else leg
+            start = left/abs(left) + leg/abs(leg)
+            end = leg/abs(leg) + right/abs(right)
+            if abs(start-end) > .073 or abs(start) < 1.99 or abs(end) < 1.99:
+                a = start/abs(start)*min(abs(leg), abs(left), 16)/3
+                b = leg - end/abs(end)*min(abs(leg), abs(right), 16)/3
+                n = max(3, min(9, math.ceil(abs(leg)/3.2)))
+                for j in range(1, n):
+                    t = j/n
+                    p = complex(*guide[k]) + 3*t*(1-t)*((1-t)*a+t*b) + t**3*leg
+                    route.append((round(p.real, 2), round(p.imag, 2)))
+            route.append(guide[k+1])
+        guide = route
     if e['id'] == 446901350:
         # Both arcs are tangent at the mouth, with the original through
         # node at the junction. Preserve the two other forest accesses.

@@ -106,6 +106,7 @@ function makeStreetScene(world,detail,hooks){
       if(grove.kind==='bor'){
         const lane=x< -3730&&x> -5670&&z>3090&&z<4620;
         if(lane&&pineLaneOpening(x,z))continue;
+        if(x> -2770&&x< -2460&&z>3240&&z<3590&&pineTrailOpening(x,z))continue;
         const stand=Math.sin(.088*x+.029*z)*Math.cos(.13*z-.025*x);
         if(!valid(x,z,.838+stand*.135))continue;
         // An open bole, broken crowns and some much lower deciduous groups.
@@ -130,7 +131,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!prop.kind.startsWith('may')&&!prop.kind.startsWith('svc')&&!prop.kind.startsWith('tit')&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','matchGoal','yunostStand','playersBench','stadiumScore','yardLight','bayRoof','stadiumGate','bayTin','cutAsh','schoolRail','rink','yardSwitch','gardenGates','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','fmTank','fmVat','fmReservoir','fmManifold','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall','heatMain','coopScreen','railPower','railSteps','railSkip','siteHoard','fruitShade','supplyYard','skipBlue','ivoryWall','yardAwning','yardArt','yardDrying','yardGym','yardSwing','stationGate','binsYard','tinHut','pipeBridge','rampSurface','pipeSupport','whiteGarage','yardRoller','lowBrick','aggregate','drinksCabinet','borWall','borSign','borPole','borBranch','borShed'].includes(prop.kind))continue;
+      if(!quality&&!prop.kind.startsWith('pineTrail')&&!prop.kind.startsWith('may')&&!prop.kind.startsWith('svc')&&!prop.kind.startsWith('tit')&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','matchGoal','yunostStand','playersBench','stadiumScore','yardLight','bayRoof','stadiumGate','bayTin','cutAsh','schoolRail','rink','yardSwitch','gardenGates','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','fmTank','fmVat','fmReservoir','fmManifold','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall','heatMain','coopScreen','railPower','railSteps','railSkip','siteHoard','fruitShade','supplyYard','skipBlue','ivoryWall','yardAwning','yardArt','yardDrying','yardGym','yardSwing','stationGate','binsYard','tinHut','pipeBridge','rampSurface','pipeSupport','whiteGarage','yardRoller','lowBrick','aggregate','drinksCabinet','borWall','borSign','borPole','borBranch','borShed'].includes(prop.kind))continue;
       if(prop.kind==='car')batch.park(world,prop,()=>drawStreetProp(batch,world,prop,quality));
       else drawStreetProp(batch,world,prop,quality);
     }
