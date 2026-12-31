@@ -537,7 +537,7 @@ function detailPineApproach(site,model){
     [31.566,408.227,.523],[51.056,440.473,.55]];
   for(let i=0;i<posts.length;i++){
     const [u,v,a]=posts[i],next=posts[i+1];
-    put('spanBayLamp',u,v,a,{next:next&&point(...next),step:.203,fenceWidth:.195,
+    put('spanBayLamp',u,v,a,{next:next?point(...next):corner.point(5.622,55.385),pineBend:true,step:.203,fenceWidth:.195,
       brace:i===0,meshSeat:true});
   }
   for(let i=0;i<41;i++){

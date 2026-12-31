@@ -857,6 +857,7 @@ function drawStreetBuilding(T,batch,world,h,model,quality){
   if(model.tikhvin)return drawTikhvinBuilding(batch,world,model,quality);
   if(model.upperYard)return drawUpperYard(batch,world,h,model,quality);
   if(model.pineGable)return drawPineGable(batch,world,h,quality);
+  if(model.dok)return drawDokuchaevaHouse(batch,world,h,quality);
   if(model.agrosnab)return drawAgrosnabBuilding(batch,world,h,quality);
   if(model.grill)return drawFrunzeGrill(batch,world,quality);
   if(model.hall80)return drawMarketHall(T,batch,world,h,quality);
@@ -1499,6 +1500,7 @@ function drawStreetProp(B,world,o,quality){
     return;
   }
   if(kind.startsWith('pineTrail'))return drawPineTrailProp(B,f,o,quality,world);
+  if(kind.startsWith('spanDok'))return drawDokuchaevaProp(B,f,o,quality,world);
   if(kind.startsWith('span'))return drawSpanProp(B,f,o,quality,world);
   if(kind.startsWith('agro'))return drawAgrosnabProp(B,f,o,quality,world);
   if(kind.startsWith('pineFork'))return drawPineForkProp(B,f,o,quality,world);

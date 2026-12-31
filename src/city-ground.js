@@ -75,7 +75,7 @@ function createStreetGround(T,world,renderer,phone) {
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
-    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell)});
+    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell)||dokWet(cell)});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
     ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
@@ -505,6 +505,8 @@ function createStreetGround(T,world,renderer,phone) {
       paintOverpass(ctx,quality,x+size/2,z+size/2,size/2);
     if(x< -1700&&x+size> -2220&&z<3840&&z+size>3500)
       paintPineBay(ctx,quality,x+size/2,z+size/2,size/2);
+    if(x< -1410&&x+size> -1900&&z<3708&&z+size>3220)
+      paintDokuchaeva(ctx,quality,x+size/2,z+size/2,size/2);
     for(const crossing of marks)if(crossing.track){
       if(crossing.road.id===866328551)paintPineDeck(ctx,quality,crossing);
       else paintLevelCrossing(ctx,quality,crossing);
@@ -583,7 +585,7 @@ function createStreetGround(T,world,renderer,phone) {
       refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
-    if(agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell))material.onBeforeCompile=forecourtDetail;
+    if(agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell)||dokWet(cell))material.onBeforeCompile=forecourtDetail;
     else if(cell.areas.some(o=>o.finish?.pond)||pineForkRain(cell))material.onBeforeCompile=pondDetail;
     else if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);

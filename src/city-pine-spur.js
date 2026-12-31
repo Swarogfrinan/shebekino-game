@@ -631,6 +631,17 @@ function drawPineClassic(B,F,o,q){
   belt(shelf,hood,color,1.317);close(hood,.895);
   belt(hood,base,chrome,.816);belt(base,edge,'#263443',1.045);belt(edge,roof,color,1.17);
   close(roof,h,1.338);
+  if(o.dokRack){
+    for(const z of [.303,-.746]){
+      for(const d of [-1,1]){
+        box(d*.607,h-.096,z,.054,.191,.116,coal);
+        box(d*.584,h+.027,z,.092,.073,.102,rubber);
+        if(q)box(d*.623,h-.071,z,.031,.087,.059,chrome);
+      }
+      box(0,h+.082,z,1.298,.044,.061,coal);
+      if(q)box(0,h+.126,z,1.242,.011,.036,chrome);
+    }
+  }
   box(0,.492,L-.074,1.478,.253,.057,coal);
   box(0,.491,L-.042,.773,.245,.023,'#4e4b4d');
   box(0,.499,-L+.1,1.36,.233,.047,'#423238');

@@ -290,6 +290,7 @@ function shebekinoStreetDetails(){
   detailOverpass(site);
   detailPineBay(site);
   detailPineApproach(site,model);
+  detailDokuchaeva(site,model);
   detailPrichal({site,grades,stairs,model});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
@@ -306,7 +307,7 @@ function shebekinoStreetDetails(){
         {height:13+i%6,width:.25+.012*(i%5),wild:true});
     }
   }
-  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site),fineGrids:[pineSpurGrid,pineLoopGrid,...pineSouthGrids,...twoRiversGrids,...shishkinaGrids,...pineTrailGrids,...pineForkGrids,agrosnabGrid,overpassGrid,...pineBayGrids]};
+  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site),fineGrids:[pineSpurGrid,pineLoopGrid,...pineSouthGrids,...twoRiversGrids,...shishkinaGrids,...pineTrailGrids,...pineForkGrids,agrosnabGrid,overpassGrid,...pineBayGrids,...dokGrids]};
 }
 
 // In this block the even side faces north-west. The two opposite approaches

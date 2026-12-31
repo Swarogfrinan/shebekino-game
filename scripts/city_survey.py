@@ -1301,6 +1301,21 @@ for e in street_items:
                 curve.append((round(pos.real, 2), round(pos.imag, 2)))
             curve.append(last)
         guide = [*guide[:-4], *reversed(curve)]
+        west = points(by_way[1004345754])
+        first = points(by_way[1004345752])
+        assert first[0] in guide and west[0] in guide and west[-1] in guide
+        # The forest edge changes direction by six degrees beyond the bins.
+        ix = guide.index(west[0])
+        arc = guide[ix-2:ix+1]
+        assert len(arc) == 3
+        guide[ix-2:ix+1] = round_bends(arc)
+    if e['id'] == 1004345754:
+        # Keep the three original junctions. A short bend after the garage
+        # connects the patched lane to the second of the two dirt tracks.
+        assert guide[0] in points(by_way[223729668])
+        assert guide[2] == points(by_way[1004345753])[-1]
+        assert guide[-1] in points(by_way[223729668])
+        guide = round_bends(guide)
     if e['id'] == 589846116:
         # Retain the single forest junction on either side of the path.
         assert guide[0] in points(by_way[589776874])
@@ -1667,6 +1682,13 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 1004345756:
+        # The surface breaks up into two wheel tracks between garages.
+        assert guide[0] in points(by_way[223729668])
+        assert guide[-1] in points(by_way[1004345754])
+        width, level = 3.42, 3
+    if e['id'] == 1004345754:
+        width = 3.92  # Single asphalt strip beside the birches.
     if e['id'] == 60228865:
         width = 6.85
     if e['id'] == 201776848:
@@ -2884,7 +2906,30 @@ fronts = [
     (-914, -2462.2, 3807.4, 1, 'shed'),
     # White brick gable, annex and shed by the first curve on Dokuchaeva.
     (-921, -1813.5, 3650.5, 1, 'house'),
-    (-922, -1802.0, 3666.8, 1, 'shed')
+    (-922, -1802.0, 3666.8, 1, 'shed'),
+    # Street-facing brick cottages, paired garages and the small side lane.
+    (-923, -1797.29, 3627.30, 1, 'house'),
+    (-924, -1777.82, 3611.33, 1, 'house'),
+    (-925, -1774.35, 3607.73, 1, 'shed'),
+    (-926, -1766.02, 3600.48, 1, 'house'),
+    (-927, -1762.35, 3606.77, 1, 'shed'),
+    (-928, -1751.99, 3594.53, 1, 'shed'),
+    (-929, -1761.32, 3588.36, 1, 'shed'),
+    (-930, -1756.44, 3584.72, 1, 'shed'),
+    (-931, -1751.57, 3581.08, 1, 'shed'),
+    (-932, -1727.71, 3572.10, 1, 'house'),
+    (-933, -1720.46, 3580.44, 1, 'house'),
+    # Single-storey brick row on the inside of the bend, behind the gates.
+    (-934, -1668.04, 3512.22, 1, 'house'),
+    (-935, -1625.90, 3473.90, 1, 'shed'),
+    (-936, -1623.20, 3465.50, 1, 'shed'),
+    (-937, -1618.25, 3458.00, 1, 'house'),
+    (-938, -1663.88, 3568.30, 1, 'house'),
+    (-939, -1651.85, 3554.60, 1, 'house'),
+    (-940, -1637.40, 3540.45, 1, 'house'),
+    (-941, -1624.03, 3527.05, 1, 'house'),
+    (-942, -1608.52, 3513.88, 1, 'house'),
+    (-943, -1595.67, 3500.96, 1, 'house')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
@@ -2959,6 +3004,13 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 matches = front_index.query(g, predicate='contains')
                 if len(matches):
                     key, _, _, count, typ = fronts[matches[0]]
+                    if key == -923:
+                        # The later roof overhangs the entrance on the left.
+                        # The 2013 view through the gate shows open ground
+                        # and a car. Extend the wall flush to the white gable.
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 10
+                        g = Polygon([p[0], p[1], p[2]+.216*(p[2]-p[1]), *p[7:]])
                     if key == -237:
                         # The satellite roof also covers an open bench and
                         # two blue posts. Keep the waiting space accessible.
@@ -3064,7 +3116,14 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                         g = Polygon([p[1], p[5], p[6], p[7]])
                         record_block(-351, '', '', 1, 'shed', Polygon([p[0], p[1], p[8], p[9]]))
                     west_plates = {-306: '52', -308: '54', -310: '60'}
-                    if key in west_plates:
+                    # Google labels a run of panoramas "14". The wall by
+                    # the red garage reads 26. The neighbouring addresses
+                    # are estimates matched against the house sequence.
+                    dok_plates = {-921: '30', -923: '28', -924: '26', -926: '24',
+                                  -932: '19', -933: '22'}
+                    if key in dok_plates:
+                        record_block(key, 'улица Докучаева', dok_plates[key], count, typ, g)
+                    elif key in west_plates:
                         record_block(key, 'улица Фрунзе', west_plates[key], count, typ, g)
                     elif key in (-281, -283):
                         record_block(key, 'улица Мичурина', str(39 if key == -281 else 41), count, typ, g)
