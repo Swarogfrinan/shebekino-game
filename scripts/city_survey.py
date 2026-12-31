@@ -85,7 +85,15 @@ extent = town.buffer(90)
 connectors = {1046464190, 1004292885, 1004292886, 618716137, 992910162, 336665653}
 unclipped = {463657306, 1004292894, 1046464190, 1004292885, 1004292886,
              618716137, 992910162, 242971639, 940944330}
+# Both roads at the three-way fork beyond Titovka cross the
+# survey boundary. Retain the joint, including its access to the track.
+forest_fork = {231217073, 231217074, 255254162, 230625199, 230625198, 311490650,
+               301248745, 301248709, 255254169, 867516432, 600561269, 866328553}
+connectors.update(forest_fork)
+unclipped.update(forest_fork)
 bounds = box(*town.buffer(600).bounds)
+# The old pine forest continues past the resort road at the west edge.
+wood_bounds = box(bounds.bounds[0]-1480, *bounds.bounds[1:])
 roads, marks, plots, blocks, names = [], [], [], [], ['']
 ways = []
 road_surfaces = []
@@ -136,11 +144,12 @@ def simple_pieces(poly):
                 yield from simple_pieces(area.intersection(box(a, y - 1, b, Y + 1)))
 
 
-def add_area(poly, kind):
-    for g in simple_pieces(poly.intersection(bounds)):
+def add_area(poly, kind, *, finish=None, west=False):
+    extent = wood_bounds if west or kind in ('bor', 'water') else bounds
+    for g in simple_pieces(poly.intersection(extent)):
         coords = compact(list(g.exterior.coords)[:-1])
         if len(coords) >= 6:
-            plots.append([kind, coords])
+            plots.append([kind, coords, finish] if finish else [kind, coords])
             if kind == 'water':
                 water.append(g)
 
@@ -167,6 +176,9 @@ for e in land + parks:
         # Tall mixed skyline above the houses on Shishkina. Keep both
         # walking tracks in their own layer through the pine stand.
         kind = 'bor'
+    elif e['type'] == 'relation' and e['id'] == 12238570:
+        # Tall pines and low mixed growth on the left of the forest road.
+        kind = 'bor'
     elif natural in ('wood', 'scrub') or use == 'forest':
         kind = 'pine' if tags.get('leaf_type') == 'needleleaved' else 'wood'
     elif e['id'] == 929165427:
@@ -183,11 +195,110 @@ for e in land + parks:
     for polygon in regions(e):
         add_area(polygon, kind)
 
+# The two other stands do not intersect the current municipal boundary.
+# Clip the small overlap at the inside of the bend. Retain the open strip
+# between the side road and the embankment, and the gap around its spur.
+left_wood = unary_union(list(regions(next(e for e in parks if e['id'] == 12238570))))
+for e in read('pine2013'):
+    if e['id'] in (163568106, 3102888):
+        for polygon in regions(e):
+            add_area(polygon.difference(left_wood), 'bor' if e['id'] == 163568106 else 'wood')
+
+# Through the pines to the meadows at the Nezhegol bend. Use the
+# October-era stand for the first two junctions and the more complete
+# outline west of them. There are two small ponds behind the treeline.
+west_wood = {e['id']: e for e in read('westwood')}
+west_stand = unary_union(list(regions(west_wood[12163363])))
+old_stand = unary_union(list(regions(next(e for e in read('pine2013') if e['id'] == 163568106))))
+# Small standing waters appear later in the map history than the tracks.
+# Keep the three separate boundaries. Use a horizontal waterline and blend
+# back to the surrounding DEM outside the bank, independent of tile cuts.
+west_ponds = {key: unary_union(list(regions(west_wood[key])))
+              for key in (1098857474, 1098857475, 1098858578)}
+west_strip = box(-6015, 2835, -4856, 4122)
+old_west = old_stand.union(left_wood)
+add_area(west_stand.intersection(west_strip).difference(old_west), 'bor')
+far_bank = unary_union(list(regions(west_wood[4000610])))
+add_area(far_bank.intersection(west_strip).difference(west_stand.union(old_west)), 'wood', west=True)
+west_river = unary_union(list(regions(west_wood[3104686])))
+add_area(west_river, 'water')
+# Elevations are relative game metres. The 32 m cells on the eastern
+# slopes straddle water and hillside, so the marks are estimates.
+# Open water inside the wooded swamp. The wetland outline is surveyed,
+# the smaller waterline and its irregular reed beds are estimates.
+marsh = next(e for e in land if e['id'] == 866328547)
+assert marsh['tags'].get('wetland') == 'swamp'
+pool = Polygon(points(marsh)).buffer(-7.23).buffer(2.61, 4)
+ponds = {**west_ponds, 866328547: pool}
+for key, level, apron in ((1098857474, 3.557, 22), (1098857475, 4.097, 36),
+                          (1098858578, 12.381, 48), (866328547, 27.079, 13)):
+    pond = ponds[key]
+    q = list(pond.minimum_rotated_rectangle.exterior.coords)
+    width, length = math.dist(q[0], q[1]), math.dist(q[1], q[2])
+    cx, cz = (round((a+b)*.5, 3) for a, b in zip(q[0], q[2]))
+    ux, uz = (round((b-a)/width, 7) for a, b in zip(q[0], q[1]))
+    seat = [cx, cz, ux, uz, round(width/2, 2), round(length/2, 2), level, apron]
+    add_area(pond, 'water', finish={'pond': key, 'seat': seat})
+
+# Hand drawn zones, in the system of the first 166 m of the west track.
+# These describe the mix of trees, not a second set of road or river lines.
+# Cut around the mapped woods, the river and the open part of the meadow.
+def western_zone(*pts):
+    return Polygon([(-4817.5-.98667543*t+.16270096*v, 3737.19-.16270096*t-.98667543*v)
+                    for t, v in pts])
+
+
+willows = [
+    western_zone((825, -392), (1025, -368), (1205, -69), (861, 84),
+                 (788, 34), (765, -15), (713, -66), (695, -116), (803, -165)),
+    western_zone((652, 397), (849, 396), (829, 96), (802, 58), (761, 87),
+                 (789, 155), (775, 231), (752, 292), (693, 363)),
+    western_zone((308, 638), (516, 600), (784, 536), (698, 386), (623, 416), (563, 431),
+                 (531, 431), (476, 474), (398, 538), (317, 565), (228, 469), (173, 506)),
+    western_zone((235, 338), (251, 384), (275, 420), (332, 449), (379, 496),
+                 (392, 472), (300, 382), (257, 341)),
+    western_zone((580, 237), (596, 244), (615, 302), (604, 311), (582, 275)),
+    western_zone((419, 291), (456, 279), (479, 316), (463, 343), (455, 345), (446, 319)),
+    western_zone((392, 302), (367, 296), (333, 313), (353, 353), (377, 343), (364, 310)),
+]
+pines = [
+    western_zone((404, 123), (509, 175), (527, 220), (502, 234), (474, 220),
+                 (426, 194), (392, 176), (370, 182), (293, 95)),
+    western_zone((516, 60), (501, 153), (484, 156), (467, 183), (417, 160), (350, 103),
+                 (345, 45), (374, 11)),
+    western_zone((298, 173), (333, 120), (465, 221), (435, 263), (369, 280),
+                 (348, 305), (303, 343), (245, 296), (216, 245)),
+    western_zone((442, 231), (468, 228), (492, 242), (519, 278), (534, 294),
+                 (537, 320), (508, 330), (485, 315), (470, 285), (468, 265), (430, 259)),
+    western_zone((545, 204), (523, 233), (564, 260), (581, 254), (576, 238)),
+    western_zone((615, -30), (576, 45), (568, 8), (524, -60), (721, -111),
+                 (804, -158), (805, -148), (759, -79), (705, -32), (667, -15)),
+]
+openings = [
+    western_zone((378, 266), (397, 264), (433, 251), (437, 239), (409, 233), (381, 252)),
+    western_zone((337, 153), (353, 187), (366, 193), (375, 181), (372, 168), (347, 152)),
+    western_zone((704, -25), (777, -114), (829, -158), (835, -147),
+                 (761, -48), (702, 22), (641, 45), (617, 8), (608, -18), (660, -2)),
+]
+west_mask = unary_union([*openings, old_west, far_bank, west_stand, west_river,
+                         *[pond.buffer(1.7) for pond in west_ponds.values()]])
+groves = unary_union(willows)
+add_area(groves.difference(west_mask), 'wood', west=True)
+add_area(unary_union(pines).difference(west_mask.union(groves)), 'bor')
+
 # The road graph retains each shared OSM vertex. Never simplify by fitting
 # individual streets independently, which would detach minor junctions.
 street_items = read('streets')
 extra_ids = connectors - {item['id'] for item in street_items if item['type'] == 'way'}
 street_items.extend(e for e in read('links') if e['id'] in extra_ids)
+
+# These continuations are outside both the municipal boundary and the
+# central links excerpt. Include each way once, with its own node IDs.
+rivers = {e['id']: e for e in read('rivers') if e['type'] == 'way'}
+rivers_roads = {255265943, 378280094, 866328552, 589846123, 492286207}
+unclipped.update(rivers_roads)
+street_items.extend(rivers[j] for j in sorted(rivers_roads -
+                    {e['id'] for e in street_items if e['type'] == 'way'}))
 
 # Four narrow courtyards would otherwise paint the estimated 3.8 m wide
 # service road through a wall (as little as 0.57 m from the centre line).
@@ -223,6 +334,9 @@ def street_point(node, pos):
 # Match historic and modern ways by shared node IDs, including ways split
 # at a more recent date. Use the 2013 branch name only where the nodes agree.
 autumn = {e['id']: e for e in read('oldroads') if e['type'] == 'way'}
+# The first vertex of the spur is just outside oldroads.ql's west edge.
+forest_2013 = {e['id']: e for e in read('gates2013') if e['type'] == 'way'}
+forest_2014 = {e['id']: e for e in read('pine2014') if e['type'] == 'way'}
 chkalova = autumn[160468987]
 shevchenko = autumn[201394135]
 assert autumn[201972152]['nodes'][-2:] == [2119694120, 2119694116]
@@ -783,6 +897,10 @@ def meadow_node(way, index, u, v):
     return joint
 
 
+# The two gravel paths skirt opposite sides of the stop. The back
+# approach meets Mochalina before Shishkina, at its own junction.
+shop_exit = meadow_node(1004345731, len(by_way[1004345731]['nodes'])-2, 1678.63, 44.20)
+
 # Two wheel tracks cross the paving and meet at the building site. They
 # serve a private lot. The separate public descent is OSM way 446901341.
 elm_in = meadow_node(325356394, 18, 19.2, .88)
@@ -888,6 +1006,114 @@ marks.append(['crossing', *meadow_plot(673.43, 3.23), ''])
 # the former dormitory were unpainted in 2013.
 marks.extend([['crossing', *vertex(364460501, 3685052247), ''],
               ['crossing', *vertex(248990141, 4586496640), '']])
+# At the edge of the survey the point layer misses this crossing.
+# Use the common vertex of the road and railway, not an interpolated point.
+assert vertex(866328551, 719097912) == vertex(474201707, 719097912)
+marks.append(['rail_crossing', *vertex(866328551, 719097912), ''])
+# Branch in the pine forest. Keep the nearly southward mapped lane and
+# the uncharted approach to the parking lot separate. All coordinates
+# below are in metres in the local frame of the poplar avenue.
+def bor_plot(t, v):
+    return round(-4471.51-.989521*t+.144319*v, 2), round(4294.48-.144319*t-.989521*v, 2)
+
+
+hotel_fork = bor_plot(971.92, 83.41)
+gravel_entry = bor_plot(1026.85, 69.55)
+rail_reach(-166, 2, 2.98, [hotel_fork, bor_plot(988.4, 78.51), bor_plot(1007.05, 73.47),
+                           bor_plot(1016.72, 70.99), gravel_entry, bor_plot(1032.07, 69.25),
+                           bor_plot(1037.32, 69.53), bor_plot(1043.45, 70.25),
+                           bor_plot(1048.19, 70.89), bor_plot(1054.29, 72.19),
+                           bor_plot(1062.72, 74.67), bor_plot(1076.08, 79.49),
+                           bor_plot(1098.31, 87.37), bor_plot(1125.96, 96.54),
+                           bor_plot(1147.02, 102.96)])
+# Narrow, open leaf in the wider metal gate. The drive to the right of
+# it is independent and remains open under the cantilevered sign.
+hotel_wicket = bor_plot(1045.67, 64.42)
+rail_reach(-167, 4, 1.12, [gravel_entry, bor_plot(1037.46, 65.49), hotel_wicket,
+                           bor_plot(1051.32, 63.53), bor_plot(1064.75, 58.86)])
+
+
+def round_bends(guide):
+    # Join survey points with the bisector tangent. Keep the original
+    # centres at every junction and limit overshoot at unequal legs.
+    legs = [complex(b[0]-a[0], b[1]-a[1]) for a, b in zip(guide, guide[1:])]
+    route = [guide[0]]
+    for k, leg in enumerate(legs):
+        left = legs[k-1] if k else leg
+        right = legs[k+1] if k+1 < len(legs) else leg
+        start = left/abs(left) + leg/abs(leg)
+        end = leg/abs(leg) + right/abs(right)
+        if abs(start-end) > .073 or abs(start) < 1.99 or abs(end) < 1.99:
+            a = start/abs(start)*min(abs(leg), abs(left), 16)/3
+            b = leg - end/abs(end)*min(abs(leg), abs(right), 16)/3
+            n = max(3, min(9, math.ceil(abs(leg)/3.2)))
+            for j in range(1, n):
+                t = j/n
+                p = complex(*guide[k]) + 3*t*(1-t)*((1-t)*a+t*b) + t**3*leg
+                route.append((round(p.real, 2), round(p.imag, 2)))
+        route.append(guide[k+1])
+    return route
+
+
+# At the terminus the more recent paving of 810112729 crosses the
+# 2013 parking fan. Use the clear strip behind it, keeping the nodes
+# shared with the road into the forest and the walk towards Kooperativnaya.
+dok_angle = 2.3769270305046627
+
+
+def dok_location(b, t):
+    c, s = math.cos(dok_angle), math.sin(dok_angle)
+    return round(-1824.03427691 + b*c + t*s, 2), round(3633.51008139 - b*s + t*c, 2)
+
+
+def dok_crossing(source):
+    line = LineString(points(by_way[223729668])[1:3])
+    station = line.project(Point(source))
+    pt = line.interpolate(station)
+    joint = round(pt.x, 2), round(pt.y, 2)
+    rail_stubs.setdefault(223729668, []).append((1, station, joint))
+    return joint
+
+
+# Both contemporary surveys put the forest road at the same location by
+# the lamps. Resolve the intersection on the modern carriageway and move
+# the shared trail node on the same line. Do not disconnect the paths.
+old_lane = LineString(points(autumn[201972147])[:2])
+assert autumn[201972147]['nodes'][0] == lanes_2014[201972147]['nodes'][0] == 2119693959
+forest_joint = old_lane.intersection(LineString(points(by_way[223729668])[3:6]))
+tail0, tail1 = points(by_way[589776874])[-2:]
+forest_trail = old_lane.intersection(LineString([tail0, tuple(2*y-x for x,y in zip(tail0, tail1))]))
+assert old_lane.distance(Point(points(lanes_2014[201972147])[0])) < .4
+for node, joint in [(2119693959, forest_joint), (5631880277, forest_trail)]:
+    x, z = vertex(201972147, node)
+    assert 7 < joint.distance(Point(x, z)) < 9
+    court_offsets[node] = joint.x-x, joint.y-z
+
+
+assert not {270221582, 270221550}.intersection(by_way)
+memorial_path = points(lanes_2014[270221582])
+turning_path = points(lanes_2014[270221550])
+court_path = points(lanes_2014[270221534])[:7]
+junctions = points(by_way[270221547])
+assert turning_path[-1] == memorial_path[0] and court_path[5] == turning_path[0]
+assert court_path[0] == junctions[2] and memorial_path[-2] == junctions[1]
+dok_walk = dok_crossing(memorial_path[0])
+yard_walk = dok_crossing(court_path[3])
+# The first metres leave the modern axis slightly further north to
+# pass the parked bus. Route round the visible gable instead of cutting
+# through the building. Rejoin the surveyed path before the side drive.
+rail_reach(270221582, 5, 1.53, [dok_walk, dok_location(-34.41, 606.89),
+                                 dok_location(-38.91, 607.226), dok_location(-40.023, 604.67),
+                                 memorial_path[1], dok_location(-42.11, 594.296),
+                                 dok_location(-45.294, 592.133), dok_location(-55.257, 587.694),
+                                 dok_location(-57.27, 587.484), *memorial_path[3:]])
+# Restore the two crossings as walks, without assuming painted stripes.
+rail_reach(270221550, 5, 1.28, [*turning_path[1:3], dok_walk])
+rail_reach(-168, 4, 1.38, [court_path[0], dok_location(-65.262, 638.951),
+                            dok_location(-45.276, 644.287), yard_walk,
+                            court_path[4], court_path[5]])
+
+
 for e in street_items:
     tags = e['tags']
     kind = tags.get('highway', 'rail')
@@ -1030,6 +1256,187 @@ for e in street_items:
         guide[0] = bypass_2013
     if e['id'] == 1004345731:
         guide[:1] = [bypass_2013, meadow_plot(929.48, 21.58), meadow_plot(939.616, 18.16)]
+    if e['id'] == 866328549:
+        # Keep the eastern fork of the forest path on the same road node.
+        # The short street crosses the grass at a different angle from
+        # the gravel corner at the back of the shop.
+        assert e['nodes'] == [2396250715, 4441209711, 4441209708, 8074923174, 4441209707]
+        assert e['nodes'][0] == by_way[866328551]['nodes'][0]
+        assert e['nodes'][-1] == by_way[446901350]['nodes'][0] == by_way[589776873]['nodes'][-1]
+        a, b, c, d, bend = guide
+        guide = [a, meadow_plot(1685.464, 33.485), meadow_plot(1684.675, 28.065),
+                 meadow_plot(1683.847, 21.621), meadow_plot(1682.627, 10.281), b,
+                 meadow_plot(1680.139, -13.511), meadow_plot(1679.301, -19.509),
+                 meadow_plot(1678.631, -23.263), meadow_plot(1677.935, -26.205), c,
+                 meadow_plot(1675.798, -31.881), d, meadow_plot(1672.469, -36.651), bend]
+    if e['id'] == 589776873:
+        # Keep *all* survey nodes, especially the six path crossings.
+        # Between consecutive points on the bends, ease into the tangent
+        # of the next segment. Cap handles on long asymmetric corners.
+        assert guide[0] in points(by_way[1004345736])
+        assert guide[-1] == points(by_way[446901350])[0]
+        for branch in (589793970, 589776872, 804410716, 804410709, 804410717, 804410718):
+            assert len(set(points(by_way[branch])).intersection(guide)) == 1
+        guide = round_bends(guide)
+    if e['id'] == 136993562:
+        # The unbroken chord across the split would run through the
+        # foot of the fifth trestle. Keep both common nodes with
+        # Nezhegolskoye Shosse and the southbound ramp, and retain the
+        # crossing on the bridge centreline. Ease in and out of a short
+        # straight parallel to the raised divider, in the LOWER plane.
+        assert guide[0] in points(by_way[325356744])
+        assert guide[1] == points(by_way[44948990])[-1]
+        a, b = points(by_way[44948981])
+        vx, vz = ((b[0]-a[0])/math.dist(a, b), (b[1]-a[1])/math.dist(a, b))
+
+        def throat(offset):
+            t = 79.68 + .193 * offset
+            return (round(a[0]+t*vx+offset*vz, 2), round(a[1]+t*vz-offset*vx, 2))
+
+        def cubic(start, end, p, q):
+            for i in range(1, 7):
+                t = i/6
+                yield tuple(round((1-t)**3*x + 3*t*(1-t)*((1-t)*u+t*v) + t**3*y, 2)
+                            for x, u, v, y in zip(start, p, q, end))
+
+        first, last = throat(-6.19), throat(5.99)
+        approach = list(cubic(guide[0], first, (-2212.32, 3830.69), throat(-9.85)))
+        out = list(cubic(last, guide[1], throat(9.43), (-2188.4, 3832.78)))
+        guide = [guide[0], *approach, last, *out[:-1], *round_bends(guide[1:])]
+    if e['id'] in (44948989, 44948990, 258500485, 258500486, 136993560):
+        # The turns around the two planted islands have no sharp corner.
+        # Preserve the shared points of every spur.
+        if e['id'] == 44948990:
+            # Stay tangent at the fourth road crossing under the bridge.
+            p, q = guide[-3:-1]
+            guide[-2:-2] = [tuple(round(x+(y-x)*t, 2) for x, y in zip(p, q))
+                            for t in (.56, .82, .937)]
+        guide = round_bends(guide)
+    if e['id'] == 44948984:
+        # Keep the railway-side tangent, the two forecourt exits and
+        # both woodland paths. Short shoulders localise the curvature
+        # to the approach and departure of the bend.
+        for other in (1004292898, 1004292899, 589846116, 849575409, 223729668):
+            count = len(set(guide).intersection(points(by_way[other])))
+            assert count == (2 if other == 1004292899 else 1)
+        p0, p1 = guide[2:4]
+        q0, q1 = guide[12:14]
+        def lead(start, end):
+            t = 17.5 / math.dist(start, end)
+            return tuple(round(u+(v-u)*t, 2) for u, v in zip(start, end))
+        guide.insert(13, lead(q0, q1))
+        guide.insert(3, lead(p1, p0))
+        guide = round_bends(guide)
+    if e['id'] == 223729668:
+        # The last 135 m of the approach adjoin a gentle left bend.
+        # Cubic segments with one shared tangent at each survey point
+        # remove the two angular changes in the opposite lane. A shorter
+        # control leg on the long side keeps the start nearly straight.
+        assert guide[-1] == points(by_way[44948984])[-1]
+        p, q = guide[-1], guide[-2]
+        ux, uz = ((q[0]-p[0])/math.dist(p, q), (q[1]-p[1])/math.dist(p, q))
+        def approach(t, side):
+            return round(p[0]+t*ux+side*uz, 2), round(p[1]+t*uz-side*ux, 2)
+        a, b = guide[-5:-3]
+        t = 25 / math.dist(a, b)
+        tail = tuple(round(v+(u-v)*t, 2) for u, v in zip(a, b))
+        # A leading straight followed by a constant increase in heading.
+        axis = [p, approach(63, -1.935), approach(97, -2.265),
+                q, guide[-3], b, tail]
+        curve = [p]
+        slopes = [-.042, -.019, .025, .132, .367, .523, .547]
+        for j, (first, last) in enumerate(zip(axis, axis[1:])):
+            d = math.dist(first, last)
+            n = 1 if j == 0 else math.ceil(d/4.5)
+            controls = []
+            for pt, angle, step in [(first, slopes[j], d/3), (last, slopes[j+1], -d/3)]:
+                c, s = math.cos(angle), math.sin(angle)
+                controls.append(complex(*pt) + complex(ux*c+uz*s, uz*c-ux*s)*step)
+            for i in range(1, n):
+                f = i/n
+                k = 1-f
+                pos = (complex(*first)*k**3 + 3*f*k*(k*controls[0]+f*controls[1])
+                       + complex(*last)*f**3)
+                curve.append((round(pos.real, 2), round(pos.imag, 2)))
+            curve.append(last)
+        guide = [*guide[:-4], *reversed(curve)]
+        west = points(by_way[1004345754])
+        first = points(by_way[1004345752])
+        assert first[0] in guide and west[0] in guide and west[-1] in guide
+        # The forest edge changes direction by six degrees beyond the bins.
+        ix = guide.index(west[0])
+        arc = guide[ix-2:ix+1]
+        assert len(arc) == 3
+        guide[ix-2:ix+1] = round_bends(arc)
+        # Keep the long straight a single alignment, but make the change
+        # of shoulder treatment independent of the next junction.
+        assert guide[1] == points(by_way[270221543])[0]
+        a, b = guide[:2]
+        t = 1 - 84 / math.dist(a, b)
+        guide.insert(1, tuple(round(v+(u-v)*t, 2) for v, u in zip(a, b)))
+    if e['id'] == 810112729:
+        assert guide[0] == street_point(5631880277, points(by_way[201972147])[1])
+        assert guide[-1] == points(by_way[270221534])[0]
+        guide = [*guide[:3], dok_location(-5.347, 575.449), dok_location(-4.493, 585.323),
+                 dok_location(-4.544, 597.261), dok_location(-6.846, 604.149),
+                 turning_path[1], turning_path[0], *guide[-2:]]
+    if e['id'] == 1004345754:
+        # Keep the three original junctions. A short bend after the garage
+        # connects the patched lane to the second of the two dirt tracks.
+        assert guide[0] in points(by_way[223729668])
+        assert guide[2] == points(by_way[1004345753])[-1]
+        assert guide[-1] in points(by_way[223729668])
+        guide = round_bends(guide)
+    if e['id'] == 589846116:
+        # Retain the single forest junction on either side of the path.
+        assert guide[0] in points(by_way[589776874])
+        assert guide[-1] in points(by_way[44948984])
+        guide = round_bends(guide)
+    if e['id'] == 1004292899:
+        assert guide[2] == points(by_way[1004292900])[0]
+        # Keep the approach clear of the kiosk. Leave a straight
+        # through the bay and turn by the trees behind it.
+        p, q = guide[0:2]
+        ux, uz = ((q[0]-p[0])/math.dist(p, q), (q[1]-p[1])/math.dist(p, q))
+        def bay(t, b):
+            return round(p[0]+t*ux+b*uz, 2), round(p[1]+t*uz-b*ux, 2)
+        guide[1:1] = [bay(9, .88), bay(17, 1.16), bay(29, 1.16)]
+        guide = round_bends(guide)
+    if e['id'] == 136993565:
+        # Pale, two-lane turn-off. Only the painted triangle separates
+        # the two lanes at the fork in the September and October views.
+        assert guide[0] in points(by_way[1004345736])
+        assert guide[-2] == points(by_way[182828132])[-1]
+        assert guide[-1] == points(by_way[44948983])[0] == points(by_way[44948984])[0]
+        guide = round_bends(guide)
+    if e['id'] == 182828132:
+        # The pale apron ends at a single track among the pine trunks.
+        # Put a control point on the straight to round only its last bend.
+        a, b = guide[:2]
+        t = 21 / math.dist(a, b)
+        guide.insert(1, tuple(round(v + (u - v) * t, 2) for u, v in zip(a, b)))
+        guide = round_bends(guide)
+    if e['id'] == 44948983:
+        assert guide[-1] in points(by_way[1004345736])
+        guide = round_bends(guide)
+    if e['id'] == 446901350:
+        # Both arcs are tangent at the mouth, with the original through
+        # node at the junction. Preserve the two other forest accesses.
+        a, b, c = guide[:3]
+        guide[:3] = [a, meadow_plot(1667.551, -40.527), b, meadow_plot(1661.576, -43.085), c,
+                     meadow_plot(1642.839, -46.367), meadow_plot(1609.824, -50.636)]
+    if e['id'] == 866328546:
+        guide[:1] = [shop_exit] + [meadow_plot(u, v) for u, v in [
+            (1682.07, 46.29), (1685.42, 49.94), (1688.58, 54.058), (1690.63, 58.138),
+            (1694.7, 66.782), (1696.75, 76.4), (1698.74, 86.05)]]
+    if e['id'] == 866328550:
+        # The 2013 alignment of 231218936 still shared this node with the
+        # through road. Retain the current junction behind the brick wall.
+        main = by_way[1004345731]
+        guide[:2] = [points(main)[main['nodes'].index(2396250721)]] + [
+            meadow_plot(u, v) for u, v in [
+                (1643.22, 71.637), (1650.041, 72.691), (1659.717, 74.582), (1667.315, 76.281),
+                (1674.634, 78.639), (1681.987, 81.278), (1691.66, 85.686)]]
     if e['id'] == 1004345733:
         # Circulate on the outer side of the unloading bays, preserving
         # both driveways on the bypass.
@@ -1177,6 +1584,145 @@ for e in street_items:
         guide[7:10] = [park_field(276.19, 26.55), park_field(332.79, 21.75),
                        park_field(350.3, 19.85)]
         guide[17:18] = [park_field(352.7, 107.3), park_field(278.72, 113.72)]
+    if e['id'] == 255254162:
+        # Keep the hard-surface spur tied to the original junction on 60228853.
+        assert 2391097506 in autumn[60228853]['nodes'] and 2391097506 in e['nodes']
+        # An isolated shape vertex on a long, shallow left sweep in
+        # October 2013. Do not straighten or move either junction.
+        i = e['nodes'].index(748235311)
+        a, b, c = guide[i-1:i+2]
+        lo = LineString([b, a]).interpolate(37.8).coords[0]
+        hi = LineString([b, c]).interpolate(37.8).coords[0]
+        guide[i:i+1] = [
+            tuple(round((1-t)**2 * u + 2*t*(1-t)*v + t*t*w, 2)
+                  for u, v, w in zip(lo, b, hi))
+            for t in (j / 12 for j in range(13))
+        ]
+        # The trees on the inside of the S are visible past the curve.
+        # Ease the steering through the unshared bends, in ground metres.
+        # The pair of junctions at the end must remain 6.58 m apart.
+        for node, radius in ((8074923381, 23), (748234942, 33)):
+            i = guide.index(points(e)[e['nodes'].index(node)])
+            a, b, c = guide[i-1:i+2]
+            lo = LineString([b, a]).interpolate(radius).coords[0]
+            hi = LineString([b, c]).interpolate(radius).coords[0]
+            guide[i:i+1] = [
+                tuple((1-t)**2*u + 2*t*(1-t)*v + t*t*w for u, v, w in zip(lo, b, hi))
+                for t in (j/6 for j in range(7))
+            ]
+        assert e['nodes'][-2:] == [748234806, 2609644093]
+        a, b, c = guide[-3:]
+        # Approach from the northeast, on a shallow sweep between the
+        # ploughed verges. The final arc is tangent to the cross road.
+        u, v = LineString([b, a]).interpolate(17.5).coords[0]
+        guide[-2:-2] = [(u, v), (b[0]+5.99, b[1]-9.52),
+                       (b[0]+3.14, b[1]-4.74), (b[0]+1.66, b[1]-2.12)]
+        guide[-1:-1] = [(b[0]-1.74, b[1]+1.31), (c[0]+2.27, c[1]-.12)]
+    if e['id'] == 255254169:
+        # Drawn from the far end. The tip by the two twisted pines is
+        # shared with the straight sandy track and the oncoming asphalt.
+        assert e['nodes'][-1] == forest_2014[255254169]['nodes'][-1]
+        # A shallow dip between two staggered pools, then an S over
+        # the crest. Only interpolate the inside of these two chords.
+        # The lane is traversed east to west, opposite to OSM order.
+        i = e['nodes'].index(2609648354)
+        a, b, c = guide[i-1:i+2]
+        ux, uz = ((x-y)/math.dist(b, c) for x, y in zip(b, c))
+        def curve_site(t, offset):
+            return b[0]+t*ux-uz*offset, b[1]+t*uz+ux*offset
+        p = curve_site(-61, 1.28)
+        q = curve_site(0, -.99)
+        def bezier(s, l, r, f, n):
+            return [tuple((1-t)**3*w + 3*t*(1-t)**2*x + 3*t*t*(1-t)*y + t**3*z
+                          for w, x, y, z in zip(s, l, r, f))
+                    for t in (j/n for j in range(1, n+1))]
+        curve = bezier(c, curve_site(-84, .17), curve_site(-75, 1.28), p, 5)
+        curve += bezier(p, curve_site(-38, 1.28), curve_site(-18, -2.52), q, 8)
+        curve += bezier(q, curve_site(21, .795), curve_site(41, 13.95), a, 8)
+        guide[i:i+1] = reversed(curve[:-1])
+        # The north-facing side trail and the transverse cut must meet
+        # the same vertex. Fair the approach through the two inside bends.
+        assert e['nodes'][:7] == [2609648366, 2609648364, 5632427790, 2609648362,
+                                   2609648360, 2609648358, 5632427789]
+        end, south, sweep, junction, west, knot, start = guide[:7]
+        arc = bezier(start, bor_plot(730.16, 25.13), bor_plot(754.38, 28.87), knot, 8)
+        arc += bezier(knot, bor_plot(805.26, 53.09), bor_plot(814.73, 52.56),
+                      bor_plot(847.46, 70.8), 9)
+        arc += bezier(arc[-1], bor_plot(864.05, 80.04), bor_plot(876.82, 87.98), west, 6)
+        arc += bezier(west, bor_plot(901.55, 98.52), bor_plot(910.79, 99.87), junction, 6)
+        arc += bezier(junction, bor_plot(931.7, 96.49), bor_plot(942.97, 93.35), sweep, 5)
+        arc += bezier(sweep, bor_plot(961.7, 87.22), bor_plot(966.07, 85.49), hotel_fork, 4)
+        arc += bezier(hotel_fork, bor_plot(978.71, 80.99), bor_plot(980.34, 75.99), south, 6)
+        guide[:6] = [end] + arc[::-1]
+        a, b = guide[-2:]
+        guide[-1:-1] = [LineString([b, a]).interpolate(10.23).coords[0],
+                        (b[0]-4.39, b[1]-.46)]
+    if e['id'] == 867516432:
+        # The mouth of the transverse firebreak is offset to the north
+        # of the west approach. Keep the loop as far as the second cut.
+        assert forest_2013[163568104]['nodes'][-1] == e['nodes'][-1]
+        guide = guide[e['nodes'].index(5632427785):]
+    if e['id'] == 866328553:
+        assert e['nodes'][0] == 5632427785
+        assert 1752436204 in e['nodes']
+    if e['id'] == 255265943:
+        assert e['nodes'][0] == by_way[255254169]['nodes'][0]
+        assert e['nodes'][-1] == by_way[866328553]['nodes'][-1]
+    if e['id'] == 378280094:
+        assert e['nodes'][0] in by_way[311490650]['nodes']
+        assert e['nodes'][-1] == by_way[866328552]['nodes'][0]
+        # Single mouth on sand, then the path turns north into the pines.
+        guide[-1:-1] = [bor_plot(949.48, 147.23), bor_plot(938.08, 132.44),
+                        bor_plot(930.82, 118.36), bor_plot(927.74, 105.11), bor_plot(925.01, 101.09)]
+    if e['id'] == 866328552:
+        assert e['nodes'][-1] == by_way[492286207]['nodes'][0]
+        guide[1:1] = [bor_plot(925.22, 99.69), bor_plot(932.87, 104.94), bor_plot(944.92, 109.62)]
+    if e['id'] == 492286207:
+        assert e['nodes'][-1] == by_way[311490650]['nodes'][-1]
+    if e['id'] == 589846123:
+        assert e['nodes'][0] in by_way[255265943]['nodes']
+    if e['id'] == 600561269:
+        assert e['nodes'] == [2609644093, 1752436204]
+        assert e['nodes'][-1] in autumn[60228853]['nodes']
+        # Taper from the broad muddy clearing to the southbound ruts.
+        a, b = guide
+        guide[1:1] = [(a[0]-2.12, a[1]+6.78), (a[0]-11.09, a[1]+15.47),
+                      LineString([a, b]).interpolate(42.89).coords[0]]
+    if e['id'] == 231217073:
+        # The last bend and end of the asphalt differed in 2013. Join
+        # at a vertex common to both surveys, after the track has split.
+        old = autumn[231217073]
+        pivot = e['nodes'].index(2396231961)
+        assert guide[pivot] == points(old)[old['nodes'].index(2396231961)]
+        guide[pivot:] = points(old)[old['nodes'].index(2396231961):]
+    if e['id'] == 311490650:
+        # The westbound part of the 2013 road received its own ID later.
+        assert [e['nodes'][0], e['nodes'][2]] == forest_2013[230625199]['nodes'][1:3]
+        assert e['nodes'][1] == forest_2014[301248745]['nodes'][-1]
+        # A shallow bend before the Y. Both OSM junctions stay fixed.
+        origin, joint = guide[:2]
+        ux, uz = ((j-i) / math.dist(origin, joint) for i, j in zip(origin, joint))
+        guide[1:1] = [(round(origin[0]+t*ux-v*uz, 2), round(origin[1]+t*uz+v*ux, 2))
+                      for t, v in ((87.2, 0), (103.52, -.24), (119.81, -.91),
+                                   (126.26, -1.04), (136.22, -.82), (154.33, -.07))]
+    if e['id'] == 301248745:
+        # The fork was drawn nearly 160 m too far east on the first
+        # survey. Use the later position, visible in the October view.
+        assert (e['nodes'][0], e['nodes'][-1]) == (3049898101, 3049897912)
+    if e['id'] == 301248709:
+        # Loop back to the same sliding gate via the left side of the
+        # paved court. Allow for the end of the left row of parked cars.
+        assert e['nodes'][-1] == forest_2014[301248709]['nodes'][-1] == 2391097517
+        assert e['nodes'][-3] == 3053377165
+        a, b = points(by_way[230625198])
+        ux, uz = ((j-i) / math.dist(a, b) for i, j in zip(a, b))
+        guide[-2:-1] = [(round(a[0]+t*ux-v*uz, 2), round(a[1]+t*uz+v*ux, 2))
+                         for t, v in ((327.14, -47.18), (320.76, -25.42), (317.19, -13.74),
+                                      (314.85, -8.09), (311.94, -4.62), (307.88, -2.02),
+                                      (303.45, -.57), (298.18, -.07))]
+    if e['id'] == 231217074:
+        # Stored in reverse order. Stop at the historic end of the track.
+        guide = guide[e['nodes'].index(autumn[231217074]['nodes'][0]):]
     if e['id'] == 1549283394:
         guide = guide[:2]
     if e['id'] == 1548268754:
@@ -1207,6 +1753,18 @@ for e in street_items:
     level = LEVEL[kind]
     if tags.get('surface') in ('earth', 'ground', 'fine_gravel', 'unpaved'):
         level = 5 if level >= 4 else 3
+    if e['id'] == 810112729:
+        width, level = 1.41, 5
+    if e['id'] == 1004345755:
+        assert guide[0] in points(by_way[1004345754])
+        width, level = 3.34, 3
+    if e['id'] == 1004345756:
+        # The surface breaks up into two wheel tracks between garages.
+        assert guide[0] in points(by_way[223729668])
+        assert guide[-1] in points(by_way[1004345754])
+        width, level = 3.42, 3
+    if e['id'] == 1004345754:
+        width = 3.92  # Single asphalt strip beside the birches.
     if e['id'] == 60228865:
         width = 6.85
     if e['id'] == 201776848:
@@ -1249,8 +1807,20 @@ for e in street_items:
         width = 3.24
     if e['id'] == 1349805124:
         width = 3.2
+    if e['id'] == 44948983:
+        # Two lanes between white edge markings in October 2013.
+        # The later OSM lanes=1 attribute does not describe that view.
+        width = 7.04
+    if e['id'] == 182828132:
+        level, width = 3, 3.26
     if e['id'] == 1548268756:
         level, width = 3, 3.44
+    if e['id'] == 231218933:
+        # Second access lane, between the kitchen garden and the brick arch.
+        level, width = 3, 3.42
+    if e['id'] == 231218932:
+        # Single gravel track to Nezhury, narrower than a two-lane road.
+        level, width = 3, 3.14
     if e['id'] == 160393867:
         width = 4.65
     if e['id'] == 1549030969:
@@ -1299,6 +1869,46 @@ for e in street_items:
         level, width = 3, 3.31
     if e['id'] == 519137507:
         level, width = 3, 3.17
+    if e['id'] in (866328546, 866328550):
+        level, width = 3, 3.94
+    if e['id'] == 866328549:
+        width = 3.56
+    if e['id'] == 866328551:
+        width = 5.43
+    if e['id'] == 231217073:
+        level, width = 1, 3.68
+    if e['id'] == 255254162:
+        # The wide wheel tracks are on sand, outside the pavement.
+        level, width = 1, 4.24
+    if e['id'] == 255254169:
+        level, width = 1, 3.28
+    if e['id'] == 255265943:
+        level, width = 3, 3.08
+    if e['id'] == 492286207:
+        level, width = 3, 2.92
+    if e['id'] in (378280094, 866328552, 589846123):
+        level, width = 5, 1.48 if e['id'] != 589846123 else 1.16
+    if e['id'] == 600561269:
+        level, width = 3, 3.54
+    if e['id'] == 867516432:
+        level, width = 3, 3.12
+    if e['id'] == 866328553:
+        level, width = 3, 2.92
+    if e['id'] == 230625199:
+        # The 2013 map called this a track. The October view shows pavement.
+        assert e['nodes'] == forest_2013[230625199]['nodes'][:2]
+        level, width = 1, 3.04
+    if e['id'] == 230625198:
+        assert e['nodes'] == forest_2013[230625198]['nodes']
+        level, width = 1, 3.17
+    if e['id'] == 311490650:
+        level, width = 3, 3.37
+    if e['id'] == 301248745:
+        level, width = 3, 2.83
+    if e['id'] == 301248709:
+        level, width = 2, 3.23
+    if e['id'] == 231217074:
+        level, width = 3, 2.92
     if e['id'] == 938767957:
         width = 5.19
     if e['id'] == 1004345794:
@@ -2049,6 +2659,197 @@ meadow_block(-646, 1287.290, 7.993, 3.812, 6.293, -.097, kind='shed')
 meadow_block(-647, 1287.910, -0.770, 4.58, 4.72, -.041, kind='shed')
 meadow_block(-648, 1294.840, 0.270, 7.94, 4.43, -.325, kind='shed')
 meadow_block(-649, 1300.960, 1.740, 3.62, 5.62, -.211, kind='shed')
+# At the gravel link. Types and elevations behind the first yards are estimates.
+meadow_block(-650, 1299.589, 67.570, 9.842, 13.191, -.145, number='103')
+meadow_block(-651, 1292.808, 67.162, 3.588, 13.092, -.145, kind='shed')
+meadow_block(-652, 1306.185, 68.059, 3.146, 12.266, -.145, kind='shed')
+meadow_block(-653, 1288.936, 72.045, 2.008, 4.997, -.145, kind='shed')
+meadow_block(-654, 1294.029, 79.982, 5.344, 11.632, -.145, kind='shed')
+meadow_block(-655, 1285.581, 55.377, 2.663, 3.336, -.139, kind='shed')
+meadow_block(-656, 1302.422, 19.139, 6.604, 8.448, -.253)
+meadow_block(-657, 1311.376, 23.483, 7.931, 11.279, -.253)
+meadow_block(-658, 1318.175, 17.920, 2.173, 6.247, -.253, kind='shed')
+meadow_block(-659, 1311.370, 3.730, 7.09, 6.34, -.087, kind='shed')
+meadow_block(-660, 1326.294, 24.133, 9.751, 13.12, -.143)
+meadow_block(-661, 1332.897, 19.079, 1.627, 7.88, -.143, kind='shed')
+meadow_block(-662, 1339.200, 25.660, 10.1, 12.18, -.066)
+meadow_block(-663, 1340.190, 12.070, 9.36, 6.49, -.229, kind='shed')
+meadow_block(-664, 1315.180, 90.210, 10.75, 6.41, -.073, kind='shed')
+meadow_block(-665, 1320.646, 64.442, 9.882, 12.297, -.13)
+meadow_block(-666, 1313.759, 63.025, 3.991, 10.352, -.13, kind='shed')
+meadow_block(-667, 1327.340, 64.323, 3.114, 10.313, -.13, kind='shed')
+meadow_block(-668, 1330.350, 64.283, 2.216, 7.11, -.13, kind='shed')
+meadow_block(-669, 1319.083, 25.588, 3.65, 7.891, -.11, kind='shed')
+meadow_block(-670, 1347.160, 70.830, 10.071, 16.144, -.118)
+meadow_block(-671, 1354.638, 69.733, 3.55, 9.789, -.113, kind='shed')
+meadow_block(-672, 1346.480, 92.260, 7.42, 5.14, -.195, kind='shed')
+meadow_block(-673, 1354.440, 114.000, 4.03, 13.16, -.151, kind='shed')
+meadow_block(-674, 1338.090, 145.050, 13.2, 10.38, -.229)
+meadow_block(-675, 1311.940, 140.870, 12.57, 10.06, -.177)
+meadow_block(-676, 1314.820, 124.350, 9.27, 8.1, -.239, kind='shed')
+meadow_block(-677, 1304.870, 120.030, 6.59, 8.31, -.125, kind='shed')
+meadow_block(-678, 1326.960, 179.560, 8.35, 15.05, -.261)
+meadow_block(-679, 1312.340, 176.620, 14.59, 14.76, -.21)
+meadow_block(-680, 1293.860, 135.480, 9.44, 14.97, -.231)
+meadow_block(-681, 1343.160, 179.420, 8.57, 9.55, -.317)
+# At the two consecutive brick houses, one with an unfinished upper arcade.
+meadow_block(-682, 1359.215, 67.011, 4.192, 10.07, -.095, kind='shed')
+meadow_block(-683, 1369.458, 80.719, 13.027, 23.628, -.122, number='109')
+meadow_block(-684, 1358.079, 90.880, 6.413, 11.316, -.142, kind='shed')
+meadow_block(-685, 1382.520, 85.291, 5.51, 15.915, -.148, kind='shed')
+meadow_block(-686, 1384.617, 69.472, 10.796, 13.984, -.117)
+meadow_block(-687, 1392.115, 74.884, 4.77, 17.465, -.124, kind='shed')
+meadow_block(-688, 1402.233, 73.837, 14.279, 18.126, -.094)
+meadow_block(-689, 1405.215, 91.083, 13.352, 12.535, -.198, kind='shed')
+meadow_block(-690, 1409.230, 105.890, 7.79, 9.21, -.098, kind='shed')
+meadow_block(-691, 1355.460, 28.250, 9.26, 9.66, -.195)
+meadow_block(-692, 1360.690, 9.300, 14.73, 6.07, -.076, kind='shed')
+meadow_block(-693, 1371.200, 30.270, 8.225, 8.664, -.324)
+meadow_block(-694, 1378.030, 12.290, 5.19, 4.77, -.082, kind='shed')
+meadow_block(-695, 1383.364, 32.830, 6.372, 8.456, -.211)
+meadow_block(-696, 1388.891, 33.420, 4.415, 9.714, -.213, kind='shed')
+meadow_block(-697, 1397.936, 34.374, 8.773, 10.498, -.128, number='202')
+meadow_block(-698, 1403.900, 34.188, 2.747, 9.91, -.128, kind='shed')
+meadow_block(-699, 1409.528, 34.602, 4.249, 7.642, -.111, kind='shed')
+meadow_block(-700, 1389.168, 22.706, 11.687, 9.42, -.224, kind='shed')
+meadow_block(-701, 1402.409, 23.867, 8.309, 8.31, -.217, kind='shed')
+
+# White brick gables, side garages and orchard beyond the second arcade.
+meadow_block(-702, 1426.555, 76.685, 16.913, 12.819, -.145, floors=2)
+meadow_block(-703, 1449.894, 79.316, 9.313, 13.589, -.097)
+meadow_block(-704, 1466.385, 87.258, 10.074, 11.816, -.134)
+meadow_block(-705, 1489.135, 87.482, 11.79, 11.419, -.144, floors=2)
+meadow_block(-706, 1443.302, 75.771, 4.157, 7.867, -.097, kind='shed')
+meadow_block(-707, 1473.401, 87.736, 3.719, 9.845, -.134, kind='shed')
+meadow_block(-708, 1442.713, 82.677, 3.095, 4.519, -.115, kind='shed')
+meadow_block(-709, 1444.435, 91.642, 4.768, 10.224, -.24, kind='shed')
+meadow_block(-710, 1496.846, 102.874, 15.683, 10.291, -.149, kind='shed')
+meadow_block(-711, 1420.703, 33.712, 8.848, 10.147, -.088)
+meadow_block(-712, 1422.599, 20.584, 8.018, 12.788, -.172, kind='shed')
+meadow_block(-713, 1434.664, 35.347, 6.531, 9.301, -.18)
+meadow_block(-714, 1444.784, 38.170, 5.291, 6.971, -.384)
+meadow_block(-715, 1455.244, 38.873, 5.81, 6.835, -.184)
+meadow_block(-716, 1463.624, 38.464, 3.69, 6.703, -.088, kind='shed')
+meadow_block(-717, 1469.667, 39.501, 8.269, 8.353, -.087)
+meadow_block(-718, 1486.309, 41.125, 9.897, 11.432, -.076)
+meadow_block(-719, 1430.491, 18.082, 3.969, 4.482, -.05, kind='shed')
+meadow_block(-720, 1430.725, 11.068, 4.305, 4.162, -.14, kind='shed')
+meadow_block(-721, 1454.830, 22.129, 4.823, 7.594, -.12, kind='shed')
+meadow_block(-722, 1465.012, 24.614, 3.858, 11.443, -.097, kind='shed')
+meadow_block(-723, 1465.681, 13.305, 3.949, 6.957, .021, kind='shed')
+meadow_block(-724, 1474.295, 18.213, 10.813, 5.263, -.082, kind='shed')
+meadow_block(-725, 1490.421, 15.455, 11.21, 6.298, -.194, kind='shed')
+
+# Brick-and-white corner and covered veranda on the second lane to Nezhury.
+meadow_block(-726, 1570.589, 90.162, 19.914, 14.921, -.152, floors=2, number='127')
+meadow_block(-727, 1576.009, 114.294, 7.143, 3.015, -.283, kind='shed')
+meadow_block(-728, 1559.429, 103.300, 5.128, 8.35, -.207, kind='shed')
+
+# The two gables, the red house with five windows and the swing on Mochalina.
+meadow_block(-729, 1511.802, 91.378, 12.436, 15.872, -.181, floors=2)
+meadow_block(-730, 1532.927, 87.539, 16.186, 12.926, -.159)
+meadow_block(-731, 1504.358, 87.456, 3.54, 10.549, -.181)
+meadow_block(-732, 1543.869, 84.936, 4.492, 4.887, -.159)
+meadow_block(-733, 1528.449, 95.925, 7.387, 4.932, -.159, kind='shed')
+meadow_block(-734, 1510.799, 103.882, 4.848, 4.638, -.076, kind='shed')
+meadow_block(-735, 1521.030, 106.300, 4.61, 7.85, -.11, kind='shed')
+meadow_block(-736, 1530.650, 102.070, 6.02, 4.79, -.247, kind='shed')
+meadow_block(-737, 1519.350, 40.601, 10.503, 10.687, -.102)
+meadow_block(-738, 1506.403, 39.402, 5.721, 10.387, -.093)
+meadow_block(-739, 1538.123, 40.070, 8.474, 9.102, -.084, number='218')
+meadow_block(-740, 1528.328, 42.538, 4.114, 7.144, -.088, kind='shed')
+meadow_block(-741, 1554.688, 42.454, 6.486, 10.491, -.093)
+meadow_block(-742, 1560.707, 42.884, 5.251, 10.698, -.099, floors=2, number='222')
+meadow_block(-743, 1577.690, 47.225, 7.383, 9.131, -.19)
+meadow_block(-744, 1527.190, 21.880, 9.22, 5.32, -.229, kind='shed')
+meadow_block(-745, 1527.980, 28.580, 4.82, 3.64, -.297, kind='shed')
+meadow_block(-746, 1541.220, 15.790, 4.63, 5.28, -.428, kind='shed')
+meadow_block(-747, 1544.240, 30.630, 6.48, 9.81, -.313, kind='shed')
+meadow_block(-748, 1558.820, 24.660, 11.09, 8.41, -.171, kind='shed')
+meadow_block(-749, 1571.720, 35.040, 6.68, 4.68, .063, kind='shed')
+meadow_block(-750, 1578.940, 26.360, 3.34, 5.14, -.003, kind='shed')
+meadow_block(-751, 1569.603, 45.045, 5.964, 8.934, -.113)
+meadow_block(-752, 1544.518, 40.973, 3.892, 8.666, -.093, kind='shed')
+meadow_block(-753, 1499.175, 42.446, 7.031, 4.402, -.122, kind='shed')
+meadow_block(-754, 1561.205, 33.997, 12.611, 5.142, -.099, kind='shed')
+
+# The white gable, No. 131, and the low houses before the Titovka bend.
+meadow_block(-755, 1590.170, 99.868, 9.362, 13.542, -.185)
+meadow_block(-756, 1584.030, 96.010, 3.951, 8.059, -.185, kind='shed')
+meadow_block(-757, 1608.666, 101.813, 9.846, 13.241, -.158, number='131')
+meadow_block(-758, 1593.570, 115.050, 10.48, 7.212, -.316, kind='shed')
+meadow_block(-759, 1623.440, 109.780, 4.62, 12.37, -.286, kind='shed')
+meadow_block(-760, 1589.931, 49.464, 8.509, 8.415, -.129)
+meadow_block(-761, 1592.410, 36.630, 5.96, 13.31, -.052, kind='shed')
+meadow_block(-762, 1603.593, 49.194, 8.412, 11.754, -.133)
+meadow_block(-763, 1616.890, 52.080, 9.35, 9.57, -.097)
+meadow_block(-764, 1630.257, 52.610, 8.862, 9.61, -.181)
+meadow_block(-765, 1594.400, 25.970, 4.28, 3.67, -.205, kind='shed')
+meadow_block(-766, 1599.290, 35.790, 5.31, 7.95, -.262, kind='shed')
+meadow_block(-767, 1600.130, 29.840, 5.48, 3.15, -.187, kind='shed')
+meadow_block(-768, 1609.946, 50.601, 4.071, 5.307, -.097)
+meadow_block(-769, 1625.510, 41.880, 4.51, 6.89, -.435, kind='shed')
+meadow_block(-770, 1634.790, 35.490, 4.74, 11.07, -.219, kind='shed')
+meadow_block(-771, 1597.168, 46.569, 4.274, 10.067, -.129, kind='shed')
+meadow_block(-772, 1600.016, 99.431, 5.462, 7.681, -.18, kind='shed')
+
+# Gardens on the bend opposite the Titovka stop.
+meadow_block(-773, 1643.830, 54.082, 7.757, 9.061, -.19)
+meadow_block(-774, 1640.370, 43.810, 4.031, 6.661, -.274, kind='shed')
+meadow_block(-775, 1649.320, 43.312, 5.052, 11.534, -.191, kind='shed')
+meadow_block(-776, 1663.036, 35.689, 11.78, 11.497, -.256, floors=2)
+meadow_block(-777, 1668.625, 22.657, 6.3, 11.536, 1.394)
+meadow_block(-778, 1677.269, 34.186, 4.37, 6.919, -.079, kind='shed')
+meadow_block(-779, 1633.402, 102.723, 7.832, 12.181, -.471, floors=2)
+meadow_block(-780, 1639.306, 105.618, 5.033, 11.981, -.471)
+meadow_block(-781, 1651.802, 117.918, 10.392, 10.42, -.305, floors=2)
+meadow_block(-782, 1656.254, 100.918, 3.728, 12.292, -.321, kind='shed')
+meadow_block(-783, 1656.560, 133.094, 6.307, 9.218, -.451, kind='shed')
+meadow_block(-784, 1673.17, 125.19, 9.82, 11.72, -0.458, floors=2)
+meadow_block(-785, 1693.240, 108.144, 6.36, 4.471, -.237, kind='shed')
+# Chamfered grocery by the fork. The covered bench alongside is open
+# to pedestrians and therefore not part of this obstacle.
+shop_slope = -1.968
+shop_c, shop_s = math.cos(shop_slope), math.sin(shop_slope)
+lukoshko = Polygon([meadow_plot(1678.941 + shop_c*x + shop_s*z,
+                                54.527 - shop_s*x + shop_c*z)
+                    for x, z in [(0, 0), (4.086, 0), (4.086, -.217), (9.753, -.217),
+                                 (12.388, -2.698), (12.388, -5.536), (14.534, -7.64),
+                                 (14.534, -11.2), (1.041, -8.623), (1.041, -7.785),
+                                 (.08, -7.785), (.08, -4.285), (0, -4.285)]])
+record_block(-786, '', '', 1, 'shop', lukoshko)
+building_shapes.append(lukoshko)
+
+# West end of Shishkina. Split two merged groups of low buildings at
+# the first bend. Their adjoining gables run across the parcel and then
+# along it. Reserve the visible gap between the houses for the gardens.
+meadow_block(-787, 1660.55, -8.002, 6.845, 14.53, 1.406, kind='shed')
+meadow_block(-788, 1651.107, -12.843, 4.267, 10.384, -0.148, kind='shed')
+meadow_block(-789, 1666.35, -15.474, 6.4, 5.225, 1.397, kind='shed')
+meadow_block(-790, 1658.398, -17.302, 3.54, 8.249, 1.42, kind='shed')
+meadow_block(-791, 1642.208, -18.302, 9.801, 12.142, -0.237, floors=2)
+meadow_block(-792, 1644.98, -8.156, 4.34, 4.812, -0.237, kind='shed')
+meadow_block(-793, 1630.749, -16.606, 3.69, 11.062, -0.265, kind='shed')
+meadow_block(-794, 1635.226, -18.715, 2.218, 10.556, -0.271, kind='shed')
+meadow_block(-795, 1613.1, -19.895, 12.58, 10.396, -0.272, floors=2)
+meadow_block(-796, 1604.113, -20.408, 3.36, 7.982, -0.272, kind='shed')
+meadow_block(-797, 1597.62, -13.159, 9.84, 5.717, -0.272, kind='shed')
+
+# The pale house and the mottled upper floor under the green roof
+# are separate wings. The field road turns in front of this parcel.
+meadow_block(-798, 1689.705, 133.521, 10.454, 11.927, -0.392, floors=2)
+meadow_block(-799, 1685.234, 144.703, 9.584, 10.301, -0.405, floors=2)
+meadow_block(-800, 1715.06, 131.847, 3.411, 9.278, -0.389, kind='shed')
+meadow_block(-801, 1697.916, 162.982, 3.539, 10.506, -0.411, kind='shed')
+
+# Buildings on the far side of the gates. The 2015 outlines reach well
+# beyond the original street excerpt. The shed at the northern gate
+# (378281937) is already in the game as a custom open-sided structure.
+for key in (378281391, 378281393, 378281395, *range(378281926, 378281937)):
+    shape = Polygon(points(rivers[key]))
+    assert shape.is_valid and not any(b[0] == key for b in blocks)
+    record_block(key, '', '', 3 if key == 378281391 else 1, 'hotel' if key == 378281391 else 'yes', shape)
+    building_shapes.append(shape)
 
 known = len(blocks)
 known_index, streets_index, hydro = [STRtree(a) for a in (building_shapes, road_surfaces, water)]
@@ -2168,9 +2969,151 @@ fronts = [
     (-364, *mo_plot(*resort_plot(6.11, 86.17)), 2, 'office'),
     (-365, *mo_plot(*resort_plot(27.29, 86.17)), 2, 'office'),
     (-366, *mo_plot(*resort_plot(-29.14, 99.3)), 1, 'office'),
-    (-369, *service_plot(42.15, -2.13), 1, 'house')
+    (-369, *service_plot(42.15, -2.13), 1, 'house'),
+    # The two red roofs and the smaller outbuilding at the end of the
+    # dead-end track. Give the existing footprints stable local keys.
+    (-901, -2614.8, 3762.5, 1, 'shed'),
+    (-902, -2652.1, 3775.0, 1, 'shed'),
+    (-903, -2623.3, 3694.7, 1, 'shed'),
+    # Agrosnab, the store to its rear and a narrow link between them.
+    (-911, -2432.9, 3836.0, 1, 'shop'),
+    (-912, -2449.4, 3850.0, 1, 'shed'),
+    (-913, -2432.3, 3844.6, 1, 'shed'),
+    (-914, -2462.2, 3807.4, 1, 'shed'),
+    # White brick gable, annex and shed by the first curve on Dokuchaeva.
+    (-921, -1813.5, 3650.5, 1, 'house'),
+    (-922, -1802.0, 3666.8, 1, 'shed'),
+    # Street-facing brick cottages, paired garages and the small side lane.
+    (-923, -1797.29, 3627.30, 1, 'house'),
+    (-924, -1777.82, 3611.33, 1, 'house'),
+    (-925, -1774.35, 3607.73, 1, 'shed'),
+    (-926, -1766.02, 3600.48, 1, 'house'),
+    (-927, -1762.35, 3606.77, 1, 'shed'),
+    (-928, -1751.99, 3594.53, 1, 'shed'),
+    (-929, -1761.32, 3588.36, 1, 'shed'),
+    (-930, -1756.44, 3584.72, 1, 'shed'),
+    (-931, -1751.57, 3581.08, 1, 'shed'),
+    (-932, -1727.71, 3572.10, 1, 'house'),
+    (-933, -1720.46, 3580.44, 1, 'house'),
+    # Single-storey brick row on the inside of the bend, behind the gates.
+    (-934, -1668.04, 3512.22, 1, 'house'),
+    (-935, -1625.90, 3473.90, 1, 'shed'),
+    (-936, -1623.20, 3465.50, 1, 'shed'),
+    (-937, -1618.25, 3458.00, 1, 'house'),
+    (-938, -1663.88, 3568.30, 1, 'house'),
+    (-939, -1651.85, 3554.60, 1, 'house'),
+    (-940, -1637.40, 3540.45, 1, 'house'),
+    (-941, -1624.03, 3527.05, 1, 'house'),
+    (-942, -1608.52, 3513.88, 1, 'house'),
+    (-943, -1595.67, 3500.96, 1, 'house'),
+    # Match the surveyed roofs before separating their individual frontages.
+    (-944, -1608.01, 3440.20, 1, 'shed'),
+    (-945, -1600.61, 3449.55, 1, 'house'),
+    (-946, -1587.45, 3448.75, 1, 'shed'),
+    (-947, -1598.05, 3437.20, 1, 'shed'),
+    (-948, -1589.15, 3429.35, 1, 'shed'),
+    (-949, -1573.89, 3429.65, 1, 'house'),
+    (-950, -1572.45, 3414.70, 1, 'house'),
+    (-951, -1566.24, 3404.50, 1, 'shed'),
+    (-952, -1556.59, 3412.05, 1, 'house'),
+    (-953, -1558.80, 3398.65, 1, 'shed'),
+    (-954, -1542.70, 3397.45, 1, 'house'),
+    (-955, -1521.86, 3400.50, 1, 'shed'),
+    (-956, -1517.94, 3389.65, 1, 'shed'),
+    (-957, -1522.79, 3371.20, 1, 'shed'),
+    (-958, -1497.84, 3365.90, 1, 'construction'),
+    (-959, -1580.09, 3482.20, 1, 'house'),
+    (-960, -1559.38, 3461.70, 1, 'house'),
+    (-961, -1548.50, 3459.80, 1, 'shed'),
+    (-962, -1467.81, 3377.25, 1, 'shed'),
+    (-963, -1487.32, 3409.90, 1, 'shed'),
+    (-974, -1456.44, 3329.95, 1, 'shop'),
+    (-979, -1440.39, 3462.95, 1, 'hall'),
+    (-980, -1415.83, 3301.85, 1, 'tower'),
+    (-981, -1362.56, 3234.75, 2, 'apartments'),
+    (-983, -1363.76, 3215.85, 1, 'shop'),
+    (-984, -1394.95, 3162.85, 1, 'house'),
+    (-985, -1321.65, 3248.50, 2, 'hall'),
+    (-986, -1324.95, 3196.00, 1, 'hall'),
+    (-987, -1312.28, 3218.85, 1, 'hall'),
+    (-988, -1310.68, 3159.40, 1, 'hall')
 ]
 front_index = STRtree([Point(x, z) for _, x, z, *_ in fronts])
+
+# Dokuchaeva. Several modern footprints combine the low sheds by the
+# road and the cottages behind them. Model separate eaves, forecourts and
+# the approach to the loading bay. Origin and axes match dokPoint().
+# Rows give the midpoint of the front wall, width, depth and slope angle.
+dok_fronts = {
+    -944: ('shed', -18.298, 290.09, 8.354, 7.907, 0.111),
+    -945: ('house', -29.655, 291.745, 15.284, 7.938, 0.128),
+    -946: ('shed', -39.482, 297.748, 7.225, 6.43, 0.178),
+    -947: ('shed', -25.821, 297.895, 5.19, 3.407, 0.199),
+    -948: ('shed', -19.876, 311.703, 4.059, 13.963, 0.111),
+    -949: ('house', -29.424, 319.599, 9.493, 17.814, 0.111),
+    -950: ('house', -24.251, 330.208, 6.13, 11.38, 0.111),
+    -951: ('shed', -23.896, 347.238, 8.976, 6.221, 0.111),
+    -952: ('house', -35.905, 348.239, 14.098, 9.51, 0.131),
+    -953: ('shed', -24.733, 354.335, 5.109, 7.66, 0.111),
+    -954: ('house', -34.811, 367.034, 12.533, 16.986, 0.111),
+    -955: ('shed', -54.088, 377.413, 11.996, 5.653, 0.145),
+    -956: ('shed', -50.554, 388.133, 3.98, 3.657, 0.356),
+    -957: ('shed', -32.369, 399.843, 13.389, 6.49, 0.103),
+    -958: ('construction', -40.414, 421.271, 9.035, 19.877, 0.166),
+    -959: ('house', -67.506, 278.745, 14.468, 9.532, 0.053),
+    -960: ('house', -68.211, 302.483, 10.597, 13.542, 0.014),
+    -961: ('shed', -76.584, 315.692, 4.79, 4.204, 0.076),
+    -962: ('shed', -76.889, 432.527, 3.863, 6.924, 0.156),
+    -963: ('shed', -82.136, 396.88, 5.12, 8.792, 0.273),
+    -964: ('house', -68.816, 324.825, 10.94, 12.965, 0.045),
+    -965: ('shed', -16.304, 277.477, 8.35, 5.487, 0.111),
+    -966: ('shed', -16.992, 283.698, 3.588, 4.608, 0.111),
+    -967: ('shed', -18.634, 306.594, 5.529, 3.64, 0.111),
+    -968: ('house', -21.725, 300.716, 5.833, 3.42, 0.111),
+    -969: ('shed', -20.215, 315.475, 3.338, 6.562, 0.111),
+    -970: ('shed', -22.269, 336.389, 4.348, 6.54, 0.111),
+    -971: ('house', -23.398, 320.616, 5.572, 5.667, 0.111),
+    -972: ('shed', -26.815, 366.483, 10.963, 7.697, 0.111),
+    -973: ('shed', -28.629, 379.062, 6.658, 11.456, 0.111),
+    # Dokuchaeva 2-4. Keep the setback and loading platform between
+    # the main entrance and the turn instead of filling the courtyard.
+    -974: ('shop', -43.718, 488.416, 19.456, 17.551, -0.067),
+    -975: ('shop', -48.205, 468.766, 20.315, 14.391, -0.067),
+    -976: ('shop', -42.707, 454.858, 6.615, 20.808, -0.067),
+    -977: ('shed', -38.834, 456.755, 10.674, 3.72, -0.067),
+    -978: ('shed', -49.893, 499.75, 2.273, 10.631, -0.067),
+    -980: ('tower', -61.065, 523.009, 4.798, 5.184, -0.023),
+    -981: ('apartments', -51.591, 609.743, 33.731, 11.747, 0.435),
+    -982: ('shed', -52.126, 513.547, 8.564, 5.741, -0.015),
+    # Kiosk, lodge in the pines, two faces on the side drive and the
+    # blind side of the long hall. The shallow booth and porches have
+    # their own outlines so both open canopies stay accessible.
+    -983: ('shop', -40.185, 620.045, 8.431, 5.734, 0.049),
+    -984: ('house', 9.881, 634.936, 24.104, 13.007, -2.86),
+    -985: ('hall', -98.183, 632.144, 12.352, 13.681, 1.894),
+    -986: ('hall', -55.301, 656.602, 16.546, 10.075, -1.174),
+    -987: ('hall', -80.449, 648.894, 33.381, 9.875, -1.202),
+    -988: ('hall', -37.785, 697.613, 52.844, 8.855, 0.019)
+}
+dok_numbers = {-934: '18', -945: '12', -971: '10', -950: '8', -954: '6',
+               -974: '2', -976: '4'}
+
+
+def dok_outline(key):
+    _, b, t, width, depth, a = dok_fronts[key]
+    c, s = math.cos(dok_angle), math.sin(dok_angle)
+    ox = -1824.03427691 + b * c + t * s
+    oz = 3633.51008139 - b * s + t * c
+    c, s = math.cos(dok_angle + math.pi/2 - a), math.sin(dok_angle + math.pi/2 - a)
+    return Polygon([(ox + u*c + v*s, oz - u*s + v*c) for u, v in
+                    [(-width/2, 0), (width/2, 0), (width/2, -depth), (-width/2, -depth)]])
+
+
+for key in sorted(dok_fronts.keys() - {row[0] for row in fronts}):
+    name = 'улица Докучаева' if key in dok_numbers else ''
+    record_block(key, name, dok_numbers.get(key, ''), 1, dok_fronts[key][0], dok_outline(key))
+
+
 with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
     for row in f:
         feature = json.loads(row)
@@ -2243,6 +3186,17 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                 matches = front_index.query(g, predicate='contains')
                 if len(matches):
                     key, _, _, count, typ = fronts[matches[0]]
+                    if key in dok_fronts:
+                        revised = dok_outline(key)
+                        assert revised.distance(g) < 2.6, key
+                        g = revised
+                    if key == -923:
+                        # The later roof overhangs the entrance on the left.
+                        # The 2013 view through the gate shows open ground
+                        # and a car. Extend the wall flush to the white gable.
+                        p = [np.array(v) for v in list(g.exterior.coords)[:-1]]
+                        assert len(p) == 10
+                        g = Polygon([p[0], p[1], p[2]+.216*(p[2]-p[1]), *p[7:]])
                     if key == -237:
                         # The satellite roof also covers an open bench and
                         # two blue posts. Keep the waiting space accessible.
@@ -2348,7 +3302,14 @@ with gzip.open(SOURCE / 'ms-tile.csv.gz', 'rt', encoding='utf8') as f:
                         g = Polygon([p[1], p[5], p[6], p[7]])
                         record_block(-351, '', '', 1, 'shed', Polygon([p[0], p[1], p[8], p[9]]))
                     west_plates = {-306: '52', -308: '54', -310: '60'}
-                    if key in west_plates:
+                    # Google labels a run of panoramas "14". The wall by
+                    # the red garage reads 26. The neighbouring addresses
+                    # are estimates matched against the house sequence.
+                    dok_plates = {-921: '30', -923: '28', -924: '26', -926: '24',
+                                  -932: '19', -933: '22', **dok_numbers}
+                    if key in dok_plates:
+                        record_block(key, 'улица Докучаева', dok_plates[key], count, typ, g)
+                    elif key in west_plates:
                         record_block(key, 'улица Фрунзе', west_plates[key], count, typ, g)
                     elif key in (-281, -283):
                         record_block(key, 'улица Мичурина', str(39 if key == -281 else 41), count, typ, g)

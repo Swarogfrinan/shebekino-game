@@ -233,8 +233,8 @@ function detailVineParking({lot,patches,tree,bush,sheet,gate,panel,path,apron}){
     {l:4.119,w:1.742,h:1.46,smallHatch:true,vineYard:true});
   car(1282.649,29.557,.178,'#dcdedc','hatch',
     {l:4.178,w:1.749,h:1.495,smallHatch:true,vineYard:true});
-  car(1287.127,32.686,-.54,'#829090','wagon',
-    {l:4.521,w:1.792,h:1.488,longRoof:true,smallHatch:true,vineYard:true});
+  car(1287.127,32.686,-1.383,'#455054','hatch',
+    {l:4.128,w:1.725,h:1.418,smallHatch:true,vineYard:true});
   for(const [x,z,h] of [[1269.201,30.794,3.718],[1271.023,29.064,4.264],
     [1273.36,26.361,4.952],[1292.541,29.154,4.812],[1275.36,57.141,4.172],
     [1283.576,52.345,5.511],[1286.96,50.823,4.724]])tree(x,z,h);

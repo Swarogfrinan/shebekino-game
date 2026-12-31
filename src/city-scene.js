@@ -32,6 +32,7 @@ function makeStreetScene(world,detail,hooks){
       invalidShadows=!!queue.length;
     }
   }
+  const skyline=dokHorizon(T,scene,world);
   const palette=createStreetPalette(T);
   const trees=parkTrees.map(([aspect,m])=>{
     const tint=m.clone();tint.vertexColors=true;
@@ -103,11 +104,19 @@ function makeStreetScene(world,detail,hooks){
       const x=cell.x+random()*size,z=cell.z+random()*size;
       const grove=(i<152?woods:bor).find(o=>world.inPolygon(x,z,o.p));
       if(!grove)continue;
+      if(x> -2702&&x< -2252&&z>3372&&z<3790&&pineForkOpening(x,z,cell.roads,world.nearest))continue;
+      if(x> -2536&&x< -2232&&z>3600&&z<3914&&agrosnabOpening(x,z))continue;
+      if(x> -2320&&x< -2020&&z>3672&&z<3990&&overpassClearing(x,z))continue;
+      if(x> -2220&&x< -1700&&z>3512&&z<3820&&pineBayOpening(x,z))continue;
+      if(x> -1900&&x< -1176&&z>3024&&z<3708&&dokClearing(x,z))continue;
       if(grove.kind==='bor'){
+        const lane=x< -3730&&x> -5670&&z>3090&&z<4620;
+        if(lane&&pineLaneOpening(x,z))continue;
+        if(x> -2770&&x< -2460&&z>3240&&z<3590&&pineTrailOpening(x,z))continue;
         const stand=Math.sin(.088*x+.029*z)*Math.cos(.13*z-.025*x);
         if(!valid(x,z,.838+stand*.135))continue;
         // An open bole, broken crowns and some much lower deciduous groups.
-        const pine=random()<.62+stand*.31,birch=!pine&&random()<.45;
+        const pine=random()<(lane?.795:.62)+stand*.31,birch=!pine&&random()<(lane?.18:.45);
         const height=pine?14.8+random()*6.41+stand*1.72:birch?10+random()*5.2:5.52+random()*5.76;
         if(i%8===0&&stand>.05){
           world.prop({kind:'bush',x,z,wild:true,height:.49+random()*1.27,bor:true});
@@ -128,7 +137,7 @@ function makeStreetScene(world,detail,hooks){
       drawStreetBuilding(T,batch,world,h,specific||h.style||{},quality);
     }
     for(const prop of cell.props){
-      if(!quality&&!prop.kind.startsWith('may')&&!prop.kind.startsWith('svc')&&!prop.kind.startsWith('tit')&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','matchGoal','yunostStand','playersBench','stadiumScore','yardLight','bayRoof','stadiumGate','bayTin','cutAsh','schoolRail','rink','yardSwitch','gardenGates','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','fmTank','fmVat','fmReservoir','fmManifold','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall','heatMain','coopScreen','railPower','railSteps','railSkip','siteHoard','fruitShade','supplyYard','skipBlue','ivoryWall','yardAwning','yardArt','yardDrying','yardGym','yardSwing','stationGate','binsYard','tinHut','pipeBridge','rampSurface','pipeSupport','whiteGarage','yardRoller','lowBrick','aggregate','drinksCabinet','borWall','borSign','borPole','borBranch','borShed'].includes(prop.kind))continue;
+      if(!quality&&!prop.kind.startsWith('span')&&!prop.kind.startsWith('agro')&&!prop.kind.startsWith('pineFork')&&!prop.kind.startsWith('pineTrail')&&!prop.kind.startsWith('may')&&!prop.kind.startsWith('svc')&&!prop.kind.startsWith('tit')&&!['tree','fir','car','stop','kiosk','clinicTerrace','monument','granite','poplar','redStop','blueTent','crest','parishStairs','flatStop','shopStairs','melonTent','matchGoal','yunostStand','playersBench','stadiumScore','yardLight','bayRoof','stadiumGate','bayTin','cutAsh','schoolRail','rink','yardSwitch','gardenGates','yardPanel','newsStop','busGlass','poolStairs','poolShelter','clubHut','towerPipe','waterTower','fmTank','fmVat','fmReservoir','fmManifold','noticeShelter','vergeWall','bhzStop','bhzSchoolGate','bhzKiosk','bhzWall','heatMain','coopScreen','railPower','railSteps','railSkip','siteHoard','fruitShade','supplyYard','skipBlue','ivoryWall','yardAwning','yardArt','yardDrying','yardGym','yardSwing','stationGate','binsYard','tinHut','pipeBridge','rampSurface','pipeSupport','whiteGarage','yardRoller','lowBrick','aggregate','drinksCabinet','borWall','borSign','borPole','borBranch','borShed'].includes(prop.kind))continue;
       if(prop.kind==='car')batch.park(world,prop,()=>drawStreetProp(batch,world,prop,quality));
       else drawStreetProp(batch,world,prop,quality);
     }
@@ -166,7 +175,7 @@ function makeStreetScene(world,detail,hooks){
     scene.remove(group);group.traverse(m=>m.geometry?.dispose());
     land.material.map.dispose();land.material.dispose();cache.delete(cell.id);
   }
-  function stream(x,z){
+  function stream(x,z,dt){
     const chk=Math.floor(x/12)+','+Math.floor(z/12);
     if(chk!==previous){
       previous=chk;
@@ -186,7 +195,10 @@ function makeStreetScene(world,detail,hooks){
       }
     }
     const start=performance.now();
-    while(queue.length&&(queue[0].d<20||performance.now()-start<5)){
+    // With software WebGL a full redraw can cost more than building a
+    // dozen distant tiles. Batch more of those tiles on a slow frame.
+    const budget=dt>.05?Math.min(22,dt*225):5;
+    while(queue.length&&(queue[0].d<20||performance.now()-start<budget)){
       const {cell,quality}=queue.shift();load(cell,quality);pending=true;
     }
   }
@@ -253,11 +265,12 @@ function makeStreetScene(world,detail,hooks){
     camera.rotation.set(-p.pitch,Math.PI+p.look,0,'YXZ');
   }
   function render(p,dt,changed=false){
-    stream(p.x,p.z);
+    stream(p.x,p.z,dt);
     const uniform=clouds.material.uniforms.reliefReady;
     if(uniform.value!==sky.material.uniforms.reliefReady.value){uniform.value=sky.material.uniforms.reliefReady.value;pending=true}
     if(!oven.tick(p,dt)&&!changed&&!pending)return;
     pending=false;pose(p,dt);streetShadows(p.x,p.z);
+    skyline(camera.position);
     renderer.render(scene,camera);
   }
   function release(){

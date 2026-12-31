@@ -486,7 +486,17 @@ test('вечерний концерт Юрия Хоя на площади Хим
   await game.open();
   await game.place('hoy', { query: 'Юрий Хой', address: 'Площадь Химиков · вечером звучит «Лирика»' });
   const click = locator => isMobile ? locator.tap() : locator.click();
-  const playing = () => page.evaluate(() => !bardSong.paused && bardSong.currentTime > .1 && bardMix > .3);
+  // On the software renderer a single frame after a lighting change
+  // can take several seconds. The volume ramp needs multiple frames.
+  const expectPlaying = () => expect.poll(() => page.evaluate(() => ({
+    file: bardSong.getAttribute('src'),
+    paused: bardSong.paused,
+    started: bardSong.currentTime > .1,
+    audible: bardMix > .3,
+    error: bardSong.error?.code ?? null,
+  })), process.env.CI ? { timeout: 30_000 } : {}).toEqual({
+    file: 'assets/lirika.m4a', paused: false, started: true, audible: true, error: null,
+  });
   const scene = await page.evaluate(() => ({
     soloist: yuriHoy.root.visible && !minstrel.root.visible,
     listeners: audience.filter(a => {
@@ -496,7 +506,7 @@ test('вечерний концерт Юрия Хоя на площади Хим
     file: bardSong.getAttribute('src'),
   }));
   expect(scene).toEqual({ soloist: true, listeners: 7, file: 'assets/lirika.m4a' });
-  await expect.poll(playing).toBe(true);
+  await expectPlaying();
   await expect(page.locator('#nowPlaying')).toContainText('Юрий Хой · «Лирика»');
   await expect.poll(() => page.evaluate(() => audience.filter(a => {
     const p = a.group.position.clone();
@@ -508,11 +518,11 @@ test('вечерний концерт Юрия Хоя на площади Хим
   await click(page.locator('#music'));
   await expect.poll(() => page.evaluate(() => bardSong.paused && bardMix === 0)).toBe(true);
   await click(page.locator('#music'));
-  await expect.poll(playing).toBe(true);
+  await expectPlaying();
   await click(page.locator('#timeOfDay'));
   await expect.poll(() => page.evaluate(() => minstrel.root.visible && !yuriHoy.root.visible && bardSong.getAttribute('src') === 'assets/bard.wav')).toBe(true);
   await click(page.locator('#timeOfDay'));
-  await expect.poll(playing).toBe(true);
+  await expectPlaying();
   await game.place('leninBogdan');
   await expect.poll(() => page.evaluate(() => bardSong.paused && bardMix === 0)).toBe(true);
 });

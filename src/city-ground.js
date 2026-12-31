@@ -35,7 +35,29 @@ function createStreetGround(T,world,renderer,phone) {
   const scatter=new T.CanvasTexture(aggregate);
   scatter.wrapS=scatter.wrapT=T.RepeatWrapping;
   scatter.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  function groundDetail(shader){
+  function groundDetail(shader){surfaceDetail(shader,false)}
+  function pondDetail(shader){surfaceDetail(shader,true)}
+  function forecourtDetail(shader){
+    surfaceDetail(shader,true,[...agrosnabReflection(),...overpassReflection(world.span),...pineBayReflection(),...dokYardReflection()]);
+  }
+  function surfaceDetail(shader,pond,local=[]){
+    // One world-aligned texture, including two longer scales of ripples
+    // on tiles with ponds. The reflection falls off at the near bank.
+    const detail=pond?[
+      'float water = 1.0 - smoothstep(.44,.94,diffuseColor.a);',
+      'diffuseColor.a = 1.0;',
+      'diffuseColor.rgb *= 1.0 + (fine * .87 + coarse * .24) * (1.0-water);',
+      'if(water>.001){',
+      '  vec2 rel = cameraPosition.xz - streetXZ;',
+      '  float horizon = clamp(dot(rel,rel) / max(.05, dot(vViewPosition,vViewPosition)),0.0,1.0);',
+      '  float eddy = texture2D(streetAggregate, streetXZ * vec2(.003,.043)).g-.5;',
+      '  float stripe = texture2D(streetAggregate, streetXZ.yx * vec2(.016,.00097) + eddy*.001).r-.5;',
+      '  vec3 shine = vec3(.34,.45,.48) * (.79 + stripe*.55 + eddy*.32);',
+      '  float mirror = clamp(horizon*horizon*(.34+coarse*.325+eddy*.31)+stripe*.26,.02,.68);',
+      ...local,
+      '  diffuseColor.rgb = mix(diffuseColor.rgb,shine,water*mirror);',
+      '}'
+    ]:['diffuseColor.rgb *= 1.0 + fine * .87 + coarse * .24;'];
     shader.uniforms.streetAggregate={value:scatter};
     shader.vertexShader='varying vec2 streetXZ;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\n streetXZ=position.xz;');
@@ -44,7 +66,7 @@ function createStreetGround(T,world,renderer,phone) {
         '#include <map_fragment>',
         'float fine = texture2D(streetAggregate, streetXZ * .139).r - .50;',
         'float coarse = texture2D(streetAggregate, streetXZ.yx * .037).g - .50;',
-        'diffuseColor.rgb *= 1.0 + fine * .87 + coarse * .24;'
+        ...detail
       ].join('\n'));
   }
   function paint(cell,quality) {
@@ -53,7 +75,7 @@ function createStreetGround(T,world,renderer,phone) {
     const px=quality===2?(phone?10:16):quality===1?6:2,gutter=4;
     const canvas=document.createElement('canvas');
     const res=canvas.width=canvas.height=size*px+2*gutter;
-    const ctx=canvas.getContext('2d',{alpha:false});
+    const ctx=canvas.getContext('2d',{alpha:areas.some(o=>o.finish?.pond)||pineForkRain(cell)||agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell)||dokWet(cell)});
     ctx.setTransform(px,0,0,px,gutter-x*px,gutter-z*px);
     ctx.fillStyle='#79864a';ctx.fillRect(x-4,z-4,size+8,size+8);
     ctx.lineJoin=ctx.lineCap='round';
@@ -89,7 +111,9 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const o of areas)if(o.kind==='wornGrass'){
       poly(o.p);
-      if(o.finish.ruts)paintWestRuts(ctx,o.finish,quality);
+      if(o.finish.roughField)paintRoughField(ctx,o.finish,quality);
+      else if(o.finish.firebreak)paintPineRuts(ctx,o.finish,quality);
+      else if(o.finish.ruts)paintWestRuts(ctx,o.finish,quality);
       else if(o.finish.forest)paintForestVerge(ctx,o.finish,quality);
       else paintMeadowWear(ctx,o.finish,quality);
     }
@@ -107,6 +131,9 @@ function createStreetGround(T,world,renderer,phone) {
     }
     for(const o of areas)if(o.kind==='square'||o.kind==='pavers'){
       drawArea(o);
+      if(o.finish?.fanTiles){paintFanTiles(ctx,o,quality);continue}
+      if(o.finish?.wall109){paint109Apron(ctx,o,quality);continue}
+      if(o.finish?.row&&quality){paintLinkApron(ctx,o,quality);continue}
       if(quality===2){
         ctx.save();ctx.clip();
         for(let i=-1;i<=(size+1)*2;i++)line(x-1,z+.5*i,x+size+1,z+.5*i,.03,'#63534a55');
@@ -129,8 +156,21 @@ function createStreetGround(T,world,renderer,phone) {
     }
     paintLeninaSquare(ctx,quality,areas,poly);
     paintSchoolPlaza(ctx,cell,quality);
-    for(const o of areas)if(o.kind==='water')drawArea(o);
+    for(const o of areas)if(o.kind==='water'){
+      if(o.finish?.pond)paintForestPond(ctx,o,quality);
+      else drawArea(o);
+    }
     for(const s of roads)if(s.level===6){
+      if(overpassTrack(s)){
+        paintSpanTrack(ctx,s,quality,x+size/2,z+size/2,size/2);
+        edgeLines(s,.76,.101,'#a69b90');
+        continue;
+      }
+      if(s.id===474201707&&s.atStart>1190&&s.atStart<1540){
+        paintPineBallast(ctx,s,quality);
+        edgeLines(s,.76,.119,'#b3ada3');
+        continue;
+      }
       patch(s,1.38,'#87796b');
       patch(s,.7,'#716558');
       ctx.setLineDash([.2,.51]);patch(s,.04,'#463c31');ctx.setLineDash([]);
@@ -179,10 +219,6 @@ function createStreetGround(T,world,renderer,phone) {
       }
     }
     // The triangular gore is paved through to the island on the eastern side.
-    if(cell.roads.some(s=>s.id===44948981)){
-      poly([-2244,3835,-2219,3825,-2152,3807,-2144,3822,-2160,3835,-2198,3837,-2220,3840]);
-      ctx.fillStyle='#726f6d';ctx.fill();
-    }
     // Gravel has no painted outline. Draw planting beds after the paved
     // apron they interrupt and before laying down carriageways.
     for(const o of areas)if(o.kind==='gravel'){
@@ -201,13 +237,16 @@ function createStreetGround(T,world,renderer,phone) {
     }
     // Wheel marks continue out across the earth apron, but do not
     // extend into the foot-only portion of the path at the forest edge.
-    for(const s of roads)if(s.level===3&&(s.id===806174172||s.id===1004345741)){
+    for(const s of roads)if(s.level===3&&(s.id===806174172||s.id===1004345741||s.id===231218932||s.id===231218933)){
       patch(s,.23,'#8e806e');patch(s,-.18,'#8d8276');
       edgeLines(s,.848,.69,'#aea191');
       edgeLines(s,.848,.37,'#a39686');
       if(quality)drawSouthRuts(ctx,s);
     }
-    for(const o of areas)if(o.kind==='parking')drawArea(o,o.finish?.bypass?0:.19);
+    for(const o of areas)if(o.kind==='parking'){
+      drawArea(o,o.finish?.bypass||o.finish?.busYard?0:.19);
+      if(o.finish?.busYard)paintLukoshkoBay(ctx,o.finish,quality);
+    }
     for(const o of areas)if(o.kind==='flowers'){
       drawArea(o,.24);
       if(quality===2){
@@ -293,6 +332,45 @@ function createStreetGround(T,world,renderer,phone) {
         if(r>l)line(s.x+l*s.dx+k*s.dz,s.z+l*s.dz-k*s.dx,s.x+r*s.dx+k*s.dz,s.z+r*s.dz-k*s.dx,.078,'#dcd7c892');
       }
     }
+    for(const s of roads){
+      if(s.id===866328551||s.id===231217073)paintForestLane(ctx,quality,s);
+      else if(s.id===255254162&&s.atStart<619)paintPineLane(ctx,quality,s);
+    }
+    if(x< -3730&&x+size> -5740&&z<4620&&z+size>3670)
+      paintPineSouth(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
+    if(x< -4796&&x+size> -5007&&z<3760&&z+size>3683)paintPineClearing(ctx);
+    // Lay all shoulders first, so that a round cap at a bend cannot
+    // leave a transverse band of dirt across the next strip of asphalt.
+    const western=roads.filter(s=>s.id===311490650||s.id===301248745||s.id===301248709);
+    for(const s of western){
+      const lane=isWesternPavement(s);
+      patch(s,lane?1.279:.752,lane?'#785a42be':'#886c50bf');
+      patch(s,.535,lane?'#8f765c':'#a98c69');
+    }
+    // A round cap is wider than a wheel track. Lay every surface before
+    // drawing the narrower continuous tracks across the shared vertices.
+    for(const s of western){
+      const paved=s.id===311490650?'#777578':s.id===301248745?'#928e8b':'#868687';
+      patch(s,0,isWesternPavement(s)?paved:'#b29877');
+    }
+    for(const s of roads){
+      if(s.id===230625199)paintBorSiding(ctx,quality,s,x+size/2,z+size/2);
+      if(s.id===230625198)paintSpurRise(ctx,quality,s,x+size/2,z+size/2);
+      if(s.id===311490650||s.id===301248745||s.id===301248709)
+        paintWesternTrack(ctx,quality,s,x+size/2,z+size/2,western);
+      if(s.id!==255254162)continue;
+      if(!s.atStart)paintForestFork(ctx,quality,s);
+      const t=579-s.atStart;
+      if(t>=0&&t<s.d){
+        ctx.save();ctx.globalAlpha*=.78;
+        paintForestFork(ctx,quality,{x:s.x+t*s.dx,z:s.z+t*s.dz,dx:s.dx,dz:s.dz});
+        ctx.restore();
+      }
+    }
+    if(Math.abs(x+size/2+4817.5)<size/2+17&&Math.abs(z+size/2-3737.19)<size/2+17)
+      paintNezhegolTurn(ctx);
+    if(Math.abs(x+size/2+4981.48)<size/2+40&&Math.abs(z+size/2-3710.15)<size/2+40)
+      paintPineY(ctx,quality);
     // Pool in the wheel tracks as well as on the shoulder. Draw over the
     // asphalt, in world coordinates, so a puddle can cross a tile boundary.
     for(const o of areas)if(o.kind==='puddle'){
@@ -343,7 +421,7 @@ function createStreetGround(T,world,renderer,phone) {
             const t=k+.08+value()*.19,r=l+value()*.19-.095;
             line(k,l,t,r,.03+value()*.028,'#342B2a70');k=t;l=r;
           }
-          if(state%7===0){
+          if(state%7===0&&!s.interchange&&s.id!==866328551&&s.id!==231217073&&s.id!==311490650&&s.id!==301248745&&s.id!==301248709&&s.id!==230625198&&s.id!==230625199&&s.id!==255254162&&!isPineSouth(s)){
             ctx.beginPath();ctx.arc(0,0,.33,0,Math.PI*2);ctx.fillStyle='#484340';ctx.fill();
             ctx.lineWidth=.039;ctx.strokeStyle='#87827b';ctx.stroke();
             for(let j=-2;j<=2;j++)line(-.175,.07*j,.175,.07*j,.031,'#918372');
@@ -353,8 +431,13 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.lineCap='round';
     }
+    if(x< -2250&&x+size> -3750&&z<3730&&z+size>2820)
+      paintPineTrails(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
+    if(x< -3060&&x+size> -3808&&z<3344&&z+size>2900)
+      paintShishkina(ctx,quality,roads,patch,x+size/2,z+size/2,size/2);
     for(const s of roads)if(s.level===0&&s.width>6&&s.id!==201483134&&s.id!==223729668&&s.id!==364460501&&s.id!==248990797&&(!(s.flags&2)||s.flags&128)&&!s.interchange&&!s.name.includes('Хмельницкого')){
-      if(s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
+      if(s.id===136993565||s.id===44948983||s.id===44948984||
+        s.id===60228869||s.id===60228865||s.id===44948985&&s.x>-421&&s.x< -230)continue;
       ctx.lineCap='butt';
       ctx.lineDashOffset=-s.atStart;
       ctx.setLineDash(s.width>10||s.id===201483133&&s.z>=2491?[]:[3.8,5.1]);
@@ -362,6 +445,11 @@ function createStreetGround(T,world,renderer,phone) {
         ctx.setLineDash([]);
         line(s.x,s.z,s.X,s.Z,.104,'#e1ddc99c');
         edgeLines(s,s.width*.5-.163,.113,'#dfdac8a0');
+      }else if(s.id===1004345736&&s.atStart+s.d>pineTrailStation+12){
+        const d=Math.max(0,pineTrailStation+12-s.atStart);
+        if(d>0)line(s.x,s.z,s.x+s.dx*d,s.z+s.dz*d,.129,'#dfdcd2');
+        ctx.setLineDash([]);
+        line(s.x+s.dx*d,s.z+s.dz*d,s.X,s.Z,.122,'#e1ded1');
       }else if(s.id===154319938){
         const d=Math.min(s.d,Math.max(0,182-s.atStart));
         line(s.x,s.z,s.x+s.dx*d,s.z+s.dz*d,.122,'#dcd7ca99');
@@ -375,12 +463,16 @@ function createStreetGround(T,world,renderer,phone) {
       }
       ctx.setLineDash([]);ctx.lineDashOffset=0;
     }
+    if(x< -2240&&x+size> -2680&&z<3822&&z+size>3392)
+      paintPineFork(ctx,quality,x+size/2,z+size/2,size/2);
+    if(x< -2200&&x+size> -2540&&z<3970&&z+size>3612)
+      paintAgrosnab(ctx,quality,x+size/2,z+size/2,size/2);
     if(roads.some(s=>s.id===1004345735||s.id===146623628||s.id===1004345734))
       paintIcebergJunction(ctx,line);
     // A roundabout has an island, not a branch through its centre. Render
     // arrows on its approaches only, leaving small circles free of clutter.
     if(quality)for(const s of roads){
-      if(!(s.flags&2)||s.flags&32||s.level>2||s.deck!=null||s.d<11||s.id===1004345733)continue;
+      if(!(s.flags&2)||s.flags&32||s.level>2||s.deck!=null||s.d<11||s.id===1004345733||s.interchange)continue;
       ctx.save();
       const n=Math.max(1,Math.floor(s.d/45));
       for(let j=0;j<n;j++){
@@ -409,7 +501,16 @@ function createStreetGround(T,world,renderer,phone) {
     paintFrunze(ctx,x,z,size,quality);
     paintFrunzeMill(ctx,x,z,size,quality);
     paintMuseumApron(ctx,world.museum,x,z,size,quality);
-    for(const crossing of marks)if(crossing.track)paintLevelCrossing(ctx,quality,crossing);
+    if(x< -1990&&x+size> -2340&&z<3984&&z+size>3660)
+      paintOverpass(ctx,quality,x+size/2,z+size/2,size/2);
+    if(x< -1700&&x+size> -2220&&z<3840&&z+size>3500)
+      paintPineBay(ctx,quality,x+size/2,z+size/2,size/2);
+    if(x< -1208&&x+size> -1900&&z<3708&&z+size>3072)
+      paintDokuchaeva(ctx,quality,x+size/2,z+size/2,size/2);
+    for(const crossing of marks)if(crossing.track){
+      if(crossing.road.id===866328551)paintPineDeck(ctx,quality,crossing);
+      else paintLevelCrossing(ctx,quality,crossing);
+    }
     for(const o of cell.humps){
       const s=o.road,span=o.flat+o.run;
       ctx.save();ctx.translate(o.x,o.z);ctx.rotate(Math.atan2(s.dz,s.dx));
@@ -480,10 +581,13 @@ function createStreetGround(T,world,renderer,phone) {
       const x=cell.x+size/2+p.getX(i),z=cell.z+size/2+p.getZ(i);
       p.setXYZ(i,x,world.ground(x,z),z);
     }
-    if(cell.humps.length)refineSpeedTables(T,world,geo,cell,count);
+    if(cell.humps.length||world.grids.some(g=>cell.x<g.X&&cell.x+size>g.x&&cell.z<g.Z&&cell.z+size>g.z))
+      refineTerrain(T,world,geo,cell,count);
     geo.computeVertexNormals();
     const material=new T.MeshLambertMaterial({map:paint(cell,quality)});
-    if(quality===2)material.onBeforeCompile=groundDetail;
+    if(agrosnabRain(cell)||overpassRain(cell)||pineBayWet(cell)||dokWet(cell))material.onBeforeCompile=forecourtDetail;
+    else if(cell.areas.some(o=>o.finish?.pond)||pineForkRain(cell))material.onBeforeCompile=pondDetail;
+    else if(quality===2)material.onBeforeCompile=groundDetail;
     const mesh=new T.Mesh(geo,material);
     mesh.receiveShadow=quality>0;
     mesh.name='Поверхность городского квартала';
@@ -523,6 +627,7 @@ function drawStreetKerbs(batch,world,cell,quality){
   }
   drawCurvedStreetKerbs(batch,world,cell,quality,terrains);
   drawMuseumKerbs(batch,world,cell);
+  if(overpassRain(cell))drawSpanBeds(batch,world,cell,quality);
   for(const s of lanes){
     if(s.apron||s.openVerge||s.flags&1||s.level>=2&&!s.kerbed||s.interchange||s.id===160393867||s.id===201972170||s.id===201394133)continue;
     const central=Math.abs(s.x)<1200&&s.z<3000;

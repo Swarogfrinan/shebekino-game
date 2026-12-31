@@ -257,8 +257,10 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
   plane(0,bottom,.018,L,plinth-bottom,garage?'#685f56':smooth?'#756359':'#834d3e');
   if(q)box(0,plinth,.024,L,.044,.063,oyster);
   const fascia=k==='bands'?wood:m.roof;
-  box(0,H-.111,.074,L+.188,.186,.196,fascia);
-  if(q)box(0,H-.136,.101,L+.069,.041,.201,garage?fascia:wood);
+  if(!(front&&m.continuousFront)){
+    box(0,H-.111,.074,L+.188,.186,.196,fascia);
+    if(q)box(0,H-.136,.101,L+.069,.041,.201,garage?fascia:wood);
+  }
   if(gable&&(m.ridge%2?!ends:ends)){
     const y=H+m.pitch+.073,fill=k==='blueLintels'?'#dcded9':k==='redGable'?'#ac4e2e':k==='workshop'?'#503833':k==='newBrow'?'#c6c5b4':k==='diamond'?'#477c6b':k==='leaf'?'#685e49':k==='loft'?m.color:'#856049';
     B.tri(p(-r,H+.033,.018),p(r,H+.033,.018),p(0,y,.018),m.gableColor||fill,F.s);
@@ -300,6 +302,7 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
       }
     }
   }
+  if(m.shishkina)return drawShishkinaHouse(B,F,i,L,H,q,m,{window,rod,chimney,door});
   if(!front){
     if(k==='looseBlock'){drawBlockFace(B,F,L,H,q,m,window,rod,i);return}
     if(k==='whiteEnd'&&i===2){
@@ -451,9 +454,11 @@ function drawTitovkaWestFace(B,F,i,L,H,bottom,q,m,{window,chimney,rod,door,arc,p
 function drawTitovkaWestProp(B,F,o,q,rod,relief,world){
   const {p,box,plane,post}=F,{paint,step:L}=o,k=o.kind.slice(7),r=L*.5;
   const iron='#373c37',chalk='#e6e2d7';
+  if(k.startsWith('Shish'))return drawShishkinaProp(B,F,o,q,rod,relief,k.slice(5),world);
   if(drawWestCrossingProp(B,F,o,q,rod,relief,k,world))return;
   if(k==='Solid'||drawArchedRowProp(B,F,o,q,rod,relief,k)||drawOrchardSite(B,F,o,q,rod,relief,k)||drawNezhuryProp(B,F,o,q,rod,relief,k))return;
   if(k==='Line'){
+    if(o.bends)drawNezhuryBends(B,F);
     B.rod(p(0,-.17),p(.041,1.115),.131,chalk,7,.119);
     B.rod(p(.041,1.115),p(.198,7.138),.119,'#8e8879',7,.083);
     for(const y of [5.66,6.392,6.879]){

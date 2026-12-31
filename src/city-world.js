@@ -31,12 +31,53 @@ function createStreetWorld(survey, detail) {
     }
     return profile[profile.length-1][1];
   }
+  // The forest ponds sit on slopes on the coarser DEM.
+  // Flatten all four support vertices of each shoreline cell, then bring
+  // the terrain back to the hillside over a broad dry strip.
+  const ponds=areas.filter(a=>a[2]?.seat).map(a=>a[2].seat);
+  function pondGrade(x,z,h){
+    for(const [cx,cz,c,s,w,l,level,apron] of ponds){
+      const X=x-cx,Z=z-cz;
+      if(Math.abs(X)>w+l+apron||Math.abs(Z)>w+l+apron)continue;
+      const side=Math.max(0,Math.abs(X*c+Z*s)-w);
+      const end=Math.max(0,Math.abs(Z*c-X*s)-l);
+      const d=Math.hypot(side,end)-5.68;
+      if(d<0)return level;
+      if(d>=apron)continue;
+      const k=d/apron,r=Math.min(d/5.45,1);
+      const bank=level+.297*r*r*(3-2*r);
+      h=mix(bank,h,k*k*(3-2*k));
+    }
+    return h;
+  }
+  let earthworks=null;
   function ground(x,z){
     let h=sample(x,z);
     if(x>-527&&x< -56&&z>1260&&z<2446){
       const rail=nearest(x,z,at(x,z).roads,s=>s.id===1004345725);
       if(rail&&rail.dist<8.5)h=railwayGrade(rail,h,sample);
     }
+    if(x< -3620&&x> -4120&&z>3159&&z<3604)
+      h=pineCrossingGrade(x,z,h,at(x,z),nearest);
+    if(x< -3660&&x> -5660&&z>3030&&z<4610)h=pineLaneGrade(x,z,h);
+    if(x< -3730&&x> -5610&&z>3844&&z<4620)h=pineSouthGrade(x,z,h);
+    if(x> -3742&&x< -3058&&z>2913&&z<3335)
+      h=shishkinaGrade(x,z,h,sample,at(x,z),nearest);
+    if(x> -3746&&x< -2240&&z>2895&&z<3720)
+      h=pineTrailGrade(x,z,h,sample,at(x,z),nearest);
+    if(x> -2680&&x< -2240&&z>3392&&z<3770)
+      h=pineForkGrade(x,z,h,at(x,z),nearest,sample,interpolate);
+    if(x> -2560&&x< -2200&&z>3596&&z<3954)
+      h=agrosnabGrade(x,z,h,at(x,z),nearest,interpolate);
+    if(x> -2330&&x< -1990&&z>3610&&z<4032)
+      h=overpassGrade(x,z,h,at(x,z),nearest,interpolate,earthworks);
+    if(x> -2220&&x< -1700&&z>3512&&z<3820)
+      h=pineBayGrade(x,z,h,at(x,z),nearest,interpolate);
+    if(x> -1900&&x< -1176&&z>3024&&z<3708)
+      h=dokGrade(x,z,h,interpolate);
+    if(x< -5130&&x> -5690&&z>3890&&z<4340)h=twoRiversGrade(x,z,h);
+    if(x< -5040&&x> -5740&&z>3150&&z<3640||x< -2573&&x> -2659&&z>3484&&z<3568)
+      h=pondGrade(x,z,h);
     for(const g of grades){
       const X=x-g.x,Z=z-g.z;
       if(Math.abs(X)>g.range||Math.abs(Z)>g.range)continue;
@@ -127,7 +168,21 @@ function createStreetWorld(survey, detail) {
       if(id===60228853&&atStart>14||id===457326478||id===867289121||id===867289120||
         id===992753206||id===270221503||id===537907199||id===537907200||
         id===325356394||id===1004345731||id===146623628||id===1004345734||
+        id===866328549||id===866328551||id===446901350||id===231217073||id===311490650||id===301248745||id===301248709||
+        id===230625198||id===230625199||id===255254162||id===255254169||
+        id===867516432||id===866328553||id===600561269||
+        id===255265943||id===492286207||id===-166||
+        id===136993565||id===44948983||id===44948984||id===1004292898||
+        id===1004292899||id===1004292900||id===223729668&&atStart>196||id===270221543||id===270221547||
+        id===201972147&&atStart<85||id===1004345764||
+        id===1004345752||id===1004345753||id===1004345754||id===1004345755||id===1004345756||
         id===1004345735||id===1004345736)s.openVerge=true;
+      // Only the asphalt narrows beyond the branch to the river.
+      // Keep the entire length under one road ID for distance along it.
+      if(id===255254162&&atStart>619)s.width=3.21;
+      if(id===-166&&atStart>55)s.width=2.37;
+      // The short passage on the railway side of the concrete island.
+      if(id===325356744&&atStart>2840&&atStart<2925)s.width=4.748;
       // Paved court lanes which have a full-height kerb along the verge.
       // Keep level 2 for driving, directions and lane clearance calculations.
       if(level===2&&(id===1549030973||id===201483118||id===201483110||
@@ -177,19 +232,13 @@ function createStreetWorld(survey, detail) {
       span.deck=0;ramp.deck=-ramp.d;north.deck=-ramp.d-north.d;south.deck=span.d;
       const before=-north.deck,after=south.d;
       const elevation=Math.max(ground(span.x,span.z),ground(span.X,span.Z))+6.7;
-      span.piers=[];
-      for(const t of [9,34,65,94])for(const offset of [-4.6,-2.3,0,2.3,4.6]){
-        const x=span.x+span.dx*t+span.dz*offset,z=span.z+span.dz*t-span.dx*offset;
-        const p=[];
-        for(let i=0;i<10;i++)p.push(x+.344*Math.cos(i*.2*Math.PI),z+.344*Math.sin(i*.2*Math.PI));
-        solid(p,'pier');
-        span.piers.push({x,z,t,offset});
-      }
+      overpassStructure(span,solid);
       const smooth=t=>t*t*(3-2*t);
       const n=ground(north.x,north.z),s=ground(south.X,south.Z);
       span.profile=t=>t<0?mix(n,elevation,smooth(clamp(1+t/before,0,1))):
         t>span.d?mix(elevation,s,smooth(clamp((t-span.d)/after,0,1))):elevation;
       span.before=before;span.after=after;
+      earthworks=span;
     }
   }
   function deckAt(x,z){
@@ -210,7 +259,7 @@ function createStreetWorld(survey, detail) {
   function travelHeight(p,x=p.x,z=p.z){
     const q=p.deck&&deckAt(x,z);
     if(q)return q.y;
-    const floor=ground(x,z)+trafficRise(x,z);
+    const floor=(fineGrid(x,z)?surface(x,z):ground(x,z))+trafficRise(x,z);
     for(const o of steps){
       const X=x-o.x,Z=z-o.z,u=X*o.c-Z*o.s,v=X*o.s+Z*o.c;
       if(Math.abs(u)>o.half||v<o.profile[0][0]||v>o.profile[o.profile.length-1][0])continue;
@@ -369,7 +418,8 @@ function createStreetWorld(survey, detail) {
       const {x,z,a,step,fenceWidth}=o,dx=Math.sin(a),dz=Math.cos(a),p=[];
       for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]])
         p.push(x+dz*u*step/2+dx*v*fenceWidth/2,z-dx*u*step/2+dz*v*fenceWidth/2);
-      solid(p,'rail');
+      const rail=solid(p,'rail');
+      if(o.underpass)rail.underpass=true;
       if(o.address){
         // The number painted on a gate can be closer to a neighbouring
         // cottage than to its own facade. Count it as a street frontage.
@@ -400,7 +450,7 @@ function createStreetWorld(survey, detail) {
     }
     const cell=at(x,z);
     for(const o of cell.solids){
-      if(upper&&o.kind==='pier')continue;
+      if(upper&&(o.kind==='pier'||o.underpass))continue;
       if(x+r<o.x0||x-r>o.x1||z+r<o.z0||z-r>o.z1)continue;
       if(o.kind==='water'){
         // At a junction the nearest centreline may be a narrow footbridge.
@@ -509,11 +559,30 @@ function createStreetWorld(survey, detail) {
   // Match the exact diagonal and vertex pitch of the rendered terrain.
   // Sample the contact patches instead of levelling a car on its centre.
   const meshStep=4;
+  const grids=detail.fineGrids||[];
+  function fineGrid(x,z){
+    for(const g of grids)if(x>=g.x&&x<g.X&&z>=g.z&&z<g.Z)return g;
+  }
+  function fineVertex(x,z,g){
+    // Along a coarse edge extra vertices must lie on the same straight
+    // segment as the old triangles. This also applies at a tile seam.
+    if(x===g.x||x===g.X){
+      const b=Math.floor(z/meshStep)*meshStep;
+      return mix(ground(x,b),ground(x,b+meshStep),(z-b)/meshStep);
+    }
+    if(z===g.z||z===g.Z){
+      const l=Math.floor(x/meshStep)*meshStep;
+      return mix(ground(l,z),ground(l+meshStep,z),(x-l)/meshStep);
+    }
+    return ground(x,z);
+  }
   function surface(x,z){
-    const l=Math.floor(x/meshStep)*meshStep,b=Math.floor(z/meshStep)*meshStep;
-    const r=l+meshStep,f=b+meshStep,u=(x-l)/meshStep,v=(z-b)/meshStep;
-    return u+v<=1?ground(l,b)*(1-u-v)+ground(r,b)*u+ground(l,f)*v:
-      ground(r,f)*(u+v-1)+ground(r,b)*(1-v)+ground(l,f)*(1-u);
+    const g=fineGrid(x,z),step=g?g.pitch:meshStep;
+    const l=Math.floor(x/step)*step,b=Math.floor(z/step)*step;
+    const r=l+step,f=b+step,u=(x-l)/step,v=(z-b)/step;
+    const atVertex=g?fineVertex:ground;
+    return u+v<=1?atVertex(l,b,g)*(1-u-v)+atVertex(r,b,g)*u+atVertex(l,f,g)*v:
+      atVertex(r,f,g)*(u+v-1)+atVertex(r,b,g)*(1-v)+atVertex(l,f,g)*(1-u);
   }
   // A low continuous profile leaves the gutters open. Use the same
   // function for the rendered tarmac, walking height and contact patches.
@@ -542,14 +611,14 @@ function createStreetWorld(survey, detail) {
     const roll=-Math.atan(clamp((t-(y-.24*slope))*Math.cos(pitch)/1.21,-.33,.33));
     return {y,pitch,roll};
   }
-  function carPlane({x,z,a,w,l,shape}){
+  function carPlane({x,z,a,w,l,shape,axles}){
     const c=Math.cos(a),s=Math.sin(a),truck=shape==='flatbed';
     const van=shape==='van'||shape==='minibus'||shape==='boxVan';
     const semi=shape==='semi',sleeper=shape==='sleeper',bus=shape==='bus41';
     const trailer=shape==='trailer',light=shape==='yardTruck';
     const width=(shape==='boxVan'?.94:w*.5)-(semi||sleeper||bus?.18:truck||trailer?.15:light?.103:van?.118:.094);
-    const rear=trailer?-3.41:light?-1.511:semi?-6.71:sleeper?-7.97:bus?-1.963:truck?-2.84:-l*.5+(van?1.13:.77);
-    const front=trailer?3.08:light?1.727:semi?6.86:sleeper?8.07:bus?1.657:truck?2.55:l*.5-(van?.931:.77);
+    const rear=axles?axles[0]:trailer?-3.41:light?-1.511:semi?-6.71:sleeper?-7.97:bus?-1.963:truck?-2.84:-l*.5+(van?1.13:.77);
+    const front=axles?axles[1]:trailer?3.08:light?1.727:semi?6.86:sleeper?8.07:bus?1.657:truck?2.55:l*.5-(van?.931:.77);
     const support=(u,v)=>surface(x+c*u+s*v,z-s*u+c*v);
     const rl=support(-width,rear),rr=support(width,rear);
     const fl=support(-width,front),fr=support(width,front);
@@ -580,7 +649,20 @@ function createStreetWorld(survey, detail) {
     }
     return result;
   }
-  function areaName(x,z){return detail.zones?.find(o=>inPolygon(x,z,o.p))?.name}
-  return {museum:detail.museum,levelCrossings,tileSize,at,tile,ground,meshStep,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
+  function areaName(x,z){
+    const zone=detail.zones?.find(o=>inPolygon(x,z,o.p));
+    if(zone)return zone.name;
+    if(x> -3746&&x< -1990&&z>2820&&z<3940||x>=-1990&&x< -1730&&z>3530&&z<3770){
+      const roads=at(x,z).roads;
+      // Trail endpoints share the highway centreline. Keep its label
+      // while on the carriageway, even where the shoulder is crossed.
+      const main=nearest(x,z,roads,s=>s.level===0&&s.deck==null);
+      if(main&&main.dist<=main.s.width*.5+1.86)return pineTrailName(main);
+      const road=nearest(x,z,roads,s=>s.deck==null);
+      if(road&&road.dist<=road.s.width*.5+1.86)return pineTrailName(road);
+      return pineTrailName(nearest(x,z,roads,s=>s.level<=5&&s.deck==null));
+    }
+  }
+  return {museum:detail.museum,levelCrossings,tileSize,at,tile,ground,meshStep,grids,fineGrid,fineVertex,surface,trafficRise,bikePlane,carPlane,nearest,segments,corners,bends,placements:detail.props,addresses,byName,towns,points,prop,areaName,numberAt,
           inPolygon,solid,contact,hit,advance,lanePoint,survey,span,deckAt,travelHeight};
 }

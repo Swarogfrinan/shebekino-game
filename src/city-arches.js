@@ -226,6 +226,9 @@ function drawTitovkaArches(B,world,h,m,q){
 
 
 function drawArchedRowReturn(B,F,L,H,q,i,m,{window,rod,door,arc}){
+  if(drawBrickworkReturn(B,F,L,H,q,i,m,window,rod))return true;
+  if(drawGardensReturn(B,F,L,H,q,i,m,window,rod))return true;
+  if(drawSplitReturn(B,F,L,H,q,i,m,window,rod))return true;
   if(m.noReturns||m.tit==='peachEnd'&&i===2)return true;
   const {p,box,plane}=F,k=m.tit,r=L/2;
   if(k==='ashlar'&&i===2){
@@ -486,6 +489,7 @@ function drawMochalinaHatch(B,F,o,q){
       B.quad(A[i],A[n],C[n],C[i],c,'',shade*[.79,1.05,.866,.823,.72,.68,.767,.718][i%8]);
     }
   }
+  if(o.roofBasket)drawHatchBasket(B,F,h,q);
   const estate=o.longRoof,back=o.roundBack?.158:estate?-.143:0;
   const sill=ring(.177,W-.068,L-.152,-L+.162,.199);
   const lower=ring(.309,W-.025,L-.019,-L+.017,.167);
@@ -508,7 +512,7 @@ function drawMochalinaHatch(B,F,o,q){
     const edge=(u,Y,v)=>p(d*u,Y,v);
     const dPillar=estate?[-2.028,-1.92,-1.856,.08,color]:
       [-1.733-back*.506,-1.508-back*.2,-1.421,.089,color];
-    for(const [v,a,b,r,t] of [[.804,.301,.029,.045,color],[-.194,-.249,-.264,.044,iron],
+    for(const [v,a,b,r,t] of [[.804,.301,.029,.045,color],o.roofBasket?[-.694,-.747,-.81,.056,iron]:[-.194,-.249,-.264,.044,iron],
       [-1.12,-1.087,-1.052,estate?.053:.014,iron],dPillar]){
       const mid=edge(W-.127,h-.246,a);
       rod(edge(W-.057,.922,v),mid,r*.82,t);
@@ -519,7 +523,7 @@ function drawMochalinaHatch(B,F,o,q){
       // A-pillar mirror, both handles and the lower crease.
       box(d*(W+.037),.954,.62,.183,.092,.146,color);
       box(d*(W+.049),.969,.55,.124,.063,.029,'#79848d');
-      for(const v of [-.034,-1.021]){
+      for(const v of (o.roofBasket?[-.56]:[-.034,-1.021])){
         box(d*(W-.001),.787,v,.037,.036,.172,'#555b62');
         box(d*W,.801,v,.048,.021,.131,trim);
       }
@@ -536,12 +540,13 @@ function drawMochalinaHatch(B,F,o,q){
         }
         for(const z of [-.439,-1.337]){
           box(x,h+.007,z,.083,.087,.168,black);
+          if(o.forestPair)continue;
           box(0,h+.074,z,1.596,.058,.081,'#696e69');
           box(d*.797,h+.072,z,.067,.067,.103,iron);
         }
-        rod(edge(W-.198,.869,-L+.104),edge(W-.168,.536,-L-.009),.061,'#892325');
+        if(!o.forestPair)rod(edge(W-.198,.869,-L+.104),edge(W-.168,.536,-L-.009),.061,'#892325');
       }
-      for(const v of [.763,-.232,-1.132]){
+      for(const v of (o.roofBasket?[.763,-.717]:[.763,-.232,-1.132])){
         const A=edge(W-.046,.907,v),M=edge(W+.002,.581,v-.035),C=edge(W-.023,.29,v+.019);
         rod(A,M,.007,iron);rod(M,C,.007,iron);
       }
@@ -557,7 +562,7 @@ function drawMochalinaHatch(B,F,o,q){
         if(q&&Math.cos(a)>.014)rod(pt(a,W+.011),pt(t,W+.011),.033,'#17191b');
       }
       side.disk(c,.312,W+.02,r,black,.826,n);
-      side.disk(c,.312,W+.024,.209,'#bbbcb6',.912,n);
+      side.disk(c,.312,W+.024,.209,o.roofBasket?'#8f8271':'#bbbcb6',.912,n);
       side.disk(c,.312,W+.026,.184,'#777978',.885,n);
       side.disk(c,.312,W+.028,.123,'#a7aaa9',1,n);
       if(q){
@@ -573,7 +578,16 @@ function drawMochalinaHatch(B,F,o,q){
     const light='#d0d5d3',red='#bc2826';
     B.quad(lamp(.432,.564,L+.026),lamp(.685,.561,L+.029),lamp(.684,.727,L-.075),lamp(.471,.702,L-.058),light,'',1.138);
     B.quad(lamp(.685,.561,L+.029),lamp(.824,.589,L-.114),lamp(.81,.714,L-.184),lamp(.684,.727,L-.075),light,'',.936);
-    B.quad(lamp(.478,.579,-L-.022),lamp(.688,.582,-L-.021),lamp(.684,.797,-L+.056),lamp(.469,.764,-L+.034),red,'',1.115);
+    if(o.highLamps){
+      const base=lamp(W-.15,.673,-L-.017),mid=lamp(W-.113,1.016,-L+.094);
+      const top=lamp(W-.197,h-.076,-L+.291);
+      rod(base,mid,.071,'#a32f2f');
+      rod(mid,top,.061,red);
+      rod(lamp(W-.15,.729,-L-.063),lamp(W-.129,.812,-L-.035),.044,'#ebdbb3');
+      if(q)rod(lamp(W-.111,1.016,-L+.05),lamp(W-.177,h-.137,-L+.222),.019,'#eb5044');
+    }
+    const tail=o.forestPair?'#762b30':red;
+    B.quad(lamp(.478,.579,-L-.022),lamp(.688,.582,-L-.021),lamp(.684,.797,-L+.056),lamp(.469,.764,-L+.034),tail,'',1.115);
     B.quad(lamp(.688,.582,-L-.021),lamp(.855,.584,-L+.145),lamp(.83,.798,-L+.191),lamp(.684,.797,-L+.056),red,'',.933);
     B.quad(lamp(.855,.584,-L+.145),lamp(.856,.609,-L+.388),lamp(.828,.781,-L+.457),lamp(.83,.798,-L+.191),red,'',.872);
     if(o.roundBack){
@@ -604,6 +618,18 @@ function drawMochalinaHatch(B,F,o,q){
     if(estate){
       box(0,.266,-L,1.381,.068,.071,trim);
       box(0,.608,-L+.01,.347,.036,.047,iron);
+      if(o.forestPair){
+        // Tinted horizontal lights and a dark infill panel under the
+        // tailgate glass, with slim silver trim below.
+        box(0,.595,-L-.008,.955,.161,.038,'#383337');
+        box(0,.579,-L-.019,1.262,.019,.016,'#b4b1a9');
+        box(0,.699,-L-.027,.162,.026,.008,'#ccc7bb');
+        for(const d of [-1,1]){
+          box(.417*d,.61,-L-.032,.122,.094,.014,'#7f272b');
+          box(.738*d,.619,-L+.036,.097,.097,.059,'#682e38');
+          box(.541*d,.646,-L-.019,.095,.086,.02,'#ada79c');
+        }
+      }
       rod(p(-.447,.902,-L+.127),p(.447,.902,-L+.127),.024,'#b1b2ac');
       box(0,h-.076,-1.937,.432,.048,.124,'#bb2f1e');
     }

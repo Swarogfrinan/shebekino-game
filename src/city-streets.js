@@ -4,6 +4,7 @@
 // separately in city-data.js. These are hand modelled details in local metres.
 function shebekinoStreetDetails(){
   const props=[],patches=[],zones=[],grades=[],stairs=[],buildings=new Map();
+  modelTwoRivers(model);
   function model(id,style){buildings.set(id,style)}
   function part(kind,x,z,a=0,opts={}){props.push({kind,x,z,a,...opts})}
   function park(x,z,a,color,shape='saloon',options={}){
@@ -283,6 +284,13 @@ function shebekinoStreetDetails(){
   detailCarportRow({site,grades,model,patches});
   detailTikhvin({site,grades,model,stairs});
   detailTitovkaWest({site,grades,model,patches,stairs});
+  detailPineTrails({site});
+  detailPineFork(site,model);
+  detailAgrosnab(site,model);
+  detailOverpass(site);
+  detailPineBay(site);
+  detailPineApproach(site,model);
+  detailDokuchaeva(site,model);
   detailPrichal({site,grades,stairs,model});
   // Wooded verge beyond the railway and lines of poplars by the exit.
   // Leave the actual openings, ballast and triangular islands free.
@@ -299,14 +307,7 @@ function shebekinoStreetDetails(){
         {height:13+i%6,width:.25+.012*(i%5),wild:true});
     }
   }
-  part('lamp',-2181,3812,0);
-  part('lamp',-2247,3828,0);
-  for(const [x,z,X,Z] of [[-2217,3845,-2193,3837],[-2193,3837,-2163,3840],
-      [-2163,3840,-2141,3849],[-2141,3849,-2128,3864]]){
-    const len=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x),n=Math.ceil(len/3.2);
-    for(let i=0;i<n;i++)part('barrier',x+(X-x)*(i+.5)/n,z+(Z-z)*(i+.5)/n,a,{step:len/n});
-  }
-  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site)};
+  return {buildings,props,patches,zones,grades,stairs,museum:makeMuseumCircle(site),fineGrids:[pineSpurGrid,pineLoopGrid,...pineSouthGrids,...twoRiversGrids,...shishkinaGrids,...pineTrailGrids,...pineForkGrids,agrosnabGrid,overpassGrid,...pineBayGrids,...dokGrids]};
 }
 
 // In this block the even side faces north-west. The two opposite approaches

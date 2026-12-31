@@ -5,7 +5,8 @@
 function detailBeyondArches(context){
   const {lot,cottage,path,tree,bush,sheet,gate,panel,lamps,wire,patches}=context;
   const {put,car,poly,point}=lot;
-  const apron=(x,z,u,v,width=3.12)=>{
+  const apron=(x,z,u,v,width=3.12,surface='gravel')=>{
+    if(surface!=='gravel')return context.apron(x,z,u,v,width,surface);
     const start=point(x,z),end=point(u,v),a=Math.atan2(u-x,v-z);
     const dx=Math.cos(a)*width/2,dz=-Math.sin(a)*width/2;
     const corner=(s,t)=>point(x+(u-x)*t+s*dx,z+(v-z)*t+s*dz);

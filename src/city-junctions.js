@@ -133,26 +133,28 @@ function drawCurvedStreetKerbs(batch,world,cell,quality,terrains){
 }
 
 
-// Preserve the coarse triangle diagonal and the atlas UVs. Only subdivide
-// four-metre cells immediately around a speed table. Refining a whole city
-// block at the same pitch would also change the surrounding car heights.
-function refineSpeedTables(T,world,geometry,cell,count){
+// Preserve the coarse triangle diagonal and atlas UVs. Refine only the
+// survey patches with short slopes, or the cells under raised crossings.
+function refineTerrain(T,world,geometry,cell,count){
   const pos=Array.from(geometry.attributes.position.array),uv=Array.from(geometry.attributes.uv.array);
-  const old=geometry.index.array,idx=[],size=world.tileSize,step=world.meshStep,N=12;
+  const old=geometry.index.array,idx=[],size=world.tileSize,step=world.meshStep;
   for(let j=0;j<count;j++)for(let i=0;i<count;i++){
     const x=cell.x+i*step,z=cell.z+j*step,offset=(j*count+i)*6;
-    if(!cell.humps.some(o=>{
+    const grid=world.fineGrid(x,z);
+    const hump=cell.humps.some(o=>{
       const dx=x+step*.5-o.x,dz=z+step*.5-o.z,s=o.road;
       const margin=(Math.abs(s.dx)+Math.abs(s.dz))*step*.5+.01;
       return Math.abs(dx*s.dx+dz*s.dz)<o.flat+o.run+margin&&Math.abs(dx*s.dz-dz*s.dx)<s.width*.5+margin;
-    })){
+    });
+    if(!grid&&!hump){
       for(let k=0;k<6;k++)idx.push(old[offset+k]);
       continue;
     }
-    const start=pos.length/3;
+    const start=pos.length/3,N=hump?12:step/grid.pitch;
     for(let b=0;b<=N;b++)for(let a=0;a<=N;a++){
       const X=x+step*a/N,Z=z+step*b/N;
-      pos.push(X,world.surface(X,Z)+world.trafficRise(X,Z),Z);
+      const height=hump?world.surface(X,Z)+world.trafficRise(X,Z):world.fineVertex(X,Z,grid);
+      pos.push(X,height,Z);
       uv.push((X-cell.x)/size,1-(Z-cell.z)/size);
       if(a<N&&b<N){
         const l=start+b*(N+1)+a,f=l+N+1;
